@@ -61,3 +61,5 @@ include(":order-shared")
 include(":scheduler-service")
 
 include(":frontend-service")
+include(":suggestion-service")
+include(":suggestion-shared")
