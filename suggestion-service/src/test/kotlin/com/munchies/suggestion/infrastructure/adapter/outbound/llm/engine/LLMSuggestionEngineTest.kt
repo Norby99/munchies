@@ -48,6 +48,7 @@ class LLMSuggestionEngineTest {
     }
 
     val engine = LLMSuggestionEngine(
+      codec = codec,
       model = model,
     )
 
@@ -64,6 +65,7 @@ class LLMSuggestionEngineTest {
     }
 
     val engine = LLMSuggestionEngine(
+      codec = codec,
       model = model,
     )
 
@@ -80,6 +82,7 @@ class LLMSuggestionEngineTest {
     }
 
     val engine = LLMSuggestionEngine(
+      codec = codec,
       model = model,
     )
 
@@ -120,6 +123,7 @@ class LLMSuggestionEngineTest {
     }
 
     val engine = LLMSuggestionEngine(
+      codec = codec,
       model = model,
     )
 

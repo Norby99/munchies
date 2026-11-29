@@ -9,13 +9,11 @@ import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Com
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MalformedSuggestion
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.TimeoutSuggestion
-import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCodec
-import com.munchies.suggestion.infrastructure.adapter.outbound.llm.config.ModelConstants.DEFAULT_MODEL
 import dev.langchain4j.model.chat.ChatModel
 
 class LLMSuggestionEngine(
-  private val codec: Codec<SuggestionRequest> = LLMCodec(),
-  private val model: ChatModel = DEFAULT_MODEL,
+  private val codec: Codec<SuggestionRequest>,
+  private val model: ChatModel,
 ) : SuggestionEngine {
 
   override fun suggest(request: SuggestionRequest): SuggestionEngine.SuggestionResult {

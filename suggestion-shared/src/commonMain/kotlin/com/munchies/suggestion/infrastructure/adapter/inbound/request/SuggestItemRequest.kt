@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound.request
 
+import com.munchies.commons.infrastructure.adapter.AuthenticatedRequest
 import com.munchies.commons.infrastructure.adapter.JsonEncodable
 import com.munchies.commons.infrastructure.adapter.wireJson
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionRequestDTO
@@ -14,8 +15,11 @@ import kotlinx.serialization.json.Json
 @SerialName("SuggestItemRequest")
 data class SuggestItemRequest(
   val dto: SuggestionRequestDTO,
-) : JsonEncodable() {
+) : AuthenticatedRequest<SuggestItemRequest>, JsonEncodable() {
   override fun toJson(): String = wireJson.encodeToString(this)
+
+  /** The gateway overwrites any client-supplied user id with the one from the authenticated JWT. */
+  override fun addId(userId: String): SuggestItemRequest = copy(dto = dto.copy(userId = userId))
 }
 
 @JsExport
