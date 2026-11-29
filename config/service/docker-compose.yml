@@ -229,6 +229,7 @@ services:
       SCHEDULER_SERVICE_URL: http://scheduler-service:8080
       TABLE_RESERVATION_SERVICE_URL: http://table-reservation-service:8080
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
+      SUGGESTION_SERVICE_URL: http://suggestion-service:8080
     healthcheck:
       # node:*-alpine base image ships busybox wget, not curl
       test: [ "CMD", "wget", "--quiet", "--output-document=/dev/null", "http://localhost:8080/health" ]
