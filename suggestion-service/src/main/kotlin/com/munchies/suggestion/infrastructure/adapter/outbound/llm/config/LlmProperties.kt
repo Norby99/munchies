@@ -1,0 +1,42 @@
+package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
+
+import io.micronaut.context.annotation.ConfigurationProperties
+
+/**
+ * LLM settings bound from the `suggestion.llm` block of `application.yml`.
+ *
+ * [provider] selects the backend: `gemini` (deployment, API key) or `ollama` (CI and local runs, Smol).
+ * Everything else is shared by both providers except the nested provider blocks.
+ */
+@ConfigurationProperties("suggestion.llm")
+class LlmProperties {
+  var provider: String = PROVIDER_OLLAMA
+  var temperature: Double = DEFAULT_TEMPERATURE
+  var maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS
+  var timeoutSeconds: Long = DEFAULT_TIMEOUT_SECONDS
+  var gemini: Gemini = Gemini()
+  var ollama: Ollama = Ollama()
+
+  @ConfigurationProperties("gemini")
+  class Gemini {
+    var apiKey: String = ""
+    var model: String = DEFAULT_GEMINI_MODEL
+  }
+
+  @ConfigurationProperties("ollama")
+  class Ollama {
+    var url: String = DEFAULT_OLLAMA_URL
+    var model: String = DEFAULT_OLLAMA_MODEL
+  }
+
+  companion object {
+    const val PROVIDER_GEMINI = "gemini"
+    const val PROVIDER_OLLAMA = "ollama"
+    const val DEFAULT_TEMPERATURE = 0.3
+    const val DEFAULT_MAX_OUTPUT_TOKENS = 512
+    const val DEFAULT_TIMEOUT_SECONDS = 30L
+    const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+    const val DEFAULT_OLLAMA_URL = "http://localhost:11435"
+    const val DEFAULT_OLLAMA_MODEL = "smollm2:135m"
+  }
+}
