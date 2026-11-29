@@ -4,13 +4,23 @@ import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.JsonParser
 import com.munchies.suggestion.infrastructure.adapter.inbound.json.Lang4JSuggestionJsonParser
+import dev.langchain4j.internal.Json
 
 class LLMCodec(
   override val parser: JsonParser = Lang4JSuggestionJsonParser(),
 ) : Codec<SuggestionRequest> {
 
   override fun SuggestionRequest.render(): String {
+    // Plain maps keep the menu as compact JSON, not the domain objects' toString().
+    val menuJson = Json.toJson(
+      menu.map {
+        mapOf("id" to it.id.value, "name" to it.name, "description" to it.description, "price" to it.price)
+      },
+    )
+    val preferences = userPreferences.joinToString("; ") { it.preference }
     return """
+      Prompt version: $PROMPT_VERSION
+
       You are a menu suggestion engine. Your only job is to select items from the provided menu.
 
       ### RULES
@@ -24,17 +34,22 @@ class LLMCodec(
         "rationale": "<one sentence explaining the selection>",
         "confidence": "<HIGH|MEDIUM|LOW>",
         "suggestedMenuItems": [
-          { "itemId": <integer>, "reason": "<short reason>" }
+          { "itemId": "<id of a menu item, copied verbatim as a string>", "reason": "<short reason>" }
         ]
       }
 
       ### MENU
-      {{ ${this.menu} }}
+      $menuJson
 
       ### USER CONTEXT
-      Preferences: {{ ${this.userPreferences} }}
+      Preferences: $preferences
 
       JSON:
     """.trimIndent()
+  }
+
+  companion object {
+    /** Bump on every change to the prompt text: caching and feedback tagging key on it. */
+    const val PROMPT_VERSION: String = "v1"
   }
 }
