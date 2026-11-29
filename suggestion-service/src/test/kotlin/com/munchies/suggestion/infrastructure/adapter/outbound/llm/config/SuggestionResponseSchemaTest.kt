@@ -21,15 +21,25 @@ class SuggestionResponseSchemaTest {
 
   @Test
   fun `Schema describes the three response fields`() {
-    root.properties().keys shouldContainExactlyInAnyOrder listOf("rationale", "confidence", "suggestedMenuItems")
-    root.required() shouldContainExactlyInAnyOrder listOf("rationale", "confidence", "suggestedMenuItems")
+    root.properties().keys shouldContainExactlyInAnyOrder listOf(
+      "rationale",
+      "confidence",
+      "suggestedMenuItems",
+    )
+    root.required() shouldContainExactlyInAnyOrder listOf(
+      "rationale",
+      "confidence",
+      "suggestedMenuItems",
+    )
   }
 
   @Test
   fun `Confidence enum matches the domain`() {
     val confidence = root.properties()["confidence"].shouldBeInstanceOf<JsonEnumSchema>()
 
-    confidence.enumValues() shouldContainExactlyInAnyOrder SuggestionConfidence.entries.map { it.name }
+    confidence.enumValues() shouldContainExactlyInAnyOrder SuggestionConfidence.entries.map {
+      it.name
+    }
   }
 
   @Test

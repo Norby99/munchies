@@ -40,21 +40,18 @@ class LlmEngineBeans {
   // application.yml defaults the provider to ollama, so local runs and CI need no API key.
   @Singleton
   @Requires(property = "suggestion.llm.provider", value = LlmProperties.PROVIDER_OLLAMA)
-  fun ollamaChatModel(props: LlmProperties): ChatModel =
-    OllamaChatModel.builder()
-      .baseUrl(props.ollama.url)
-      .modelName(props.ollama.model)
-      .temperature(props.temperature)
-      .numPredict(props.maxOutputTokens)
-      .timeout(Duration.ofSeconds(props.timeoutSeconds))
-      .build()
+  fun ollamaChatModel(props: LlmProperties): ChatModel = OllamaChatModel.builder()
+    .baseUrl(props.ollama.url)
+    .modelName(props.ollama.model)
+    .temperature(props.temperature)
+    .numPredict(props.maxOutputTokens)
+    .timeout(Duration.ofSeconds(props.timeoutSeconds))
+    .build()
 
   @Singleton
   fun suggestionCodec(): Codec<SuggestionRequest> = LLMCodec()
 
   @Singleton
-  fun getLlmEngine(
-    model: ChatModel,
-    codec: Codec<SuggestionRequest>,
-  ): SuggestionEngine = LLMSuggestionEngine(codec, model)
+  fun getLlmEngine(model: ChatModel, codec: Codec<SuggestionRequest>): SuggestionEngine =
+    LLMSuggestionEngine(codec, model)
 }
