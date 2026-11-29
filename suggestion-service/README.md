@@ -13,11 +13,14 @@ config:
 graph TB
   :suggestion-shared[suggestion-shared]:::unknown
   :suggestion-service[suggestion-service]:::unknown
+  :restaurant-shared[restaurant-shared]:::unknown
   :micronaut-commons[micronaut-commons]:::unknown
   :commons[commons]:::unknown
 
+  :restaurant-shared -.->|commonMainImplementation| :commons
   :suggestion-service -.-> :commons
   :suggestion-service -.-> :micronaut-commons
+  :suggestion-service -.-> :restaurant-shared
   :suggestion-service -.-> :suggestion-shared
   :suggestion-shared -.->|commonMainImplementation| :commons
 
