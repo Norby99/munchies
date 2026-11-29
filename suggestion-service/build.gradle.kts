@@ -11,6 +11,7 @@ dependencies {
 
   implementation(project(":commons"))
   implementation(project(":suggestion-shared"))
+  implementation(project(":restaurant-shared"))
   testImplementation(testFixtures(project(":architecture-rules")))
 }
 

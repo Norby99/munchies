@@ -12,6 +12,12 @@ interface SuggestionEngine {
       data object EmptySuggestion : SuggestionResult
       data object MalformedSuggestion : SuggestionResult
       data object TimeoutSuggestion : SuggestionResult
+
+      /** The restaurant's menu could not be found, so no suggestion was attempted. */
+      data object RestaurantNotFoundSuggestion : SuggestionResult
+
+      /** The restaurant's menu could not be fetched, so no suggestion was attempted. */
+      data object MenuUnavailableSuggestion : SuggestionResult
     }
   }
 }

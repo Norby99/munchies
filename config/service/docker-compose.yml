@@ -264,9 +264,12 @@ services:
     depends_on:
       ollama-service:
         condition: service_healthy
+      restaurant-service:
+        condition: service_healthy
     environment:
       <<: [ *service-env ]
       GATEWAY_SERVICE_URL: http://gateway-service:8080
+      RESTAURANT_SERVICE_URL: http://restaurant-service:8080
       OLLAMA_BASE_URL: http://ollama-service:11435
     healthcheck: *micronaut-healthcheck
 

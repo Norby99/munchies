@@ -1,11 +1,11 @@
 package com.munchies.suggestion.application.usecase
 
-import com.munchies.commons.UUIDEntityId
+import com.munchies.suggestion.application.port.inbound.SuggestMenuItem
+import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
 import com.munchies.suggestion.domain.model.SuggestionConfidence
-import com.munchies.suggestion.domain.model.SuggestionRequest
-import com.munchies.suggestion.domain.model.SuggestionRequestId
 import com.munchies.suggestion.domain.model.SuggestionResponse
-import com.munchies.suggestion.domain.port.SuggestionEngine
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MenuUnavailableSuggestion
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.RestaurantNotFoundSuggestion
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.TimeoutSuggestion
 import io.kotest.assertions.throwables.shouldNotThrow
@@ -20,11 +20,17 @@ import org.mockito.kotlin.verify
 
 class MultipleAttemptSuggestMenuItemUseCaseTest {
 
-  @Test
-  fun getEngine() {
-    val engine = mock<SuggestionEngine>()
+  private val command = SuggestMenuItemCommand(
+    userId = "user-1",
+    restaurantId = "restaurant-1",
+    userPreferences = listOf(),
+  )
 
-    MultipleAttemptSuggestMenuItemUseCase(engine).engine shouldBe engine
+  @Test
+  fun getUseCase() {
+    val useCase = mock<SuggestMenuItem>()
+
+    MultipleAttemptSuggestMenuItemUseCase(useCase).useCase shouldBe useCase
   }
 
   @Test
@@ -34,43 +40,52 @@ class MultipleAttemptSuggestMenuItemUseCaseTest {
     shouldThrow<AssertionError> { MultipleAttemptSuggestMenuItemUseCase(mock(), -1) }
   }
 
-  val request = SuggestionRequest(
-    id = SuggestionRequestId(""),
-    user = UUIDEntityId(""),
-    menu = listOf(),
-    userPreferences = listOf(),
-  )
-
   @Test
-  fun `engine returns after one attempt when correct`() {
+  fun `returns after one attempt when correct`() {
     val response = SuggestionResponse(
       rationale = "",
       confidence = SuggestionConfidence.HIGH,
       suggestedMenuItems = listOf(),
     )
-
-    val correctEngine: SuggestionEngine = mock {
-      on { suggest(request) } doReturn SuggestionSuccess(response)
+    val inner: SuggestMenuItem = mock {
+      on { execute(command) } doReturn SuggestionSuccess(response)
     }
 
-    val useCase = MultipleAttemptSuggestMenuItemUseCase(correctEngine, 3)
-
-    useCase.execute(request).shouldBeInstanceOf<SuggestionSuccess>()
+    MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command)
+      .shouldBeInstanceOf<SuggestionSuccess>()
       .result.shouldBe(response)
-    verify(correctEngine).suggest(request)
+    verify(inner).execute(command)
   }
 
   @Test
-  fun `engine returns timeout when runs out of attempts`() {
-    val timeoutEngine: SuggestionEngine = mock {
-      on { suggest(request) } doReturn TimeoutSuggestion
+  fun `returns timeout when runs out of attempts`() {
+    val inner: SuggestMenuItem = mock {
+      on { execute(command) } doReturn TimeoutSuggestion
     }
 
-    val baseUseCase = SuggestMenuItemUseCase(timeoutEngine)
+    MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command) shouldBe TimeoutSuggestion
+    verify(inner, times(3)).execute(command)
+  }
 
-    val useCase = MultipleAttemptSuggestMenuItemUseCase(timeoutEngine, 3, baseUseCase)
+  @Test
+  fun `retries when the menu is unavailable`() {
+    val inner: SuggestMenuItem = mock {
+      on { execute(command) } doReturn MenuUnavailableSuggestion
+    }
 
-    useCase.execute(request).shouldBeInstanceOf<TimeoutSuggestion>()
-    verify(timeoutEngine, times(3)).suggest(request)
+    MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command) shouldBe
+      MenuUnavailableSuggestion
+    verify(inner, times(3)).execute(command)
+  }
+
+  @Test
+  fun `does not retry when the restaurant is not found`() {
+    val inner: SuggestMenuItem = mock {
+      on { execute(command) } doReturn RestaurantNotFoundSuggestion
+    }
+
+    MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command) shouldBe
+      RestaurantNotFoundSuggestion
+    verify(inner, times(1)).execute(command)
   }
 }

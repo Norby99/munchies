@@ -2,6 +2,7 @@ package com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine
 
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
+import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.SuggestedMenuItem
 import com.munchies.suggestion.domain.model.SuggestionConfidence
 import com.munchies.suggestion.domain.model.SuggestionRequest
@@ -24,6 +25,7 @@ import org.mockito.kotlin.verify
 class LLMSuggestionEngineTest {
   private val fakeRequest = SuggestionRequest(
     user = SuggestionRequestId("test-id"),
+    restaurantId = RestaurantId("restaurant-id"),
     menu = listOf(
       MenuItem(
         id = MenuItemId(),
