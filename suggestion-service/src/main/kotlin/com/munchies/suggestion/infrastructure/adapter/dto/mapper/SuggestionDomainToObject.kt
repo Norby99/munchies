@@ -1,11 +1,10 @@
 package com.munchies.suggestion.infrastructure.adapter.dto.mapper
 
+import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.SuggestedMenuItem
 import com.munchies.suggestion.domain.model.SuggestionConfidence
-import com.munchies.suggestion.domain.model.SuggestionRequest
-import com.munchies.suggestion.domain.model.SuggestionRequestId
 import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.model.UserPreference
 import com.munchies.suggestion.infrastructure.adapter.dto.MenuItemDTO
@@ -24,16 +23,11 @@ import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceM
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceMapper.toDomain
 
 object SuggestionRequestMapper {
-  fun SuggestionRequestDTO.toDomain(): SuggestionRequest = SuggestionRequest(
-    user = SuggestionRequestId(this.userId),
-    menu = this.menu.map { it.toDomain() },
-    userPreferences = this.userPreferences.map { it.toDomain() },
-  )
-
-  fun SuggestionRequest.toDTO(): SuggestionRequestDTO = SuggestionRequestDTO(
-    userId = this.user.value,
-    menu = this.menu.map { it.toDTO() },
-    userPreferences = this.userPreferences.map { it.toDTO() },
+  /** The menu is not part of the request: the use case fetches it for [SuggestionRequestDTO.restaurantId]. */
+  fun SuggestionRequestDTO.toCommand(): SuggestMenuItemCommand = SuggestMenuItemCommand(
+    userId = this.userId,
+    restaurantId = this.restaurantId,
+    userPreferences = this.userPreferences.map { it.preference },
   )
 }
 

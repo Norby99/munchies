@@ -9,6 +9,9 @@ micronaut:
     services:
       gateway-service:
         url: ${GATEWAY_SERVICE_URL:http://localhost:8086}
+      # Source of the menus the suggestions are made from (default: host port in config/service).
+      restaurant-service:
+        url: ${RESTAURANT_SERVICE_URL:http://localhost:8087}
 
   serde:
     serialization:

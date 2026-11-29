@@ -5,6 +5,8 @@ import com.munchies.commons.infrastructure.adapter.ErrorResponse
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.EngineTimeoutException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MalformedResponseException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MenuUnavailableException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.RestaurantNotFoundException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
@@ -92,6 +94,40 @@ class UnexpectedExceptionHandler :
         ErrorResponse(
           result = exception.message ?: "Unexpected result",
           code = HttpStatus.INTERNAL_SERVER_ERROR.code,
+        ),
+      )
+  }
+}
+
+@Singleton
+class RestaurantNotFoundExceptionHandler :
+  ExceptionHandler<RestaurantNotFoundException, HttpResponse<ErrorResponse>> {
+  override fun handle(
+    request: HttpRequest<*>,
+    exception: RestaurantNotFoundException,
+  ): HttpResponse<ErrorResponse> {
+    return HttpResponse.status<ErrorResponse>(HttpStatus.NOT_FOUND)
+      .body(
+        ErrorResponse(
+          result = exception.message ?: "Restaurant not found",
+          code = HttpStatus.NOT_FOUND.code,
+        ),
+      )
+  }
+}
+
+@Singleton
+class MenuUnavailableExceptionHandler :
+  ExceptionHandler<MenuUnavailableException, HttpResponse<ErrorResponse>> {
+  override fun handle(
+    request: HttpRequest<*>,
+    exception: MenuUnavailableException,
+  ): HttpResponse<ErrorResponse> {
+    return HttpResponse.status<ErrorResponse>(HttpStatus.BAD_GATEWAY)
+      .body(
+        ErrorResponse(
+          result = exception.message ?: "Menu unavailable",
+          code = HttpStatus.BAD_GATEWAY.code,
         ),
       )
   }

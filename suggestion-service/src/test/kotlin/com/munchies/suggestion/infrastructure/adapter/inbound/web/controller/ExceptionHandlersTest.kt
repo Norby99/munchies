@@ -4,6 +4,8 @@ import com.munchies.commons.domain.port.ValidationException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.EngineTimeoutException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MalformedResponseException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MenuUnavailableException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.RestaurantNotFoundException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
 import io.kotest.matchers.shouldBe
 import io.micronaut.http.HttpRequest
@@ -61,5 +63,23 @@ class ExceptionHandlersTest {
     response.status shouldBe HttpStatus.INTERNAL_SERVER_ERROR
     response.body()?.code shouldBe HttpStatus.INTERNAL_SERVER_ERROR.code
     response.body()?.result shouldBe "something broke"
+  }
+
+  @Test
+  fun `RestaurantNotFoundExceptionHandler handles exception`() {
+    val handler = RestaurantNotFoundExceptionHandler()
+    val response = handler.handle(request, RestaurantNotFoundException("no restaurant"))
+    response.status shouldBe HttpStatus.NOT_FOUND
+    response.body()?.code shouldBe HttpStatus.NOT_FOUND.code
+    response.body()?.result shouldBe "no restaurant"
+  }
+
+  @Test
+  fun `MenuUnavailableExceptionHandler handles exception`() {
+    val handler = MenuUnavailableExceptionHandler()
+    val response = handler.handle(request, MenuUnavailableException("restaurant-service down"))
+    response.status shouldBe HttpStatus.BAD_GATEWAY
+    response.body()?.code shouldBe HttpStatus.BAD_GATEWAY.code
+    response.body()?.result shouldBe "restaurant-service down"
   }
 }
