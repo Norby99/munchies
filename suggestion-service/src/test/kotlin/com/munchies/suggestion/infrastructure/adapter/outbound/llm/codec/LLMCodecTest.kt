@@ -102,7 +102,8 @@ class LLMCodecTest {
   fun `Prompt renders the menu as JSON, not as toString`() {
     val prompt = LLMCodec().encode(request)
 
-    prompt shouldContain """{"id":"item-1","name":"Pizza","description":"Cheese pizza","price":9.99}"""
+    prompt shouldContain
+      """{"id":"item-1","name":"Pizza","description":"Cheese pizza","price":9.99}"""
     prompt shouldNotContain "MenuItem("
   }
 

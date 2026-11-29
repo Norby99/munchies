@@ -55,7 +55,8 @@ class LlmEngineBeansTest {
 
   @Test
   fun `Gemini provider selects the Gemini model bean`() {
-    val config = mapOf("suggestion.llm.provider" to "gemini", "suggestion.llm.gemini.api-key" to "test-key")
+    val config =
+      mapOf("suggestion.llm.provider" to "gemini", "suggestion.llm.gemini.api-key" to "test-key")
 
     ApplicationContext.run(config).use { ctx ->
       ctx.getBean(ChatModel::class.java).shouldBeInstanceOf<GoogleAiGeminiChatModel>()

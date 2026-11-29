@@ -14,7 +14,12 @@ class LLMCodec(
     // Plain maps keep the menu as compact JSON, not the domain objects' toString().
     val menuJson = Json.toJson(
       menu.map {
-        mapOf("id" to it.id.value, "name" to it.name, "description" to it.description, "price" to it.price)
+        mapOf(
+          "id" to it.id.value,
+          "name" to it.name,
+          "description" to it.description,
+          "price" to it.price,
+        )
       },
     )
     val preferences = userPreferences.joinToString("; ") { it.preference }

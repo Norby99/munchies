@@ -32,7 +32,10 @@ object SuggestionResponseSchema {
                 JsonArraySchema.builder()
                   .items(
                     JsonObjectSchema.builder()
-                      .addStringProperty("itemId", "Id of a menu item, copied verbatim from the menu")
+                      .addStringProperty(
+                        "itemId",
+                        "Id of a menu item, copied verbatim from the menu",
+                      )
                       .addStringProperty("reason", "Short reason for suggesting the item")
                       .required("itemId", "reason")
                       .build(),
