@@ -1,10 +1,10 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.JsonParser
 import com.munchies.suggestion.infrastructure.adapter.inbound.json.Lang4JSuggestionJsonParser
-import dev.langchain4j.internal.Json
 
 class LLMCodec(
   override val parser: JsonParser = Lang4JSuggestionJsonParser(),
@@ -12,7 +12,9 @@ class LLMCodec(
 
   override fun SuggestionRequest.render(): String {
     // Plain maps keep the menu as compact JSON, not the domain objects' toString().
-    val menuJson = Json.toJson(
+    // A plain ObjectMapper is used on purpose: langchain4j's Json pretty-prints, and the resulting
+    // unindented lines would also break trimIndent() on the template below.
+    val menuJson = MENU_MAPPER.writeValueAsString(
       menu.map {
         mapOf(
           "id" to it.id.value,
@@ -54,6 +56,8 @@ class LLMCodec(
   }
 
   companion object {
+    private val MENU_MAPPER = ObjectMapper()
+
     /** Bump on every change to the prompt text: caching and feedback tagging key on it. */
     const val PROMPT_VERSION: String = "v1"
   }
