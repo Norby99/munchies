@@ -4,6 +4,9 @@ on:
       code:
         description: "Whether non-documentation code files were changed"
         value: ${{ jobs.changes.outputs.code }}
+      suggestion:
+        description: "Whether suggestion-service or suggestion-shared files were changed"
+        value: ${{ jobs.changes.outputs.suggestion }}
   workflow_dispatch:
 
 permissions:
@@ -14,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      suggestion: ${{ steps.filter.outputs.suggestion }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -26,6 +30,9 @@ jobs:
             code:
               - '!docs/**'
               - '!**/*.md'
+            suggestion:
+              - 'suggestion-service/**'
+              - 'suggestion-shared/**'
 
   commitlint:
     runs-on: ubuntu-latest
@@ -74,12 +81,16 @@ jobs:
 
       # Backs the suggestion-service pipeline smoke test (LlmPipelineSmokeTest). It asserts only that the
       # pipeline answers with a result or a handled error, never on Smol's output. Gemini is never called.
+      # Only started when suggestion-service/suggestion-shared changed; OLLAMA_TESTS_ENABLED mirrors that condition
+      # so the @RequiresOllama tests are skipped otherwise (they also default to skipped for local runs).
       - name: Start Ollama with the Smol model
+        if: needs.changes.outputs.suggestion == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           docker run -d --name ollama -p 11434:11434 ollama/ollama
           until docker exec ollama ollama list > /dev/null 2>&1; do sleep 1; done
           docker exec ollama ollama pull smollm2:135m
           echo "OLLAMA_SMOKE_URL=http://localhost:11434" >> "$GITHUB_ENV"
+          echo "OLLAMA_TESTS_ENABLED=true" >> "$GITHUB_ENV"
 
       - name: Run tests with Gradle
         run: ./gradlew test integrationTest componentTest e2eTest -PtestOutput=all

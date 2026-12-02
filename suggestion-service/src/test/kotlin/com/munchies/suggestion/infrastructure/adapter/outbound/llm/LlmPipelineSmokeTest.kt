@@ -12,22 +12,21 @@ import com.munchies.suggestion.infrastructure.adapter.outbound.llm.config.LlmEng
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.config.LlmProperties
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 
 /**
  * Pipeline-only smoke test: runs the real prompt -> Ollama (Smol) -> parser path.
  *
  * It asserts only that the pipeline returns some [SuggestionEngine.SuggestionResult] (a suggestion or a handled
- * error), never on the suggestion's quality: Smol's output is not reliable. Skipped unless `OLLAMA_SMOKE_URL`
- * points to a running Ollama with the model pulled. Gemini is never called from here.
+ * error), never on the suggestion's quality: Smol's output is not reliable. Skipped unless
+ * `OLLAMA_TESTS_ENABLED=true` (see [RequiresOllama]). Gemini is never called from here.
  */
-@EnabledIfEnvironmentVariable(named = "OLLAMA_SMOKE_URL", matches = ".+")
+@RequiresOllama
 class LlmPipelineSmokeTest {
 
   @Test
   fun `Pipeline answers with a result or a handled error`() {
     val props = LlmProperties().apply {
-      ollama.url = System.getenv("OLLAMA_SMOKE_URL")
+      ollama.url = ollamaTestUrl()
       timeoutSeconds = SMOKE_TIMEOUT_SECONDS
     }
     val beans = LlmEngineBeans()
