@@ -5,9 +5,9 @@ import {
   HttpMethod,
 } from "munchies-commons/kotlin/commons-modules";
 import {
-  JsSuggestMenuItemAPI,
+  SuggestMenuItemAPI,
   SuggestItemRequest,
-  SuggestItemResponse,
+  SuggestItemResponse
 } from "munchies-suggestion-service-shared/kotlin/suggestion-modules";
 import { AuthedRequest } from "../../auth";
 import { request } from "../internal-client";
@@ -18,12 +18,12 @@ import { SimpleRoute } from "../simple-route";
 const SUGGESTION_TIMEOUT_MS = 45_000;
 
 export class SuggestMenuItemRoute
-  extends JsSuggestMenuItemAPI<SuggestItemResponse | ErrorResponse>
+  extends SuggestMenuItemAPI<SuggestItemResponse | ErrorResponse>
   implements SimpleRoute<SuggestItemResponse>
 {
   constructor() {
     super();
-    let api: JsSuggestMenuItemAPI<any> = this;
+    let api: SuggestMenuItemAPI = this;
 
     this.path = api.getPath();
     this.method = api.getMethod();

@@ -1,4 +1,4 @@
-import axios, { AxiosInstance, AxiosResponse, AxiosStatic } from "axios";
+import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosStatic } from "axios";
 import { logger } from "../logger";
 
 export const axiosClient = axios.create({
@@ -33,11 +33,12 @@ function axiosMethodChooser(
   base: AxiosInstance,
   uri: string,
   method: HttpMethod,
-  body: string = ""
+  body: string = "",
+  config?: AxiosRequestConfig,
 ): Promise<AxiosResponse> {
   switch (method.name) {
     case HttpMethod.POST.name:
-      return base.post(uri, body);
+      return config ? base.post(uri, body, config) : base.post(uri, body);
     case HttpMethod.PUT.name:
       return base.put(uri, body);
     case HttpMethod.DELETE.name:
@@ -57,8 +58,11 @@ export async function request<
   body: string,
   responseFromJson: (json: string) => Response,
   errorFromJson: (json: string) => ErrorResponse,
+  // Overrides the default upstream timeout, for slow upstreams such as the LLM-backed suggestion-service.
+  timeoutMs?: number,
 ): Promise<Response | ErrorResponse> {
-  return axiosMethodChooser(axiosClient, uri, httpMethod, body)
+  const config = timeoutMs ? { timeout: timeoutMs } : undefined;
+  return axiosMethodChooser(axiosClient, uri, httpMethod, body, config)
     .then((value) => {
       if (value.status >= 400) {
         return errorFromJson(value.data);
