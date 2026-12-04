@@ -37,7 +37,6 @@ suggestion:
       url: ${OLLAMA_BASE_URL:http://localhost:11434}
       model: ${OLLAMA_MODEL:smollm2:135m}
 
+# This service does not use Kafka; micronaut-kafka only comes in through the shared build plugin.
 kafka:
-  bootstrap:
-    servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    org.apache.kafka: WARN
+  enabled: false
