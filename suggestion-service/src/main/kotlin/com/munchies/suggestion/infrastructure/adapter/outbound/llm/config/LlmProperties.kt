@@ -5,7 +5,7 @@ import io.micronaut.context.annotation.ConfigurationProperties
 /**
  * LLM settings bound from the `suggestion.llm` block of `application.yml`.
  *
- * [provider] selects the backend: `gemini` (deployment, API key) or `ollama` (CI and local runs, Smol).
+ * [provider] selects the backend: `gemini` (deployment, API key) or `ollama` (local runs, no key needed).
  * Everything else is shared by both providers except the nested provider blocks.
  */
 @ConfigurationProperties("suggestion.llm")
@@ -36,7 +36,7 @@ class LlmProperties {
     const val DEFAULT_MAX_OUTPUT_TOKENS = 512
     const val DEFAULT_TIMEOUT_SECONDS = 30L
     const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
-    const val DEFAULT_OLLAMA_URL = "http://localhost:11435"
+    const val DEFAULT_OLLAMA_URL = "http://localhost:11434"
     const val DEFAULT_OLLAMA_MODEL = "smollm2:135m"
   }
 }

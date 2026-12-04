@@ -24,7 +24,7 @@ endpoints:
 
 suggestion:
   llm:
-    # gemini (deployment, needs GEMINI_API_KEY) | ollama (CI and local runs, Smol).
+    # gemini (deployment, needs GEMINI_API_KEY) | ollama (local runs, no key needed).
     provider: ${LLM_PROVIDER:ollama}
     temperature: ${LLM_TEMPERATURE:0.3}
     max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:512}
@@ -33,8 +33,8 @@ suggestion:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-2.5-flash}
     ollama:
-      # 11435 is the host port mapped to the container's 11434 (config/service/docker-compose.yml).
-      url: ${OLLAMA_BASE_URL:http://localhost:11435}
+      # A locally installed Ollama; no compose file provides one.
+      url: ${OLLAMA_BASE_URL:http://localhost:11434}
       model: ${OLLAMA_MODEL:smollm2:135m}
 
 kafka:
