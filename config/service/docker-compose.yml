@@ -238,24 +238,6 @@ services:
       retries: 12
       start_period: 15s
 
-  ollama-service:
-    container_name: munchies-ollama
-    build:
-      context: suggestion-service/docker/ollama
-    image: munchies-ollama:latest
-    ports: [ "11435:11434" ]
-    environment:
-      OLLAMA_MODEL: smollm2:135m
-    volumes:
-      - ollama_models:/root/.ollama
-    # The ollama/ollama image has no curl: probe with the ollama CLI instead.
-    healthcheck:
-      test: [ "CMD-SHELL", "ollama show \"$${OLLAMA_MODEL}\" > /dev/null 2>&1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-
   suggestion-service:
     <<: *service-common
     container_name: munchies-suggestion-service
@@ -264,17 +246,14 @@ services:
     image: munchies-suggestion-service:latest
     ports: [ "8089:8080" ]
     depends_on:
-      ollama-service:
-        condition: service_healthy
       restaurant-service:
         condition: service_healthy
     environment:
       <<: [ *service-env ]
       GATEWAY_SERVICE_URL: http://gateway-service:8080
-      # Container-to-container traffic uses the in-container port, not the host mapping.
-      OLLAMA_BASE_URL: http://ollama-service:11434
+      # No model runs in this stack: without a Gemini key the service starts, but suggestions time out.
+      # For real suggestions, export LLM_PROVIDER=gemini and GEMINI_API_KEY before composeUp.
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       RESTAURANT_SERVICE_URL: http://restaurant-service:8080
     healthcheck: *micronaut-healthcheck
-
-volumes:
-  ollama_models:

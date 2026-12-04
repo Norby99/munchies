@@ -37,7 +37,7 @@ class LlmEngineBeans {
       .build()
   }
 
-  // application.yml defaults the provider to ollama, so local runs and CI need no API key.
+  // application.yml defaults the provider to ollama, so the service starts without an API key.
   @Singleton
   @Requires(property = "suggestion.llm.provider", value = LlmProperties.PROVIDER_OLLAMA)
   fun ollamaChatModel(props: LlmProperties): ChatModel = OllamaChatModel.builder()
