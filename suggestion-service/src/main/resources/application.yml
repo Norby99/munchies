@@ -36,6 +36,13 @@ suggestion:
       # A locally installed Ollama; no compose file provides one.
       url: ${OLLAMA_BASE_URL:http://localhost:11434}
       model: ${OLLAMA_MODEL:smollm2:135m}
+  # In-memory, per-replica caches. Entries leave only by TTL or size eviction (no invalidation events).
+  cache:
+    menu:
+      # Saves the N+1 calls to restaurant-service; a changed menu is served stale for up to the TTL.
+      enabled: ${SUGGESTION_MENU_CACHE_ENABLED:true}
+      ttl: ${SUGGESTION_MENU_CACHE_TTL:5m}
+      max-size: ${SUGGESTION_MENU_CACHE_MAX_SIZE:500}
 
 # This service does not use Kafka; micronaut-kafka only comes in through the shared build plugin.
 kafka:
