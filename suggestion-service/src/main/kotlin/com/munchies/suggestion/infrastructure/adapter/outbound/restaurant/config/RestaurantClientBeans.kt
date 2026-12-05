@@ -11,8 +11,13 @@ import com.munchies.restaurant.infrastructure.adapter.dto.VariationOptionDto
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.menu.GetMenuResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.menu.GetRestaurantMenusResponse
 import com.munchies.suggestion.domain.port.RestaurantMenuProvider
+import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CacheCounters
+import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CaffeineCaches
+import com.munchies.suggestion.infrastructure.adapter.outbound.cache.SuggestionCacheProperties
+import com.munchies.suggestion.infrastructure.adapter.outbound.restaurant.CachingRestaurantMenuProvider
 import com.munchies.suggestion.infrastructure.adapter.outbound.restaurant.RestaurantMenuProviderAdapter
 import com.munchies.suggestion.infrastructure.adapter.outbound.restaurant.client.RestaurantMenuClient
+import io.micrometer.core.instrument.MeterRegistry
 import io.micronaut.context.annotation.Factory
 import io.micronaut.serde.annotation.SerdeImport
 import jakarta.inject.Singleton
@@ -33,7 +38,20 @@ import jakarta.inject.Singleton
 @SerdeImport(ValidityType::class)
 @Factory
 class RestaurantClientBeans {
+  /** The restaurant-service adapter, behind a menu cache unless `suggestion.cache.menu.enabled` is false. */
   @Singleton
-  fun getRestaurantMenuProvider(client: RestaurantMenuClient): RestaurantMenuProvider =
-    RestaurantMenuProviderAdapter(client)
+  fun getRestaurantMenuProvider(
+    client: RestaurantMenuClient,
+    cacheProperties: SuggestionCacheProperties,
+    meterRegistry: MeterRegistry,
+  ): RestaurantMenuProvider {
+    val adapter = RestaurantMenuProviderAdapter(client)
+    val settings = cacheProperties.menu
+    if (!settings.enabled) return adapter
+    return CachingRestaurantMenuProvider(
+      delegate = adapter,
+      cache = CaffeineCaches.build(settings),
+      counters = CacheCounters(meterRegistry, CachingRestaurantMenuProvider.CACHE_NAME),
+    )
+  }
 }
