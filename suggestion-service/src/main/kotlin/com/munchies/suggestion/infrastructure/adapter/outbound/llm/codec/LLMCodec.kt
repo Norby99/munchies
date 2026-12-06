@@ -10,6 +10,20 @@ class LLMCodec(
   override val parser: JsonParser = Lang4JSuggestionJsonParser(),
 ) : Codec<SuggestionRequest> {
 
+  /**
+   * Renders the prompt from the most stable part to the most volatile one:
+   * version and rules (same for every request), output format (same for every request), menu
+   * (same for every request on one restaurant), and the user's preferences last.
+   *
+   * The order is deliberate. Gemini's implicit caching discounts a prompt prefix it has seen
+   * recently, so everything before `### USER CONTEXT` must stay byte-identical across users of the
+   * same restaurant. Do not move anything request-specific above the menu.
+   * Note that implicit caching only applies above a minimum prompt size (about 1024-2048 tokens on
+   * 2.5 Flash), which only large menus reach.
+   *
+   * Bump [PROMPT_VERSION] on every change to this text: it is part of the response cache key, so
+   * answers cached for the old prompt are not served for the new one.
+   */
   override fun SuggestionRequest.render(): String {
     // Plain maps keep the menu as compact JSON, not the domain objects' toString().
     // A plain ObjectMapper is used on purpose: langchain4j's Json pretty-prints, and the resulting
