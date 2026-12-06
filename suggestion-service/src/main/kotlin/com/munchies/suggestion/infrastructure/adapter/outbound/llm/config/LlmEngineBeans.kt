@@ -3,11 +3,17 @@ package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.SuggestionEngine
+import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CacheCounters
+import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CaffeineCaches
+import com.munchies.suggestion.infrastructure.adapter.outbound.cache.SuggestionCacheProperties
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCodec
+import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.CachingSuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.LLMSuggestionEngine
+import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.SuggestionCacheKey
 import dev.langchain4j.model.chat.ChatModel
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel
 import dev.langchain4j.model.ollama.OllamaChatModel
+import io.micrometer.core.instrument.MeterRegistry
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
 import jakarta.inject.Singleton
@@ -51,7 +57,33 @@ class LlmEngineBeans {
   @Singleton
   fun suggestionCodec(): Codec<SuggestionRequest> = LLMCodec()
 
+  /** The LLM engine, behind a response cache unless `suggestion.cache.response.enabled` is false. */
   @Singleton
-  fun getLlmEngine(model: ChatModel, codec: Codec<SuggestionRequest>): SuggestionEngine =
-    LLMSuggestionEngine(codec, model)
+  fun getLlmEngine(
+    model: ChatModel,
+    codec: Codec<SuggestionRequest>,
+    llmProperties: LlmProperties,
+    cacheProperties: SuggestionCacheProperties,
+    meterRegistry: MeterRegistry,
+  ): SuggestionEngine {
+    val engine = LLMSuggestionEngine(codec, model)
+    val settings = cacheProperties.response
+    if (!settings.enabled) return engine
+    return CachingSuggestionEngine(
+      delegate = engine,
+      namespace = SuggestionCacheKey.namespace(
+        provider = llmProperties.provider,
+        model = activeModel(llmProperties),
+        promptVersion = LLMCodec.PROMPT_VERSION,
+      ),
+      cache = CaffeineCaches.build(settings),
+      counters = CacheCounters(meterRegistry, CachingSuggestionEngine.CACHE_NAME),
+    )
+  }
+
+  /** The model name of the provider selected by `suggestion.llm.provider`. */
+  private fun activeModel(props: LlmProperties): String = when (props.provider) {
+    LlmProperties.PROVIDER_GEMINI -> props.gemini.model
+    else -> props.ollama.model
+  }
 }
