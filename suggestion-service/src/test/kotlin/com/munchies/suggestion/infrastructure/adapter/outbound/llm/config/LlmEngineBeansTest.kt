@@ -1,6 +1,9 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 
+import com.munchies.suggestion.domain.port.SuggestionEngine
+import com.munchies.suggestion.infrastructure.adapter.outbound.cache.SuggestionCacheProperties
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCodec
+import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.CachingSuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.LLMSuggestionEngine
 import dev.langchain4j.model.chat.ChatModel
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel
@@ -9,7 +12,9 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
+import java.time.Duration
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 
@@ -39,11 +44,61 @@ class LlmEngineBeansTest {
     error.message!! shouldNotContain "test-key"
   }
 
-  @Test
-  fun `Engine is built from the model and the codec`() {
-    val engine = beans.getLlmEngine(mock<ChatModel>(), LLMCodec())
+  private fun engine(
+    llmProps: LlmProperties = props(),
+    cacheProps: SuggestionCacheProperties = SuggestionCacheProperties(),
+  ) = beans.getLlmEngine(mock<ChatModel>(), LLMCodec(), llmProps, cacheProps, SimpleMeterRegistry())
 
-    engine.shouldBeInstanceOf<LLMSuggestionEngine>()
+  @Test
+  fun `Engine is wrapped in the response cache by default`() {
+    engine().shouldBeInstanceOf<CachingSuggestionEngine>()
+  }
+
+  @Test
+  fun `Bare engine is used when the response cache is disabled`() {
+    val cacheProps = SuggestionCacheProperties().apply { response.enabled = false }
+
+    engine(cacheProps = cacheProps).shouldBeInstanceOf<LLMSuggestionEngine>()
+  }
+
+  @Test
+  fun `Response cache namespace names the active provider, its model and the prompt version`() {
+    val onOllama = engine(props { ollama.model = "tiny" })
+    val onGemini = engine(
+      props {
+        provider = LlmProperties.PROVIDER_GEMINI
+        gemini.model = "flash"
+      },
+    )
+
+    onOllama.shouldBeInstanceOf<CachingSuggestionEngine>().namespace shouldBe
+      "ollama|tiny|${LLMCodec.PROMPT_VERSION}"
+    onGemini.shouldBeInstanceOf<CachingSuggestionEngine>().namespace shouldBe
+      "gemini|flash|${LLMCodec.PROMPT_VERSION}"
+  }
+
+  @Test
+  fun `Response cache properties are bound from the suggestion cache block`() {
+    val config = mapOf(
+      "suggestion.llm.provider" to "ollama",
+      "suggestion.cache.response.enabled" to false,
+      "suggestion.cache.response.ttl" to "2m",
+      "suggestion.cache.response.max-size" to 9,
+    )
+
+    ApplicationContext.run(config).use { ctx ->
+      val response = ctx.getBean(SuggestionCacheProperties::class.java).response
+      response.enabled shouldBe false
+      response.ttl shouldBe Duration.ofMinutes(2)
+      response.maxSize shouldBe 9L
+    }
+  }
+
+  @Test
+  fun `Application context wires the cached engine`() {
+    ApplicationContext.run(mapOf("suggestion.llm.provider" to "ollama")).use { ctx ->
+      ctx.getBean(SuggestionEngine::class.java).shouldBeInstanceOf<CachingSuggestionEngine>()
+    }
   }
 
   @Test

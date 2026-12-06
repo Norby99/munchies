@@ -43,6 +43,11 @@ suggestion:
       enabled: ${SUGGESTION_MENU_CACHE_ENABLED:true}
       ttl: ${SUGGESTION_MENU_CACHE_TTL:5m}
       max-size: ${SUGGESTION_MENU_CACHE_MAX_SIZE:500}
+    response:
+      # Saves LLM calls (and Gemini tokens) for identical inputs; a short TTL keeps answers varied over time.
+      enabled: ${SUGGESTION_RESPONSE_CACHE_ENABLED:true}
+      ttl: ${SUGGESTION_RESPONSE_CACHE_TTL:10m}
+      max-size: ${SUGGESTION_RESPONSE_CACHE_MAX_SIZE:1000}
 
 # This service does not use Kafka; micronaut-kafka only comes in through the shared build plugin.
 kafka:
