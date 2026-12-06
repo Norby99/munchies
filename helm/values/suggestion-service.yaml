@@ -1,0 +1,56 @@
+# Stateless Kotlin/Micronaut service: no Mongo, no Kafka. It reads menus from restaurant-service and
+# asks Gemini (API key from a Secret) for suggestions. Reached only through gateway-service.
+serviceName: suggestion-service
+namespace: suggestion-service
+
+image:
+  repository: suggestion-service
+
+service:
+  type: NodePort
+
+env:
+  - name: MICRONAUT_ENVIRONMENTS
+    value: "k8s,prod"
+  - name: LOG_FORMAT
+    value: "json"
+  - name: OTEL_TRACES_EXPORTER
+    value: "otlp"
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: "http://tempo.observability.svc.cluster.local:4318"
+  # Source of the menus the suggestions are made from.
+  - name: RESTAURANT_SERVICE_URL
+    value: "http://restaurant-service.restaurant-service.svc.cluster.local:8080"
+  # application.yml defaults to ollama (CI/local); deployment uses Gemini.
+  - name: LLM_PROVIDER
+    value: "gemini"
+  - name: GEMINI_MODEL
+    value: "gemini-2.5-flash"
+  # LLM latency, not CPU, bounds a request. Keep this below gateway-service's upstream timeout for
+  # POST /suggestion (45s, suggest-menu-item.route.ts).
+  - name: LLM_TIMEOUT_SECONDS
+    value: "30"
+  # Never put the key in this file: it comes from a Secret created out of band, see helm/README.md.
+  - name: GEMINI_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: suggestion-gemini
+        key: api-key
+
+# application.yml exposes no Prometheus endpoint yet, so there is nothing to scrape.
+metrics:
+  enabled: false
+
+readinessProbe:
+  initialDelaySeconds: 20
+
+# Requests spend their time waiting on the LLM (I/O), so CPU is a weak scaling signal: keep a floor of
+# two replicas and a modest ceiling, which also bounds the load put on the Gemini quota.
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+
+# Let in-flight LLM calls finish before the pod is removed from the endpoints.
+shutdown:
+  preStopSleepSeconds: 10
