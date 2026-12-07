@@ -1,5 +1,6 @@
-# Stateless Kotlin/Micronaut service: no Mongo, no Kafka. It reads menus from restaurant-service and
-# asks Gemini (API key from a Secret) for suggestions. Reached only through gateway-service.
+# Kotlin/Micronaut service without Kafka. It reads menus from restaurant-service, asks Gemini (API key
+# from a Secret) for suggestions, and stores every request in its own MongoDB. Reached only through
+# gateway-service.
 serviceName: suggestion-service
 namespace: suggestion-service
 
@@ -18,6 +19,9 @@ env:
     value: "otlp"
   - name: OTEL_EXPORTER_OTLP_ENDPOINT
     value: "http://tempo.observability.svc.cluster.local:4318"
+  # The service's own database, holding the suggestion history.
+  - name: MONGODB_URI
+    value: "mongodb://suggestion-mongodb.suggestion-service.svc.cluster.local:27017/suggestion-service"
   # Source of the menus the suggestions are made from.
   - name: RESTAURANT_SERVICE_URL
     value: "http://restaurant-service.restaurant-service.svc.cluster.local:8080"
@@ -36,6 +40,10 @@ env:
       secretKeyRef:
         name: suggestion-gemini
         key: api-key
+
+mongodb:
+  enabled: true
+  databaseName: suggestion-service
 
 # application.yml exposes no Prometheus endpoint yet, so there is nothing to scrape.
 metrics:
