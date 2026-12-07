@@ -3,6 +3,7 @@ package com.munchies.suggestion.infrastructure.adapter.outbound.restaurant
 import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
 import com.munchies.suggestion.application.usecase.MultipleAttemptSuggestMenuItemUseCase
 import com.munchies.suggestion.application.usecase.SuggestMenuItemUseCase
+import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
@@ -15,6 +16,7 @@ import com.munchies.suggestion.domain.port.RestaurantMenuProvider.MenuResult.Com
 import com.munchies.suggestion.domain.port.SuggestionEngine
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MalformedSuggestion
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
+import com.munchies.suggestion.domain.port.SuggestionRepository
 import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CacheCounters
 import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CaffeineCaches
 import com.munchies.suggestion.infrastructure.adapter.outbound.cache.FakeTicker
@@ -130,9 +132,10 @@ class CachingRestaurantMenuProviderTest {
     val engine: SuggestionEngine = mock {
       on { suggest(any()) } doReturnConsecutively
         listOf(MalformedSuggestion, MalformedSuggestion, SuggestionSuccess(response))
+      on { descriptor } doReturn EngineDescriptor("gemini", "gemini-2.5-flash", "v1")
     }
     val useCase = MultipleAttemptSuggestMenuItemUseCase(
-      SuggestMenuItemUseCase(engine, caching(delegate)),
+      SuggestMenuItemUseCase(engine, caching(delegate), mock<SuggestionRepository>()),
     )
 
     val result = useCase.execute(

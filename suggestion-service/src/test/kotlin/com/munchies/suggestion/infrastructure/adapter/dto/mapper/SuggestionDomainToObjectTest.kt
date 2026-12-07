@@ -2,6 +2,7 @@ package com.munchies.suggestion.infrastructure.adapter.dto.mapper
 
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.SuggestionConfidence
+import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.infrastructure.adapter.dto.MenuItemDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestedMenuItemDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionConfidenceDTO
@@ -20,6 +21,7 @@ import com.munchies.suggestion.infrastructure.adapter.dto.mapper.SuggestionRespo
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceMapper.toDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceMapper.toDomain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 
 class SuggestionDomainToObjectTest {
@@ -104,5 +106,32 @@ class SuggestionDomainToObjectTest {
 
     val backToDto = domain.toDTO()
     backToDto shouldBe dto
+  }
+
+  @Test
+  fun `SuggestionResponse toDTO carries the suggestion id`() {
+    val domain = SuggestionResponse(
+      rationale = "Healthy option",
+      confidence = SuggestionConfidence.MEDIUM,
+      suggestedMenuItems = listOf(),
+    )
+
+    domain.toDTO("suggestion-1").suggestionId shouldBe "suggestion-1"
+  }
+
+  @Test
+  fun `request toCommand gives every request its own suggestion id, starting at attempt one`() {
+    val dto =
+      SuggestionRequestDTO(
+        userId = "user-1",
+        restaurantId = "restaurant-1",
+        userPreferences = listOf(),
+      )
+
+    val first = dto.toCommand()
+    val second = dto.toCommand()
+
+    first.suggestionId shouldNotBe second.suggestionId
+    first.attempt shouldBe 1
   }
 }

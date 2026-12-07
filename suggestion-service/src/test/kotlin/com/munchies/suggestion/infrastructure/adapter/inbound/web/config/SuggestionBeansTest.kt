@@ -4,6 +4,7 @@ import com.munchies.suggestion.application.usecase.MultipleAttemptSuggestMenuIte
 import com.munchies.suggestion.application.usecase.SuggestMenuItemUseCase
 import com.munchies.suggestion.domain.port.RestaurantMenuProvider
 import com.munchies.suggestion.domain.port.SuggestionEngine
+import com.munchies.suggestion.domain.port.SuggestionRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -15,11 +16,13 @@ class SuggestionBeansTest {
   fun `getSuggestionMenuItem creates SuggestMenuItem bean`() {
     val engine = mock<SuggestionEngine>()
     val menuProvider = mock<RestaurantMenuProvider>()
-    val service = SuggestionBeans().getSuggestionMenuItem(engine, menuProvider)
+    val repository = mock<SuggestionRepository>()
+    val service = SuggestionBeans().getSuggestionMenuItem(engine, menuProvider, repository)
 
     val inner = service.shouldBeInstanceOf<MultipleAttemptSuggestMenuItemUseCase>()
       .useCase.shouldBeInstanceOf<SuggestMenuItemUseCase>()
     inner.engine shouldBe engine
     inner.menuProvider shouldBe menuProvider
+    inner.repository shouldBe repository
   }
 }

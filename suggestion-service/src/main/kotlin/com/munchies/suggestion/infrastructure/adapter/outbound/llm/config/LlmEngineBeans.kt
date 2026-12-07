@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 
+import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.SuggestionEngine
@@ -66,15 +67,20 @@ class LlmEngineBeans {
     cacheProperties: SuggestionCacheProperties,
     meterRegistry: MeterRegistry,
   ): SuggestionEngine {
-    val engine = LLMSuggestionEngine(codec, model)
+    val descriptor = EngineDescriptor(
+      provider = llmProperties.provider,
+      model = activeModel(llmProperties),
+      promptVersion = LLMCodec.PROMPT_VERSION,
+    )
+    val engine = LLMSuggestionEngine(codec, model, descriptor)
     val settings = cacheProperties.response
     if (!settings.enabled) return engine
     return CachingSuggestionEngine(
       delegate = engine,
       namespace = SuggestionCacheKey.namespace(
-        provider = llmProperties.provider,
-        model = activeModel(llmProperties),
-        promptVersion = LLMCodec.PROMPT_VERSION,
+        provider = descriptor.provider,
+        model = descriptor.model,
+        promptVersion = descriptor.promptVersion,
       ),
       cache = CaffeineCaches.build(settings),
       counters = CacheCounters(meterRegistry, CachingSuggestionEngine.CACHE_NAME),

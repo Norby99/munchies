@@ -1,6 +1,7 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine
 
 import com.github.benmanes.caffeine.cache.Cache
+import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.port.SuggestionEngine
@@ -22,6 +23,10 @@ class CachingSuggestionEngine(
   private val cache: Cache<String, SuggestionResponse>,
   private val counters: CacheCounters,
 ) : SuggestionEngine {
+
+  /** The cache answers exactly what [delegate] would: it reports the delegate's engine. */
+  override val descriptor: EngineDescriptor
+    get() = delegate.descriptor
 
   override fun suggest(request: SuggestionRequest): SuggestionResult {
     val key = SuggestionCacheKey.of(namespace, request)
