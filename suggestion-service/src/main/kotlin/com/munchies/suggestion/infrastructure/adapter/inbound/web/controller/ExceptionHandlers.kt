@@ -6,8 +6,11 @@ import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exc
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MalformedResponseException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MenuUnavailableException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.NothingToRateException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.RestaurantNotFoundException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.SuggestionNotFoundException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnknownSuggestedItemException
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
@@ -128,6 +131,57 @@ class MenuUnavailableExceptionHandler :
         ErrorResponse(
           result = exception.message ?: "Menu unavailable",
           code = HttpStatus.BAD_GATEWAY.code,
+        ),
+      )
+  }
+}
+
+@Singleton
+class SuggestionNotFoundExceptionHandler :
+  ExceptionHandler<SuggestionNotFoundException, HttpResponse<ErrorResponse>> {
+  override fun handle(
+    request: HttpRequest<*>,
+    exception: SuggestionNotFoundException,
+  ): HttpResponse<ErrorResponse> {
+    return HttpResponse.status<ErrorResponse>(HttpStatus.NOT_FOUND)
+      .body(
+        ErrorResponse(
+          result = exception.message ?: "Suggestion not found",
+          code = HttpStatus.NOT_FOUND.code,
+        ),
+      )
+  }
+}
+
+@Singleton
+class NothingToRateExceptionHandler :
+  ExceptionHandler<NothingToRateException, HttpResponse<ErrorResponse>> {
+  override fun handle(
+    request: HttpRequest<*>,
+    exception: NothingToRateException,
+  ): HttpResponse<ErrorResponse> {
+    return HttpResponse.status<ErrorResponse>(HttpStatus.CONFLICT)
+      .body(
+        ErrorResponse(
+          result = exception.message ?: "Nothing to rate",
+          code = HttpStatus.CONFLICT.code,
+        ),
+      )
+  }
+}
+
+@Singleton
+class UnknownSuggestedItemExceptionHandler :
+  ExceptionHandler<UnknownSuggestedItemException, HttpResponse<ErrorResponse>> {
+  override fun handle(
+    request: HttpRequest<*>,
+    exception: UnknownSuggestedItemException,
+  ): HttpResponse<ErrorResponse> {
+    return HttpResponse.status<ErrorResponse>(HttpStatus.UNPROCESSABLE_ENTITY)
+      .body(
+        ErrorResponse(
+          result = exception.message ?: "Item was not suggested",
+          code = HttpStatus.UNPROCESSABLE_ENTITY.code,
         ),
       )
   }

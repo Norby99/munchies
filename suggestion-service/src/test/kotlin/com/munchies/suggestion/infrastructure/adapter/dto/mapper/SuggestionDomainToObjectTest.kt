@@ -1,14 +1,18 @@
 package com.munchies.suggestion.infrastructure.adapter.dto.mapper
 
+import com.munchies.suggestion.application.port.inbound.command.SubmitFeedbackCommand
+import com.munchies.suggestion.domain.model.FeedbackSignal
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.SuggestionConfidence
 import com.munchies.suggestion.domain.model.SuggestionResponse
+import com.munchies.suggestion.infrastructure.adapter.dto.FeedbackDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.MenuItemDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestedMenuItemDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionConfidenceDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionRequestDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionResponseDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.UserPreferenceDTO
+import com.munchies.suggestion.infrastructure.adapter.dto.mapper.FeedbackRequestMapper.toCommand
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.MenuItemMapper.toDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.MenuItemMapper.toDomain
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.SuggestedMenuItemMapper.toDTO
@@ -20,6 +24,8 @@ import com.munchies.suggestion.infrastructure.adapter.dto.mapper.SuggestionRespo
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.SuggestionResponseMapper.toDomain
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceMapper.toDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceMapper.toDomain
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
@@ -133,5 +139,46 @@ class SuggestionDomainToObjectTest {
 
     first.suggestionId shouldNotBe second.suggestionId
     first.attempt shouldBe 1
+  }
+
+  @Test
+  fun `feedback toCommand maps every signal, ignoring case`() {
+    fun signalOf(signal: String, stars: Int? = null) = FeedbackDTO(
+      userId = "user-1",
+      signal = signal,
+      stars = stars,
+    ).toCommand("suggestion-1").signal
+
+    signalOf("ACCEPTED") shouldBe FeedbackSignal.Accepted
+    signalOf("rejected") shouldBe FeedbackSignal.Rejected
+    signalOf("Rating", stars = 4) shouldBe FeedbackSignal.Rating(4)
+  }
+
+  @Test
+  fun `feedback toCommand carries the suggestion, the user and the item`() {
+    val command = FeedbackDTO(
+      userId = "user-1",
+      signal = "ACCEPTED",
+      itemId = "item-1",
+    ).toCommand("suggestion-1")
+
+    command shouldBe SubmitFeedbackCommand(
+      "suggestion-1",
+      "user-1",
+      FeedbackSignal.Accepted,
+      "item-1",
+    )
+  }
+
+  @Test
+  fun `feedback toCommand refuses unknown signals and invalid ratings`() {
+    listOf(
+      FeedbackDTO(userId = "user-1", signal = "SHRUGGED"),
+      FeedbackDTO(userId = "user-1", signal = "RATING"),
+      FeedbackDTO(userId = "user-1", signal = "RATING", stars = 0),
+      FeedbackDTO(userId = "user-1", signal = "RATING", stars = 6),
+    ).forEach { dto ->
+      shouldThrow<FactoryException> { dto.toCommand("suggestion-1") }
+    }
   }
 }

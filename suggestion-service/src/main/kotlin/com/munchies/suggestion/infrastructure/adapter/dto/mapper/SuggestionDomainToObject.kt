@@ -1,12 +1,15 @@
 package com.munchies.suggestion.infrastructure.adapter.dto.mapper
 
+import com.munchies.suggestion.application.port.inbound.command.SubmitFeedbackCommand
 import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
+import com.munchies.suggestion.domain.model.FeedbackSignal
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.SuggestedMenuItem
 import com.munchies.suggestion.domain.model.SuggestionConfidence
 import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.model.UserPreference
+import com.munchies.suggestion.infrastructure.adapter.dto.FeedbackDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.MenuItemDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestedMenuItemDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionConfidenceDTO
@@ -21,6 +24,7 @@ import com.munchies.suggestion.infrastructure.adapter.dto.mapper.SuggestionConfi
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.SuggestionConfidenceMapper.toDomain
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceMapper.toDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.UserPreferenceMapper.toDomain
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 
 object SuggestionRequestMapper {
   /** The menu is not part of the request: the use case fetches it for [SuggestionRequestDTO.restaurantId]. */
@@ -93,4 +97,35 @@ object SuggestedMenuItemMapper {
     itemId = this.itemId,
     reason = this.reason,
   )
+}
+
+object FeedbackRequestMapper {
+  /**
+   * Builds the command for feedback on suggestion [suggestionId].
+   *
+   * @throws FactoryException if the signal is unknown, or a rating has no stars or stars out of range.
+   */
+  fun FeedbackDTO.toCommand(suggestionId: String): SubmitFeedbackCommand = SubmitFeedbackCommand(
+    suggestionId = suggestionId,
+    userId = userId,
+    signal = toSignal(),
+    itemId = itemId,
+  )
+
+  private fun FeedbackDTO.toSignal(): FeedbackSignal = when (signal.uppercase()) {
+    ACCEPTED -> FeedbackSignal.Accepted
+    REJECTED -> FeedbackSignal.Rejected
+    RATING -> {
+      val stars = stars ?: throw FactoryException("A $RATING needs stars")
+      runCatching { FeedbackSignal.Rating(stars) }
+        .getOrElse { throw FactoryException(it.message ?: "Invalid rating") }
+    }
+    else -> throw FactoryException(
+      "Unknown feedback signal '$signal': use $ACCEPTED, $REJECTED or $RATING",
+    )
+  }
+
+  private const val ACCEPTED = "ACCEPTED"
+  private const val REJECTED = "REJECTED"
+  private const val RATING = "RATING"
 }
