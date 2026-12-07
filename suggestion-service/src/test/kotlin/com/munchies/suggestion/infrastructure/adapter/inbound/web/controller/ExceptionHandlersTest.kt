@@ -5,8 +5,11 @@ import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exc
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MalformedResponseException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MenuUnavailableException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.NothingToRateException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.RestaurantNotFoundException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.SuggestionNotFoundException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnknownSuggestedItemException
 import io.kotest.matchers.shouldBe
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
@@ -81,5 +84,17 @@ class ExceptionHandlersTest {
     response.status shouldBe HttpStatus.BAD_GATEWAY
     response.body()?.code shouldBe HttpStatus.BAD_GATEWAY.code
     response.body()?.result shouldBe "restaurant-service down"
+  }
+
+  @Test
+  fun `feedback exception handlers map to 404, 409 and 422`() {
+    SuggestionNotFoundExceptionHandler().handle(request, SuggestionNotFoundException("missing"))
+      .status shouldBe HttpStatus.NOT_FOUND
+    NothingToRateExceptionHandler().handle(request, NothingToRateException("failed"))
+      .status shouldBe HttpStatus.CONFLICT
+    val unknownItem = UnknownSuggestedItemExceptionHandler()
+      .handle(request, UnknownSuggestedItemException("not suggested"))
+    unknownItem.status shouldBe HttpStatus.UNPROCESSABLE_ENTITY
+    unknownItem.body()?.result shouldBe "not suggested"
   }
 }
