@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 
+import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.port.SuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.cache.SuggestionCacheProperties
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCodec
@@ -131,5 +132,22 @@ class LlmEngineBeansTest {
       bound.maxOutputTokens shouldBe 77
       bound.ollama.model shouldBe "tiny"
     }
+  }
+
+  @Test
+  fun `Engine descriptor names the active provider, its model and the prompt version`() {
+    val cached = engine(
+      props {
+        provider = LlmProperties.PROVIDER_GEMINI
+        gemini.model = "flash"
+      },
+    )
+    val bare = engine(
+      props { ollama.model = "tiny" },
+      SuggestionCacheProperties().apply { response.enabled = false },
+    )
+
+    cached.descriptor shouldBe EngineDescriptor("gemini", "flash", LLMCodec.PROMPT_VERSION)
+    bare.descriptor shouldBe EngineDescriptor("ollama", "tiny", LLMCodec.PROMPT_VERSION)
   }
 }

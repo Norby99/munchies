@@ -95,7 +95,9 @@ class SuggestionController(
     val command = request.dto.toCommand()
     return when (val suggestionResponse = suggestionService.execute(command)) {
       is SuggestionSuccess -> {
-        HttpResponse.ok(WebSuggestItemResponse(suggestionResponse.result.toDTO()))
+        HttpResponse.ok(
+          WebSuggestItemResponse(suggestionResponse.result.toDTO(command.suggestionId)),
+        )
       }
       is EmptySuggestion -> {
         throw MalformedResponseException("Engine's response was empty")

@@ -9,6 +9,9 @@ import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Com
 /**
  * Retries [useCase] up to [maxAttempts] times until it succeeds. A missing restaurant is final and
  * is never retried; every other failure (engine errors, menu temporarily unavailable) is.
+ *
+ * Every attempt gets the same command, numbered through [SuggestMenuItemCommand.attempt], so all
+ * attempts of one request share its suggestion id and are recorded as a single record.
  */
 class MultipleAttemptSuggestMenuItemUseCase(
   val useCase: SuggestMenuItem,
@@ -22,8 +25,8 @@ class MultipleAttemptSuggestMenuItemUseCase(
     var attempts = 0
     var result: SuggestionResult
     do {
-      result = useCase.execute(command)
       attempts++
+      result = useCase.execute(command.copy(attempt = attempts))
     } while (result.isRetryable() && attempts < maxAttempts)
     return result
   }

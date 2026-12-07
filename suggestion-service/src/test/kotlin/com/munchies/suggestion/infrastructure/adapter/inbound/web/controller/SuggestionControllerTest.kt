@@ -30,6 +30,7 @@ import kotlin.reflect.full.findAnnotation
 import kotlin.reflect.full.findAnnotations
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -80,13 +81,25 @@ class SuggestionControllerTest {
     val res = SuggestionController(suggestMenuItem).suggestMenuItem(request)
     res.status shouldBe HttpStatus.OK
 
-    verify(suggestMenuItem).execute(
-      SuggestMenuItemCommand(
-        userId = "user-id",
-        restaurantId = "restaurant-id",
-        userPreferences = listOf("vegan"),
-      ),
-    )
+    val captor = argumentCaptor<SuggestMenuItemCommand>()
+    verify(suggestMenuItem).execute(captor.capture())
+    captor.firstValue.userId shouldBe "user-id"
+    captor.firstValue.restaurantId shouldBe "restaurant-id"
+    captor.firstValue.userPreferences shouldBe listOf("vegan")
+    captor.firstValue.attempt shouldBe 1
+  }
+
+  @Test
+  fun `controller should return the suggestion id of the request`() {
+    val suggestMenuItem = mock<SuggestMenuItem> {
+      on { execute(any()) } doReturn SuggestionSuccess(responseDTO.toDomain())
+    }
+
+    val res = SuggestionController(suggestMenuItem).suggestMenuItem(request)
+
+    val captor = argumentCaptor<SuggestMenuItemCommand>()
+    verify(suggestMenuItem).execute(captor.capture())
+    res.body()!!.result.suggestionId shouldBe captor.firstValue.suggestionId
   }
 
   @Test
@@ -130,7 +143,8 @@ class SuggestionControllerTest {
       .suggestMenuItem(request)
     res.status shouldBe HttpStatus.OK
     res.body() shouldNotBe null
-    res.body().result shouldBe responseDTO
-    res.body().response shouldBe responseDTO
+    // The id is the request's, checked in its own test.
+    res.body().result.copy(suggestionId = null) shouldBe responseDTO
+    res.body().response shouldBe res.body().result
   }
 }

@@ -38,11 +38,14 @@ object SuggestionResponseMapper {
     suggestedMenuItems = this.suggestedMenuItems.map { it.toDomain() },
   )
 
-  fun SuggestionResponse.toDTO(): SuggestionResponseDTO = SuggestionResponseDTO(
-    rationale = this.rationale,
-    confidence = this.confidence.toDTO(),
-    suggestedMenuItems = this.suggestedMenuItems.map { it.toDTO() },
-  )
+  /** [suggestionId] is the id of the request the response answers, for the client's feedback. */
+  fun SuggestionResponse.toDTO(suggestionId: String? = null): SuggestionResponseDTO =
+    SuggestionResponseDTO(
+      rationale = this.rationale,
+      confidence = this.confidence.toDTO(),
+      suggestedMenuItems = this.suggestedMenuItems.map { it.toDTO() },
+      suggestionId = suggestionId,
+    )
 }
 
 object MenuItemMapper {

@@ -13,6 +13,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -48,44 +50,59 @@ class MultipleAttemptSuggestMenuItemUseCaseTest {
       suggestedMenuItems = listOf(),
     )
     val inner: SuggestMenuItem = mock {
-      on { execute(command) } doReturn SuggestionSuccess(response)
+      on { execute(any()) } doReturn SuggestionSuccess(response)
     }
 
     MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command)
       .shouldBeInstanceOf<SuggestionSuccess>()
       .result.shouldBe(response)
-    verify(inner).execute(command)
+    verify(inner).execute(any())
   }
 
   @Test
   fun `returns timeout when runs out of attempts`() {
     val inner: SuggestMenuItem = mock {
-      on { execute(command) } doReturn TimeoutSuggestion
+      on { execute(any()) } doReturn TimeoutSuggestion
     }
 
     MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command) shouldBe TimeoutSuggestion
-    verify(inner, times(3)).execute(command)
+    verify(inner, times(3)).execute(any())
   }
 
   @Test
   fun `retries when the menu is unavailable`() {
     val inner: SuggestMenuItem = mock {
-      on { execute(command) } doReturn MenuUnavailableSuggestion
+      on { execute(any()) } doReturn MenuUnavailableSuggestion
     }
 
     MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command) shouldBe
       MenuUnavailableSuggestion
-    verify(inner, times(3)).execute(command)
+    verify(inner, times(3)).execute(any())
   }
 
   @Test
   fun `does not retry when the restaurant is not found`() {
     val inner: SuggestMenuItem = mock {
-      on { execute(command) } doReturn RestaurantNotFoundSuggestion
+      on { execute(any()) } doReturn RestaurantNotFoundSuggestion
     }
 
     MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command) shouldBe
       RestaurantNotFoundSuggestion
-    verify(inner, times(1)).execute(command)
+    verify(inner, times(1)).execute(any())
+  }
+
+  @Test
+  fun `numbers the attempts of one request, keeping its suggestion id`() {
+    val inner: SuggestMenuItem = mock {
+      on { execute(any()) } doReturn TimeoutSuggestion
+    }
+
+    MultipleAttemptSuggestMenuItemUseCase(inner, 3).execute(command)
+
+    val captor = argumentCaptor<SuggestMenuItemCommand>()
+    verify(inner, times(3)).execute(captor.capture())
+    captor.allValues.map { it.attempt } shouldBe listOf(1, 2, 3)
+    captor.allValues.map { it.suggestionId }.toSet() shouldBe setOf(command.suggestionId)
+    captor.allValues.map { it.requestedAt }.toSet() shouldBe setOf(command.requestedAt)
   }
 }

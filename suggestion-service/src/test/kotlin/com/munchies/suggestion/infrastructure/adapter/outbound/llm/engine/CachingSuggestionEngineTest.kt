@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine
 
+import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
@@ -132,5 +133,13 @@ class CachingSuggestionEngineTest {
     ticker.advance(Duration.ofMinutes(2))
     engine.suggest(request("vegan"))
     verify(delegate, times(2)).suggest(any())
+  }
+
+  @Test
+  fun `reports the delegate's engine descriptor`() {
+    val descriptor = EngineDescriptor("gemini", "gemini-2.5-flash", "v1")
+    val delegate = mock<SuggestionEngine> { on { this.descriptor } doReturn descriptor }
+
+    caching(delegate).descriptor shouldBe descriptor
   }
 }

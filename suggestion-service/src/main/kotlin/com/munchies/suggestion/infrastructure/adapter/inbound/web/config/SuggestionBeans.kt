@@ -5,6 +5,7 @@ import com.munchies.suggestion.application.usecase.MultipleAttemptSuggestMenuIte
 import com.munchies.suggestion.application.usecase.SuggestMenuItemUseCase
 import com.munchies.suggestion.domain.port.RestaurantMenuProvider
 import com.munchies.suggestion.domain.port.SuggestionEngine
+import com.munchies.suggestion.domain.port.SuggestionRepository
 import io.micronaut.context.annotation.Factory
 import jakarta.inject.Singleton
 
@@ -14,7 +15,8 @@ class SuggestionBeans {
   fun getSuggestionMenuItem(
     engine: SuggestionEngine,
     menuProvider: RestaurantMenuProvider,
+    repository: SuggestionRepository,
   ): SuggestMenuItem = MultipleAttemptSuggestMenuItemUseCase(
-    SuggestMenuItemUseCase(engine, menuProvider),
+    SuggestMenuItemUseCase(engine, menuProvider, repository),
   )
 }
