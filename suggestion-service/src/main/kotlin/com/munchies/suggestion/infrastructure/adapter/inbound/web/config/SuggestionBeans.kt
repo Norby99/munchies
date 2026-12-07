@@ -1,7 +1,9 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound.web.config
 
+import com.munchies.suggestion.application.port.inbound.SubmitFeedback
 import com.munchies.suggestion.application.port.inbound.SuggestMenuItem
 import com.munchies.suggestion.application.usecase.MultipleAttemptSuggestMenuItemUseCase
+import com.munchies.suggestion.application.usecase.SubmitFeedbackUseCase
 import com.munchies.suggestion.application.usecase.SuggestMenuItemUseCase
 import com.munchies.suggestion.domain.port.RestaurantMenuProvider
 import com.munchies.suggestion.domain.port.SuggestionEngine
@@ -19,4 +21,8 @@ class SuggestionBeans {
   ): SuggestMenuItem = MultipleAttemptSuggestMenuItemUseCase(
     SuggestMenuItemUseCase(engine, menuProvider, repository),
   )
+
+  @Singleton
+  fun getSubmitFeedback(repository: SuggestionRepository): SubmitFeedback =
+    SubmitFeedbackUseCase(repository)
 }
