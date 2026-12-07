@@ -138,9 +138,9 @@ class SuggestionController(
   /**
    * Handles `POST /suggestion/{id}/feedback`.
    *
-   * No gateway route reaches this endpoint yet, so the user id is taken from the request body as
-   * sent. A gateway route must overwrite it from the JWT (see [SubmitFeedbackRequest.addId]) before
-   * the endpoint is exposed to clients.
+   * Reached through gateway-service's `SubmitFeedbackRoute`, which overwrites the body's user id
+   * with the one from the JWT (see [SubmitFeedbackRequest.addId]), so only the user the suggestion
+   * was made for can give feedback on it.
    */
   // Reading and updating the record is blocking MongoDB I/O: keep it off the event loop.
   @Post(SuggestionServiceConfig.SUBMIT_FEEDBACK_PATH)
