@@ -229,6 +229,7 @@ services:
       SCHEDULER_SERVICE_URL: http://scheduler-service:8080
       TABLE_RESERVATION_SERVICE_URL: http://table-reservation-service:8080
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
+      SUGGESTION_SERVICE_URL: http://suggestion-service:8080
     healthcheck:
       # node:*-alpine base image ships busybox wget, not curl
       test: [ "CMD", "wget", "--quiet", "--output-document=/dev/null", "http://localhost:8080/health" ]
@@ -236,3 +237,23 @@ services:
       timeout: 5s
       retries: 12
       start_period: 15s
+
+  suggestion-service:
+    <<: *service-common
+    container_name: munchies-suggestion-service
+    build:
+      context: suggestion-service/build/docker/main
+    image: munchies-suggestion-service:latest
+    ports: [ "8089:8080" ]
+    depends_on:
+      restaurant-service:
+        condition: service_healthy
+    environment:
+      <<: [ *service-env ]
+      GATEWAY_SERVICE_URL: http://gateway-service:8080
+      # No model runs in this stack: without a Gemini key the service starts, but suggestions time out.
+      # For real suggestions, export LLM_PROVIDER=gemini and GEMINI_API_KEY before composeUp.
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      RESTAURANT_SERVICE_URL: http://restaurant-service:8080
+    healthcheck: *micronaut-healthcheck

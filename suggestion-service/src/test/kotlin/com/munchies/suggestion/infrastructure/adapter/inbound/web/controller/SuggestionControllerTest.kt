@@ -1,0 +1,136 @@
+package com.munchies.suggestion.infrastructure.adapter.inbound.web.controller
+
+import com.munchies.suggestion.application.port.inbound.SuggestMenuItem
+import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.EmptySuggestion
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MalformedSuggestion
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MenuUnavailableSuggestion
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.RestaurantNotFoundSuggestion
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
+import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.TimeoutSuggestion
+import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionConfidenceDTO
+import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionRequestDTO
+import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionResponseDTO
+import com.munchies.suggestion.infrastructure.adapter.dto.UserPreferenceDTO
+import com.munchies.suggestion.infrastructure.adapter.dto.mapper.SuggestionResponseMapper.toDomain
+import com.munchies.suggestion.infrastructure.adapter.inbound.request.SuggestItemRequest
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.EngineTimeoutException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MalformedResponseException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MenuUnavailableException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.RestaurantNotFoundException
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.annotation.Controller
+import io.micronaut.serde.annotation.SerdeImport
+import kotlin.reflect.full.findAnnotation
+import kotlin.reflect.full.findAnnotations
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+
+class SuggestionControllerTest {
+
+  private val request = SuggestItemRequest(
+    SuggestionRequestDTO(
+      userId = "user-id",
+      restaurantId = "restaurant-id",
+      userPreferences = listOf(UserPreferenceDTO("vegan")),
+    ),
+  )
+
+  private val responseDTO = SuggestionResponseDTO(
+    rationale = "",
+    confidence = SuggestionConfidenceDTO("HIGH"),
+    suggestedMenuItems = listOf(),
+  )
+
+  private fun controllerReturning(result: SuggestionResult): SuggestionController =
+    SuggestionController(
+      mock<SuggestMenuItem> {
+        on { execute(any()) } doReturn result
+      },
+    )
+
+  @Test
+  fun `controller is @Controller annotated`() {
+    val controller = SuggestionController::class
+    controller.findAnnotation<Controller>() shouldNotBe null
+  }
+
+  @Test
+  fun `controller should have @SerdeImport for DTOs`() {
+    val controller = SuggestionController::class
+    val serdeImport = controller.findAnnotations<SerdeImport>()
+    serdeImport shouldNotBe null
+    serdeImport.shouldNotBeEmpty()
+  }
+
+  @Test
+  fun `controller should pass the request as a command to the use case`() {
+    val suggestMenuItem = mock<SuggestMenuItem> {
+      on { execute(any()) } doReturn SuggestionSuccess(responseDTO.toDomain())
+    }
+
+    val res = SuggestionController(suggestMenuItem).suggestMenuItem(request)
+    res.status shouldBe HttpStatus.OK
+
+    verify(suggestMenuItem).execute(
+      SuggestMenuItemCommand(
+        userId = "user-id",
+        restaurantId = "restaurant-id",
+        userPreferences = listOf("vegan"),
+      ),
+    )
+  }
+
+  @Test
+  fun `controller should return unprocessable entity when engine returns malformed suggestion`() {
+    shouldThrow<MalformedResponseException> {
+      controllerReturning(MalformedSuggestion).suggestMenuItem(request)
+    }
+  }
+
+  @Test
+  fun `controller should return unprocessable entity when engine returns empty suggestion`() {
+    shouldThrow<MalformedResponseException> {
+      controllerReturning(EmptySuggestion).suggestMenuItem(request)
+    }
+  }
+
+  @Test
+  fun `controller should return server error when engine returns timeout`() {
+    shouldThrow<EngineTimeoutException> {
+      controllerReturning(TimeoutSuggestion).suggestMenuItem(request)
+    }
+  }
+
+  @Test
+  fun `controller should return not found when the restaurant is not found`() {
+    shouldThrow<RestaurantNotFoundException> {
+      controllerReturning(RestaurantNotFoundSuggestion).suggestMenuItem(request)
+    }
+  }
+
+  @Test
+  fun `controller should return bad gateway when the menu is unavailable`() {
+    shouldThrow<MenuUnavailableException> {
+      controllerReturning(MenuUnavailableSuggestion).suggestMenuItem(request)
+    }
+  }
+
+  @Test
+  fun `controller should return ok when engine returns success`() {
+    val res = controllerReturning(SuggestionSuccess(responseDTO.toDomain()))
+      .suggestMenuItem(request)
+    res.status shouldBe HttpStatus.OK
+    res.body() shouldNotBe null
+    res.body().result shouldBe responseDTO
+    res.body().response shouldBe responseDTO
+  }
+}

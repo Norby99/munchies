@@ -72,8 +72,11 @@ jobs:
       - name: Check dokka documentation
         run: ./gradlew dokkaGeneratePublicationHtml
 
-      - name: Run tests with Gradle
-        run: ./gradlew test integrationTest componentTest e2eTest -PtestOutput=all
+      - name: Run unit tests
+        run: ./gradlew test -PtestOutput=all
+
+      - name: Run integration, component and e2e tests
+        run: ./gradlew integrationTest componentTest e2eTest -PtestOutput=all
 
       - name: Check code coverage
         run: ./gradlew koverVerify vitestCoverageVerify
