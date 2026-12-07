@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound
 
+import com.munchies.suggestion.infrastructure.adapter.inbound.request.SubmitFeedbackRequest
 import com.munchies.suggestion.infrastructure.adapter.inbound.request.SuggestItemRequest
 import kotlin.js.JsExport
 
@@ -7,5 +8,14 @@ import kotlin.js.JsExport
 object SuggestionAPI {
   interface SuggestMenuItemAPI<Response> {
     fun suggestMenuItem(request: SuggestItemRequest): Response
+  }
+
+  /** Feedback on a suggestion previously returned to the same user. */
+  interface SubmitFeedbackAPI<Response> {
+    /**
+     * @param id The suggestion id returned with the suggestion.
+     * @param request The feedback, with the id of the user giving it.
+     */
+    fun submitFeedback(id: String, request: SubmitFeedbackRequest): Response
   }
 }
