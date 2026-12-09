@@ -7,6 +7,11 @@ export declare const FeedbackDTO: typeof com.munchies.suggestion.infrastructure.
 export type MenuItemDTO = com.munchies.suggestion.infrastructure.adapter.dto.MenuItemDTO;
 export declare const MenuItemDTO: typeof com.munchies.suggestion.infrastructure.adapter.dto.MenuItemDTO;
 
+export type PastPositiveSuggestionDTO =
+  com.munchies.suggestion.infrastructure.adapter.dto.PastPositiveSuggestionDTO;
+export declare const PastPositiveSuggestionDTO: typeof
+  com.munchies.suggestion.infrastructure.adapter.dto.PastPositiveSuggestionDTO;
+
 export type SuggestedMenuItemDTO =
   com.munchies.suggestion.infrastructure.adapter.dto.SuggestedMenuItemDTO;
 export declare const SuggestedMenuItemDTO: typeof
@@ -50,6 +55,11 @@ export type SubmitFeedbackAPI =
 export declare const SubmitFeedbackAPI: typeof
   com.munchies.suggestion.infrastructure.adapter.inbound.JsSubmitFeedbackAPI;
 
+export type GetPastPositiveSuggestionsAPI =
+  com.munchies.suggestion.infrastructure.adapter.inbound.JsGetPastPositiveSuggestionsAPI;
+export declare const GetPastPositiveSuggestionsAPI: typeof
+  com.munchies.suggestion.infrastructure.adapter.inbound.JsGetPastPositiveSuggestionsAPI;
+
 export type SuggestItemRequest =
   com.munchies.suggestion.infrastructure.adapter.inbound.request.SuggestItemRequest;
 export declare const SuggestItemRequest: typeof
@@ -83,3 +93,11 @@ export declare const SubmitFeedbackResponse: typeof
 
 export declare const submitFeedbackResponseFromJson: typeof
   com.munchies.suggestion.infrastructure.adapter.outbound.response.submitFeedbackResponseFromJson;
+
+export type GetPastPositiveSuggestionsResponse =
+  com.munchies.suggestion.infrastructure.adapter.outbound.response.GetPastPositiveSuggestionsResponse;
+export declare const GetPastPositiveSuggestionsResponse: typeof
+  com.munchies.suggestion.infrastructure.adapter.outbound.response.GetPastPositiveSuggestionsResponse;
+
+export declare const getPastPositiveSuggestionsResponseFromJson: typeof
+  com.munchies.suggestion.infrastructure.adapter.outbound.response.getPastPositiveSuggestionsResponseFromJson;

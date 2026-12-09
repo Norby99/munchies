@@ -9,6 +9,7 @@ module.exports = {
   // DTOs
   FeedbackDTO: _dto.FeedbackDTO,
   MenuItemDTO: _dto.MenuItemDTO,
+  PastPositiveSuggestionDTO: _dto.PastPositiveSuggestionDTO,
   SuggestedMenuItemDTO: _dto.SuggestedMenuItemDTO,
   SuggestionConfidenceDTO: _dto.SuggestionConfidenceDTO,
   SuggestionRequestDTO: _dto.SuggestionRequestDTO,
@@ -22,6 +23,7 @@ module.exports = {
   SuggestionAPI: _inbound.SuggestionAPI,
   SuggestMenuItemAPI: _inbound.JsSuggestMenuItemAPI,
   SubmitFeedbackAPI: _inbound.JsSubmitFeedbackAPI,
+  GetPastPositiveSuggestionsAPI: _inbound.JsGetPastPositiveSuggestionsAPI,
 
   // Request & Deserializer
   SuggestItemRequest: _inbound.request.SuggestItemRequest,
@@ -35,4 +37,7 @@ module.exports = {
   getSuggestItemResponseFromJson: _outbound.response.getSuggestItemResponseFromJson,
   SubmitFeedbackResponse: _outbound.response.SubmitFeedbackResponse,
   submitFeedbackResponseFromJson: _outbound.response.submitFeedbackResponseFromJson,
+  GetPastPositiveSuggestionsResponse: _outbound.response.GetPastPositiveSuggestionsResponse,
+  getPastPositiveSuggestionsResponseFromJson:
+    _outbound.response.getPastPositiveSuggestionsResponseFromJson,
 };
