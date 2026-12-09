@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.mongo.repository
 
+import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.SuggestionRequestId
 import com.munchies.suggestion.domain.model.UserId
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.SuggestionRecordFixtures.failed
@@ -60,6 +61,23 @@ class MongoSuggestionRepositoryTest {
 
     MongoSuggestionRepository(crud).findByUser(UserId("user-1"), limit = 3) shouldContainExactly
       listOf(succeeded, failed)
+  }
+
+  @Test
+  fun `findByUserAndRestaurant asks for the first page of the given size`() {
+    val crud = mock<MongoCrudSuggestionRepository> {
+      on {
+        findByUserIdAndRestaurantIdOrderByCreatedAtDesc(
+          "user-1",
+          "restaurant-1",
+          Pageable.from(0, 50),
+        )
+      } doReturn listOf(succeeded.toDocument(), failed.toDocument())
+    }
+
+    MongoSuggestionRepository(crud)
+      .findByUserAndRestaurant(UserId("user-1"), RestaurantId("restaurant-1"), limit = 50)
+      .shouldContainExactly(succeeded, failed)
   }
 
   @Test

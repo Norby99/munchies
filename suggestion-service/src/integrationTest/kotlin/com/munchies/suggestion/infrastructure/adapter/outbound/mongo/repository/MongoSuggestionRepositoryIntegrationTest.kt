@@ -43,28 +43,32 @@ class MongoSuggestionRepositoryIntegrationTest {
 
   private val start = Instant.parse("2026-12-07T12:00:00Z")
 
-  private fun record(id: String, user: String = "user-1", minutesLater: Long = 0) =
-    SuggestionRecord(
-      id = SuggestionRequestId(id),
-      userId = UserId(user),
-      restaurantId = RestaurantId("restaurant-1"),
-      preferences = listOf(UserPreference("vegan")),
-      menuHash = "menu-hash",
-      engine = EngineDescriptor(
-        provider = "gemini",
-        model = "gemini-2.5-flash",
-        promptVersion = "v1",
-      ),
-      outcome = SuggestionOutcome.SUCCESS,
-      response = SuggestionResponse(
-        rationale = "Vegan",
-        confidence = SuggestionConfidence.HIGH,
-        suggestedMenuItems = listOf(SuggestedMenuItem(itemId = "item-1", reason = "Vegan")),
-      ),
-      attempts = 1,
-      latency = Duration.ofMillis(500),
-      createdAt = start.plusSeconds(minutesLater * 60),
-    )
+  private fun record(
+    id: String,
+    user: String = "user-1",
+    minutesLater: Long = 0,
+    restaurant: String = "restaurant-1",
+  ) = SuggestionRecord(
+    id = SuggestionRequestId(id),
+    userId = UserId(user),
+    restaurantId = RestaurantId(restaurant),
+    preferences = listOf(UserPreference("vegan")),
+    menuHash = "menu-hash",
+    engine = EngineDescriptor(
+      provider = "gemini",
+      model = "gemini-2.5-flash",
+      promptVersion = "v1",
+    ),
+    outcome = SuggestionOutcome.SUCCESS,
+    response = SuggestionResponse(
+      rationale = "Vegan",
+      confidence = SuggestionConfidence.HIGH,
+      suggestedMenuItems = listOf(SuggestedMenuItem(itemId = "item-1", reason = "Vegan")),
+    ),
+    attempts = 1,
+    latency = Duration.ofMillis(500),
+    createdAt = start.plusSeconds(minutesLater * 60),
+  )
 
   @BeforeAll
   fun setup() {
@@ -134,6 +138,18 @@ class MongoSuggestionRepositoryIntegrationTest {
 
     repository.findByUser(UserId("user-1"), limit = 2).map { it.id.value } shouldContainExactly
       listOf("new", "middle")
+  }
+
+  @Test
+  fun `findByUserAndRestaurant returns the latest records of the user at the restaurant`() {
+    repository.save(record("old", minutesLater = 0))
+    repository.save(record("new", minutesLater = 2))
+    repository.save(record("other-restaurant", minutesLater = 3, restaurant = "restaurant-2"))
+    repository.save(record("other-user", user = "user-2", minutesLater = 4))
+
+    repository
+      .findByUserAndRestaurant(UserId("user-1"), RestaurantId("restaurant-1"), limit = 5)
+      .map { it.id.value } shouldContainExactly listOf("new", "old")
   }
 
   @Test
