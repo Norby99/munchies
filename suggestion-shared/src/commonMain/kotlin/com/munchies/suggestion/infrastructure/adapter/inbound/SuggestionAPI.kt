@@ -18,4 +18,14 @@ object SuggestionAPI {
      */
     fun submitFeedback(id: String, request: SubmitFeedbackRequest): Response
   }
+
+  /** The suggestions a user rated positively at one restaurant. */
+  interface GetPastPositiveSuggestionsAPI<Response> {
+    /**
+     * @param restaurantId The restaurant the suggestions were made for.
+     * @param userId The user whose history is read; see
+     * [com.munchies.suggestion.infrastructure.adapter.inbound.web.config.SuggestionServiceConfig.USER_ID_QUERY].
+     */
+    fun getPastPositiveSuggestions(restaurantId: String, userId: String): Response
+  }
 }
