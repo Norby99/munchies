@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound.web.config
 
+import com.munchies.suggestion.application.usecase.GetPastPositiveSuggestionsUseCase
 import com.munchies.suggestion.application.usecase.MultipleAttemptSuggestMenuItemUseCase
 import com.munchies.suggestion.application.usecase.SubmitFeedbackUseCase
 import com.munchies.suggestion.application.usecase.SuggestMenuItemUseCase
@@ -33,5 +34,13 @@ class SuggestionBeansTest {
 
     SuggestionBeans().getSubmitFeedback(repository)
       .shouldBeInstanceOf<SubmitFeedbackUseCase>().repository shouldBe repository
+  }
+
+  @Test
+  fun `getPastPositiveSuggestions creates the use case on the repository`() {
+    val repository = mock<SuggestionRepository>()
+
+    SuggestionBeans().getPastPositiveSuggestions(repository)
+      .shouldBeInstanceOf<GetPastPositiveSuggestionsUseCase>().repository shouldBe repository
   }
 }
