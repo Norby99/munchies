@@ -5,6 +5,7 @@ import com.munchies.suggestion.application.port.inbound.SuggestMenuItem
 import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
 import com.munchies.suggestion.domain.model.MenuHash
 import com.munchies.suggestion.domain.model.MenuItem
+import com.munchies.suggestion.domain.model.PastPositiveSuggestion
 import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.SuggestionOutcome
 import com.munchies.suggestion.domain.model.SuggestionRecord
@@ -36,12 +37,19 @@ import org.slf4j.LoggerFactory
  * Retries of a request share that id, so the last attempt's save leaves one record per request,
  * with its final outcome. Recording is best effort: a failing [repository] is logged and never
  * changes the result returned to the user.
+ *
+ * Before calling the engine, the user's past positive suggestions at the restaurant are read from
+ * the same [repository] (see [PastPositiveSuggestion.fromHistory]) and the ones still on the menu
+ * are passed on as [SuggestionRequest.previouslyLiked], at most [maxPreviouslyLiked] of them.
+ * Reading them is best effort too: if it fails, the suggestion is made without them.
  */
 class SuggestMenuItemUseCase(
   val engine: SuggestionEngine,
   val menuProvider: RestaurantMenuProvider,
   val repository: SuggestionRepository,
   private val clock: Clock = Clock.systemUTC(),
+  private val historyLimit: Int = GetPastPositiveSuggestionsUseCase.DEFAULT_HISTORY_LIMIT,
+  private val maxPreviouslyLiked: Int = DEFAULT_MAX_PREVIOUSLY_LIKED,
 ) : SuggestMenuItem {
 
   override fun execute(command: SuggestMenuItemCommand): SuggestionResult {
@@ -54,6 +62,7 @@ class SuggestMenuItemUseCase(
           restaurantId = restaurantId,
           menu = menu.items,
           userPreferences = command.userPreferences.map { UserPreference(it) },
+          previouslyLiked = previouslyLiked(command, menu.items),
           id = SuggestionRequestId(command.suggestionId),
         ),
       )
@@ -62,6 +71,33 @@ class SuggestMenuItemUseCase(
     }
     record(command, (menu as? Success)?.items, result)
     return result
+  }
+
+  /**
+   * The menu items the user liked in past suggestions at the restaurant, newest first. Items no
+   * longer on [menu] are dropped: the engine may only suggest what is on the menu today.
+   */
+  private fun previouslyLiked(
+    command: SuggestMenuItemCommand,
+    menu: List<MenuItem>,
+  ): List<MenuItem> = try {
+    val onMenu = menu.associateBy { it.id }
+    PastPositiveSuggestion.fromHistory(
+      repository.findByUserAndRestaurant(
+        UserId(command.userId),
+        RestaurantId(command.restaurantId),
+        historyLimit,
+      ),
+    ).mapNotNull { onMenu[it.itemId] }.take(maxPreviouslyLiked)
+  } catch (
+    @Suppress("TooGenericExceptionCaught") e: Exception,
+  ) {
+    logger.warn(
+      "Could not read the history for suggestion {}: suggesting without it",
+      command.suggestionId,
+      e,
+    )
+    emptyList()
   }
 
   private fun record(
@@ -114,7 +150,10 @@ class SuggestMenuItemUseCase(
     else -> SuggestionOutcome.TIMEOUT
   }
 
-  private companion object {
-    val logger = LoggerFactory.getLogger(SuggestMenuItemUseCase::class.java)
+  companion object {
+    /** How many previously liked items reach the prompt at most. */
+    const val DEFAULT_MAX_PREVIOUSLY_LIKED = 10
+
+    private val logger = LoggerFactory.getLogger(SuggestMenuItemUseCase::class.java)
   }
 }

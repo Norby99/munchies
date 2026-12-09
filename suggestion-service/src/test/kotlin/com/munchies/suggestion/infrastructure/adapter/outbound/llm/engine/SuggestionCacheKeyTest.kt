@@ -85,4 +85,14 @@ class SuggestionCacheKeyTest {
 
     key(split) shouldNotBe key(joined)
   }
+
+  @Test
+  fun `key changes with the previously liked items`() {
+    val withPizza = request().copy(previouslyLiked = listOf(pizza))
+
+    key(withPizza) shouldNotBe key()
+    key(request().copy(previouslyLiked = listOf(salad))) shouldNotBe key(withPizza)
+    key(request().copy(previouslyLiked = listOf(pizza, salad))) shouldNotBe
+      key(request().copy(previouslyLiked = listOf(salad, pizza)))
+  }
 }

@@ -2,10 +2,13 @@ package com.munchies.suggestion.application.usecase
 
 import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
 import com.munchies.suggestion.domain.model.EngineDescriptor
+import com.munchies.suggestion.domain.model.Feedback
+import com.munchies.suggestion.domain.model.FeedbackSignal
 import com.munchies.suggestion.domain.model.MenuHash
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
+import com.munchies.suggestion.domain.model.SuggestedMenuItem
 import com.munchies.suggestion.domain.model.SuggestionConfidence
 import com.munchies.suggestion.domain.model.SuggestionOutcome
 import com.munchies.suggestion.domain.model.SuggestionRecord
@@ -27,6 +30,7 @@ import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Com
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.TimeoutSuggestion
 import com.munchies.suggestion.domain.port.SuggestionRepository
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -196,5 +200,88 @@ class SuggestMenuItemUseCaseTest {
       .execute(command.copy(requestedAt = clock.instant().plusSeconds(5)))
 
     savedRecord().latency shouldBe Duration.ZERO
+  }
+
+  /** A past suggestion of [items] at restaurant-1, liked as a whole [hoursAgo] hours ago. */
+  private fun liked(id: String, hoursAgo: Long, vararg items: String) = SuggestionRecord(
+    id = SuggestionRequestId(id),
+    userId = UserId("user-1"),
+    restaurantId = RestaurantId("restaurant-1"),
+    preferences = emptyList(),
+    menuHash = "old-menu",
+    engine = descriptor,
+    outcome = SuggestionOutcome.SUCCESS,
+    response = response.copy(suggestedMenuItems = items.map { SuggestedMenuItem(it, "reason") }),
+    attempts = 1,
+    latency = Duration.ZERO,
+    createdAt = requestedAt.minusSeconds(hoursAgo * 3_600),
+    feedback = listOf(
+      Feedback(FeedbackSignal.Accepted, itemId = null, submittedAt = requestedAt),
+    ),
+  )
+
+  private fun sentRequest(engine: SuggestionEngine): SuggestionRequest {
+    val captor = argumentCaptor<SuggestionRequest>()
+    verify(engine).suggest(captor.capture())
+    return captor.firstValue
+  }
+
+  @Test
+  fun `execute passes the previously liked items still on the menu, newest first`() {
+    val soup = MenuItem(id = MenuItemId("item-2"), name = "Soup", description = "Hot", price = 5.0)
+    val repository = mock<SuggestionRepository> {
+      on {
+        findByUserAndRestaurant(UserId("user-1"), RestaurantId("restaurant-1"), limit = 50)
+      } doReturn listOf(
+        liked("newer", hoursAgo = 1, "item-2", "gone-from-menu"),
+        liked("older", hoursAgo = 2, "item-1"),
+      )
+    }
+    val engine = engineReturning(SuggestionSuccess(response))
+
+    SuggestMenuItemUseCase(engine, menuProviderReturning(Success(menu + soup)), repository, clock)
+      .execute(command)
+
+    sentRequest(engine).previouslyLiked shouldBe listOf(soup, menu.single())
+  }
+
+  @Test
+  fun `execute caps the previously liked items`() {
+    val bigMenu = (1..5).map { MenuItem(MenuItemId("item-$it"), "Dish $it", "", 1.0) }
+    val repository = mock<SuggestionRepository> {
+      on { findByUserAndRestaurant(any(), any(), any()) } doReturn listOf(
+        liked("r", hoursAgo = 1, *bigMenu.map { it.id.value }.toTypedArray()),
+      )
+    }
+    val engine = engineReturning(SuggestionSuccess(response))
+
+    SuggestMenuItemUseCase(
+      engine,
+      menuProviderReturning(Success(bigMenu)),
+      repository,
+      clock,
+      maxPreviouslyLiked = 2,
+    ).execute(command)
+
+    sentRequest(engine).previouslyLiked shouldBe bigMenu.take(2)
+  }
+
+  @Test
+  fun `execute suggests without history when reading it fails`() {
+    val repository = mock<SuggestionRepository> {
+      on { findByUserAndRestaurant(any(), any(), any()) } doThrow RuntimeException("mongo down")
+    }
+    val engine = engineReturning(SuggestionSuccess(response))
+
+    val result = SuggestMenuItemUseCase(
+      engine,
+      menuProviderReturning(Success(menu)),
+      repository,
+      clock,
+    )
+      .execute(command)
+
+    result.shouldBeInstanceOf<SuggestionSuccess>()
+    sentRequest(engine).previouslyLiked.shouldBeEmpty()
   }
 }
