@@ -1,10 +1,14 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound.web.controller
 
+import com.munchies.suggestion.application.port.inbound.GetPastPositiveSuggestions
 import com.munchies.suggestion.application.port.inbound.SubmitFeedback
 import com.munchies.suggestion.application.port.inbound.SuggestMenuItem
 import com.munchies.suggestion.application.port.inbound.command.SubmitFeedbackCommand
 import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
 import com.munchies.suggestion.domain.model.FeedbackSignal
+import com.munchies.suggestion.domain.model.MenuItemId
+import com.munchies.suggestion.domain.model.PastPositiveSuggestion
+import com.munchies.suggestion.domain.model.SuggestionRequestId
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.EmptySuggestion
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MalformedSuggestion
@@ -13,6 +17,7 @@ import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Com
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.TimeoutSuggestion
 import com.munchies.suggestion.infrastructure.adapter.dto.FeedbackDTO
+import com.munchies.suggestion.infrastructure.adapter.dto.PastPositiveSuggestionDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionConfidenceDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionRequestDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionResponseDTO
@@ -35,8 +40,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.Controller
+import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.Post
 import io.micronaut.serde.annotation.SerdeImport
+import java.time.Instant
 import kotlin.reflect.full.findAnnotation
 import kotlin.reflect.full.findAnnotations
 import org.junit.jupiter.api.Test
@@ -69,6 +76,7 @@ class SuggestionControllerTest {
         on { execute(any()) } doReturn result
       },
       mock<SubmitFeedback>(),
+      mock(),
     )
 
   @Test
@@ -91,7 +99,7 @@ class SuggestionControllerTest {
       on { execute(any()) } doReturn SuggestionSuccess(responseDTO.toDomain())
     }
 
-    val res = SuggestionController(suggestMenuItem, mock()).suggestMenuItem(request)
+    val res = SuggestionController(suggestMenuItem, mock(), mock()).suggestMenuItem(request)
     res.status shouldBe HttpStatus.OK
 
     val captor = argumentCaptor<SuggestMenuItemCommand>()
@@ -108,7 +116,7 @@ class SuggestionControllerTest {
       on { execute(any()) } doReturn SuggestionSuccess(responseDTO.toDomain())
     }
 
-    val res = SuggestionController(suggestMenuItem, mock()).suggestMenuItem(request)
+    val res = SuggestionController(suggestMenuItem, mock(), mock()).suggestMenuItem(request)
 
     val captor = argumentCaptor<SuggestMenuItemCommand>()
     verify(suggestMenuItem).execute(captor.capture())
@@ -166,7 +174,7 @@ class SuggestionControllerTest {
   )
 
   private fun controllerReturning(result: SubmitFeedback.Result) =
-    SuggestionController(mock(), mock { on { execute(any()) } doReturn result })
+    SuggestionController(mock(), mock { on { execute(any()) } doReturn result }, mock())
 
   @Test
   fun `controller serves feedback under the suggestion path`() {
@@ -183,6 +191,7 @@ class SuggestionControllerTest {
     val response = SuggestionController(
       mock(),
       submitFeedback,
+      mock(),
     ).submitFeedback("suggestion-1", feedbackRequest)
 
     response.status shouldBe HttpStatus.OK
@@ -221,8 +230,60 @@ class SuggestionControllerTest {
     val invalid = SubmitFeedbackRequest(FeedbackDTO(userId = "user-1", signal = "SHRUGGED"))
 
     shouldThrow<FactoryException> {
-      SuggestionController(mock(), submitFeedback).submitFeedback("suggestion-1", invalid)
+      SuggestionController(mock(), submitFeedback, mock()).submitFeedback("suggestion-1", invalid)
     }
     verify(submitFeedback, never()).execute(any())
+  }
+
+  @Test
+  fun `controller serves past positive suggestions under the restaurant path`() {
+    SuggestionController::getPastPositiveSuggestions.findAnnotation<Get>()?.value shouldBe
+      SuggestionServiceConfig.PAST_POSITIVE_SUGGESTIONS_PATH
+  }
+
+  @Test
+  fun `controller returns the past positive suggestions of the user at the restaurant`() {
+    val suggestedAt = Instant.parse("2026-12-07T12:00:00Z")
+    val getPastPositive = mock<GetPastPositiveSuggestions> {
+      on { execute("user-1", "restaurant-1") } doReturn listOf(
+        PastPositiveSuggestion(
+          itemId = MenuItemId("item-1"),
+          reason = "Vegan",
+          signal = FeedbackSignal.Rating(5),
+          suggestedAt = suggestedAt,
+          suggestionId = SuggestionRequestId("suggestion-1"),
+        ),
+        PastPositiveSuggestion(
+          itemId = MenuItemId("item-2"),
+          reason = "Light",
+          signal = FeedbackSignal.Accepted,
+          suggestedAt = suggestedAt,
+          suggestionId = SuggestionRequestId("suggestion-1"),
+        ),
+      )
+    }
+
+    val response = SuggestionController(mock(), mock(), getPastPositive)
+      .getPastPositiveSuggestions(restaurantId = "restaurant-1", userId = "user-1")
+
+    response.status shouldBe HttpStatus.OK
+    response.body().result shouldBe listOf(
+      PastPositiveSuggestionDTO(
+        itemId = "item-1",
+        reason = "Vegan",
+        signal = "RATING",
+        stars = 5,
+        suggestedAt = "2026-12-07T12:00:00Z",
+        suggestionId = "suggestion-1",
+      ),
+      PastPositiveSuggestionDTO(
+        itemId = "item-2",
+        reason = "Light",
+        signal = "ACCEPTED",
+        stars = null,
+        suggestedAt = "2026-12-07T12:00:00Z",
+        suggestionId = "suggestion-1",
+      ),
+    )
   }
 }
