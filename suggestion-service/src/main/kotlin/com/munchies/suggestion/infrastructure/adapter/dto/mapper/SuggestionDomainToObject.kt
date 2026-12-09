@@ -5,12 +5,14 @@ import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemC
 import com.munchies.suggestion.domain.model.FeedbackSignal
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
+import com.munchies.suggestion.domain.model.PastPositiveSuggestion
 import com.munchies.suggestion.domain.model.SuggestedMenuItem
 import com.munchies.suggestion.domain.model.SuggestionConfidence
 import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.model.UserPreference
 import com.munchies.suggestion.infrastructure.adapter.dto.FeedbackDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.MenuItemDTO
+import com.munchies.suggestion.infrastructure.adapter.dto.PastPositiveSuggestionDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestedMenuItemDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionConfidenceDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionRequestDTO
@@ -125,7 +127,23 @@ object FeedbackRequestMapper {
     )
   }
 
-  private const val ACCEPTED = "ACCEPTED"
-  private const val REJECTED = "REJECTED"
-  private const val RATING = "RATING"
+  internal const val ACCEPTED = "ACCEPTED"
+  internal const val REJECTED = "REJECTED"
+  internal const val RATING = "RATING"
+}
+
+object PastPositiveSuggestionMapper {
+  /** Uses the same signal names as [FeedbackRequestMapper], so clients read what they send. */
+  fun PastPositiveSuggestion.toDTO(): PastPositiveSuggestionDTO = PastPositiveSuggestionDTO(
+    itemId = itemId.value,
+    reason = reason,
+    signal = when (signal) {
+      FeedbackSignal.Accepted -> FeedbackRequestMapper.ACCEPTED
+      FeedbackSignal.Rejected -> FeedbackRequestMapper.REJECTED
+      is FeedbackSignal.Rating -> FeedbackRequestMapper.RATING
+    },
+    stars = (signal as? FeedbackSignal.Rating)?.stars,
+    suggestedAt = suggestedAt.toString(),
+    suggestionId = suggestionId.value,
+  )
 }

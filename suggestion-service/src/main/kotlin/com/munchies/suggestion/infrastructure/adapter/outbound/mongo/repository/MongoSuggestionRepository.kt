@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.mongo.repository
 
+import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.SuggestionRecord
 import com.munchies.suggestion.domain.model.SuggestionRequestId
 import com.munchies.suggestion.domain.model.UserId
@@ -26,6 +27,13 @@ sealed interface MongoCrudSuggestionRepository : CrudRepository<SuggestionRecord
     userId: String,
     pageable: Pageable,
   ): List<SuggestionRecordDocument>
+
+  /** The records of [userId] for [restaurantId], newest first, paged by [pageable]. */
+  fun findByUserIdAndRestaurantIdOrderByCreatedAtDesc(
+    userId: String,
+    restaurantId: String,
+    pageable: Pageable,
+  ): List<SuggestionRecordDocument>
 }
 
 /**
@@ -47,6 +55,18 @@ class MongoSuggestionRepository(
 
   override fun findByUser(userId: UserId, limit: Int): List<SuggestionRecord> = repository
     .findByUserIdOrderByCreatedAtDesc(userId.value, Pageable.from(0, limit))
+    .mapNotNull { it.toNullableDomain() }
+
+  override fun findByUserAndRestaurant(
+    userId: UserId,
+    restaurantId: RestaurantId,
+    limit: Int,
+  ): List<SuggestionRecord> = repository
+    .findByUserIdAndRestaurantIdOrderByCreatedAtDesc(
+      userId.value,
+      restaurantId.value,
+      Pageable.from(0, limit),
+    )
     .mapNotNull { it.toNullableDomain() }
 
   /**

@@ -45,6 +45,35 @@ data class SuggestionRecord(
     get() = response?.suggestedMenuItems?.map { it.itemId }?.toSet().orEmpty()
 
   /**
+   * The suggested items the user currently likes, in the order the engine suggested them.
+   *
+   * For every suggested item, the feedback that applies to it is the most recent entry about the
+   * item itself or, when there is none, the most recent entry about the whole suggestion: feedback
+   * on an item is more specific, so it overrides whole-answer feedback whatever their order. The
+   * item is positive when that feedback is (see [isPositive]); items without any feedback are not.
+   * A failed request has no suggested items, so it has no positive ones.
+   */
+  fun positiveItems(): List<PastPositiveSuggestion> {
+    val suggested = response?.suggestedMenuItems ?: return emptyList()
+    val latestOnWhole = feedback.filter { it.itemId == null }.maxByOrNull { it.submittedAt }
+    return suggested.mapNotNull { item ->
+      val latestOnItem = feedback
+        .filter { it.itemId?.value == item.itemId }
+        .maxByOrNull { it.submittedAt }
+      val applying = latestOnItem ?: latestOnWhole
+      applying?.takeIf { it.signal.isPositive }?.let {
+        PastPositiveSuggestion(
+          itemId = MenuItemId(item.itemId),
+          reason = item.reason,
+          signal = it.signal,
+          suggestedAt = createdAt,
+          suggestionId = id,
+        )
+      }
+    }
+  }
+
+  /**
    * Appends [entry] on behalf of [by]. Only the user the suggestion was made for may give
    * feedback, only on a successful suggestion, and only on an item that was actually suggested.
    * Earlier feedback is kept: the most recent entry is the user's current opinion.
