@@ -132,8 +132,8 @@ On the wire each rule is a flat `ValidityDto { type, value: Record<string,string
 | Create / update / delete | `POST /restaurants/`, `PUT` / `DELETE /restaurants/:restaurantId/` | MANAGER | Owner-only. |
 | Get / set tables | `GET` / `PUT /restaurants/:restaurantId/tables/` | CUSTOMER / MANAGER | `PUT { tables: DiningTable[] }` replaces the layout; duplicate numbers → `422`. |
 | Get / set capacity policy | `GET` / `PUT /restaurants/:restaurantId/capacity-policy/` | CUSTOMER / MANAGER | `404` = not configured. |
-| Get / set location | `GET` / `PUT /restaurants/:restaurantId/location/` | MANAGER | `404` = not configured. Delivery needs both policy and location. |
-| Get / set delivery zones | `GET` / `PUT /restaurants/:restaurantId/delivery-zones/` | MANAGER | `PUT { zones: DeliveryZone[] }` replaces them all; `[]` = no zones. A new zone is sent with an empty `id` and gets one back. |
+| Get / set location | `GET` / `PUT /restaurants/:restaurantId/location/` | CUSTOMER / MANAGER | `404` = not configured. Delivery needs both policy and location. Customers read it for the delivery range map (a circle of half `maxTripKmBudget`). |
+| Get / set delivery zones | `GET` / `PUT /restaurants/:restaurantId/delivery-zones/` | CUSTOMER (`GET`, shown dashed as preferred areas on the delivery map) / MANAGER (`PUT`) | `PUT { zones: DeliveryZone[] }` replaces them all; `[]` = no zones. A new zone is sent with an empty `id` and gets one back. |
 | Get / set kitchen setup | `GET` / `PUT /restaurants/:restaurantId/kitchen-setup/` | MANAGER | `404` = not described. Input for the capacity agent (not connected yet): route, people preparing, cook stations, minutes per item. |
 | Menus | `GET` / `POST /restaurant/:restaurantId/menus`, `GET` / `PUT` / `DELETE .../menus/:menuId` | read CUSTOMER, write MANAGER | Note the singular `/restaurant/` (see §11). `PUT` replaces name + validity. |
 | Categories | `POST .../menus/:menuId/categories`, `PUT` / `DELETE .../categories/:categoryId` | MANAGER | `PUT` replaces name + variations. |
@@ -263,12 +263,12 @@ prep lead time is reached.
 ```ts
 AvailableSlot { start, end /* "HH:MM" local */, startEpochMs, endEpochMs, remaining /* kitchen units */ }
 Availability { restaurantId, date, orderType, slotMinutes /* 0 = type not offered */, maxCapacityUnits,
-               ranges: AvailableSlot[] }
+               ranges: AvailableSlot[], unavailableReason: 'TOO_FAR' | null }
 ```
 
 | Action | Method & path | Role | Notes |
 |---|---|---|---|
-| Availability | `GET /schedule/:restaurantId/availability?date=YYYY-MM-DD&orderType=&lat=&lng=` | CUSTOMER | `lat`/`lng` required for `DELIVERY`: a slot is offered only if a delivery trip can still reach the address. |
+| Availability | `GET /schedule/:restaurantId/availability?date=YYYY-MM-DD&orderType=&lat=&lng=` | CUSTOMER | `lat`/`lng` required for `DELIVERY`: a slot is offered only if a delivery trip can still reach the address. `unavailableReason` (`TOO_FAR` / `null`) tells when the address is beyond the delivery range, so no day will work. |
 | Kitchen load | `GET /schedule/:restaurantId/load?date=` | MANAGER | Units booked against the admission quota, per slot. |
 | Schedule + place | `POST /schedule/:restaurantId/orders` | CUSTOMER | `{ items, orderType, slotStartEpochMs, ...type fields }`. `409` = slot just taken: re-fetch availability. |
 | Advance | `POST /schedule/orders/:orderId/advance` | MANAGER | Advances in order-service and keeps the booking in step. |
