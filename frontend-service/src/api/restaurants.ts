@@ -56,8 +56,9 @@ export async function deleteRestaurant(restaurantId: string): Promise<string> {
 // them: that is "not configured" (null) for the UI, not an error. Deliveries are offered only once
 // both are set.
 //
-// Customers may read the capacity policy too (its opening/closing are the restaurant's hours);
-// only managers may change either setting.
+// Customers may read both too (the policy's opening/closing are the restaurant's hours, and the
+// location plus the km per trip draw its delivery range on a map); only managers may change
+// either setting.
 
 export interface CapacityPolicy {
   slotMinutes: number
@@ -117,7 +118,8 @@ export async function updateTables(restaurantId: string, tables: DiningTable[]):
 // zones, a delivery joins an existing trip only if all its stops lie in a common zone (detour and
 // trip budget still apply). Zones may overlap; an address outside every zone still gets delivered,
 // on a trip of its own. Without zones, deliveries are batched on detour and trip budget alone.
-// Mirrors DeliveryZoneDto in restaurant-shared. Manager-only, replaced always as a whole.
+// Mirrors DeliveryZoneDto in restaurant-shared. Any signed-in user may read them (customers see
+// them as preferred areas); only the manager replaces them, always as a whole.
 
 export interface DeliveryZone {
   /** Empty for a zone drawn since the last save: restaurant-service assigns the id. */

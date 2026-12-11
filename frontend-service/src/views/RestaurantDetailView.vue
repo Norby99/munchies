@@ -3,7 +3,8 @@
 // Reached from the restaurant search (ExploreView) or by direct link (e.g. a QR code). The header
 // shows the opening hours when the restaurant has set them (its capacity policy) and, when the
 // restaurant has configured its dining room tables, lets a customer book a table
-// (table-reservation-service): the booking dialog offers arrival times within those hours.
+// (table-reservation-service): the booking dialog offers arrival times within those hours. When the
+// restaurant delivers, a "Delivery area" button shows on a map where (DeliveryAreaDialog).
 // Every menu is fetched in full up front, since each tab shows its availability.
 //
 // The cart sits in a sticky side panel from the lg breakpoint; on smaller screens a floating
@@ -11,8 +12,9 @@
 
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { CalendarPlusIcon, ClockIcon, MapPinIcon, PhoneIcon, ShoppingBagIcon, SquareMenuIcon } from '@lucide/vue'
+import { CalendarPlusIcon, ClockIcon, MapIcon, MapPinIcon, PhoneIcon, ShoppingBagIcon, SquareMenuIcon } from '@lucide/vue'
 
+import DeliveryAreaDialog from '@/components/DeliveryAreaDialog.vue'
 import MenuItemRow from '@/components/MenuItemRow.vue'
 import MenuTabs from '@/components/MenuTabs.vue'
 import OrderDraft from '@/components/OrderDraft.vue'
@@ -23,6 +25,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useDeliveryArea } from '@/composables/useDeliveryArea'
 import { useOnline } from '@/composables/useOnline'
 import { ApiError } from '@/api/client'
 import * as reservationsApi from '@/api/reservations'
@@ -62,6 +65,11 @@ const openingHours = ref<{ opening: string; closing: string }>({
 // The dining room; empty means the restaurant takes no reservations.
 const tables = ref<DiningTable[]>([])
 const booking = ref({ open: false, submitting: false, error: null as string | null, confirmed: null as Reservation | null })
+
+// Loaded on its own, like the hours: without an area (no delivery, or a failure) the button is
+// simply not shown.
+const { area: deliveryArea } = useDeliveryArea(() => props.restaurantId)
+const deliveryAreaOpen = ref(false)
 
 const canBook = computed(() => session.role === 'CUSTOMER' && tables.value.length > 0)
 const maxGuests = computed(() => Math.max(1, ...tables.value.map((t) => t.seats)))
@@ -184,12 +192,22 @@ function checkout(): void {
           </Badge>
         </li>
       </ul>
-      <div v-if="canBook">
-        <Button variant="outline" class="bg-card" @click="openBooking">
+      <div v-if="canBook || deliveryArea" class="flex flex-wrap gap-2">
+        <Button v-if="canBook" variant="outline" class="bg-card" @click="openBooking">
           <CalendarPlusIcon data-icon="inline-start" /> Book a table
+        </Button>
+        <Button v-if="deliveryArea" variant="outline" class="bg-card" @click="deliveryAreaOpen = true">
+          <MapIcon data-icon="inline-start" /> Delivery area
         </Button>
       </div>
     </header>
+
+    <DeliveryAreaDialog
+      v-if="restaurant && deliveryArea"
+      v-model:open="deliveryAreaOpen"
+      :restaurant-name="restaurant.name"
+      :area="deliveryArea"
+    />
 
     <ReservationDialog
       v-if="restaurant"

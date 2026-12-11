@@ -36,7 +36,11 @@ Features currently backed by gateway routes
       "At my table" and sends the reservation id to `POST /orders/place`, bypassing the scheduler;
     - pay an order;
     - list own orders and follow the status of each one, updated live (see below);
-    - follow the driver of a delivery that is on the way, on a map (`scheduler-service`).
+    - follow the driver of a delivery that is on the way, on a map (`scheduler-service`);
+    - see where a restaurant delivers, on a map (`components/DeliveryAreaDialog.vue`): a circle around it of
+      half its km per trip, with the manager's delivery zones dashed as preferred areas, merged where they
+      touch or overlap (they only group deliveries, they never limit the range) and a legend; the checkout opens it when the address is out
+      of range.
 - **Live notifications (both roles)**: the WebSocket described in
   [Communication with the gateway](#communication-with-the-gateway) (`api/live.ts`, `stores/live.ts`). Screens
   showing orders or reservations refresh when a notification concerns them (`composables/useLiveUpdates.ts`), and
@@ -52,7 +56,8 @@ Features currently backed by gateway routes
     - configure each restaurant's tables (number and seats), which makes it bookable;
     - see a restaurant's reservations day by day (read-only: only the customer changes or cancels them);
     - see incoming orders and advance their status through the order lifecycle;
-    - see where the driver of a delivery on the way is.
+    - see where the driver of a delivery on the way is;
+    - set each restaurant's position, drivers and delivery zones on a map (`views/ManagerDeliveryView.vue`).
 
 Delivery scheduling (`scheduler-service`) is used by the checkout (time slots) and the manager's order board
 (kitchen load, advancing orders). Do not add polling loops: data refreshes on navigation, on user action, and on
