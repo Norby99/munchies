@@ -6,6 +6,7 @@ import { PolicyResolver } from "../../main/ts/application/policyResolver";
 import { InMemoryBookingRepository } from "../../main/ts/infrastructure/outbound/inMemoryBookingRepository";
 import { InMemoryTripRepository } from "../../main/ts/infrastructure/outbound/inMemoryTripRepository";
 import { CapacityPolicy } from "../../main/ts/domain/model/capacityPolicy";
+import { DeliveryZone } from "../../main/ts/domain/model/deliveryZone";
 import { GeoPoint } from "../../main/ts/domain/model/geo";
 import { OrderClient, PlacedOrder } from "../../main/ts/domain/ports/orderClient";
 
@@ -41,12 +42,28 @@ const orders: OrderClient = {
   },
 };
 
-function setup(location: GeoPoint | null = RESTAURANT) {
+// A square around RESTAURANT and NEAR that leaves EAST out: zones group deliveries, they do not
+// bound where the restaurant delivers.
+const AROUND_NEAR: DeliveryZone = {
+  id: "z1",
+  name: "North",
+  boundary: [
+    { lat: 44.99, lng: 8.98 },
+    { lat: 44.99, lng: 9.02 },
+    { lat: 45.06, lng: 9.02 },
+    { lat: 45.06, lng: 8.98 },
+  ],
+};
+const FAR: GeoPoint = { lat: 45.2, lng: 9.0 }; // ~22 km north: a round trip exceeds the 20 km budget
+
+function setup(location: GeoPoint | null = RESTAURANT, zones: DeliveryZone[] = []) {
   const bookings = new InMemoryBookingRepository();
   const trips = new InMemoryTripRepository();
   const gate = new DeliveryGate(
     { getPolicy: async () => policy },
     { get: async () => location },
+    undefined,
+    { get: async () => zones },
   );
   const policies = new PolicyResolver({ getPolicy: async () => null }, policy);
   const schedule = new ScheduleOrder(policies, bookings, trips, orders, gate, () => NOW);
@@ -119,5 +136,30 @@ describe("delivery feasibility in availability", () => {
       deliveryLocation: EAST,
     });
     expect(result.ranges).toEqual([]);
+    expect(result.unavailableReason).toBeNull();
+  });
+
+  it("still offers slots to an address in range but outside every zone", async () => {
+    const { availability } = setup(RESTAURANT, [AROUND_NEAR]);
+    const result = await availability.execute({
+      restaurantId: "r1",
+      dateIso: DATE,
+      orderType: "DELIVERY",
+      deliveryLocation: EAST,
+    });
+    expect(slotStarts(result.ranges)).toContain(SLOT);
+    expect(result.unavailableReason).toBeNull();
+  });
+
+  it("explains that an address beyond the delivery range is too far", async () => {
+    const { availability } = setup();
+    const result = await availability.execute({
+      restaurantId: "r1",
+      dateIso: DATE,
+      orderType: "DELIVERY",
+      deliveryLocation: FAR,
+    });
+    expect(result.ranges).toEqual([]);
+    expect(result.unavailableReason).toBe("TOO_FAR");
   });
 });
