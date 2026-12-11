@@ -3,16 +3,25 @@ import "../../main/ts/infrastructure/adapter/middleware/routes/routes";
 import { describe, expect, it } from "vitest";
 import { AuthRole } from "munchies-commons/kotlin/commons-modules";
 import { GetDeliveryZonesRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/restaurant/get-delivery-zones.route";
+import { GetRestaurantLocationRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/restaurant/get-restaurant-location.route";
 import { UpdateDeliveryZonesRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/restaurant/update-delivery-zones.route";
 
-// Delivery zones are an internal batching hint for scheduler-service, which reads them from
-// restaurant-service directly: through the gateway only managers may read or replace them.
+// Delivery zones tell scheduler-service which deliveries may share a driver. Through the gateway any
+// signed-in user may read them (customers see them as preferred areas on the delivery area map),
+// only managers may replace them. The restaurant's position is readable by customers too: it
+// centres the same map.
 describe("Delivery zones routes", () => {
-  it("serves the zones under the restaurant, manager-only", () => {
+  it("serves the zones under the restaurant to any signed-in user", () => {
     const route = new GetDeliveryZonesRoute();
     expect(route.method.name).toBe("GET");
     expect(route.path).toBe("/restaurants/{restaurantId}/delivery-zones/");
-    expect(route.authRole?.name).toBe(AuthRole.MANAGER.name);
+    expect(route.authRole?.name).toBe(AuthRole.CUSTOMER.name);
+  });
+
+  it("serves the restaurant position to any signed-in user", () => {
+    const route = new GetRestaurantLocationRoute();
+    expect(route.method.name).toBe("GET");
+    expect(route.authRole?.name).toBe(AuthRole.CUSTOMER.name);
   });
 
   it("replaces them with a manager-only PUT", () => {
