@@ -31,7 +31,15 @@ export interface Availability {
   slotMinutes: number
   maxCapacityUnits: number
   ranges: AvailableSlot[]
+  /**
+   * DELIVERY only: set when the address itself rules delivery out on every day, so the UI can
+   * say so instead of suggesting another day. Null when the slots are merely taken.
+   */
+  unavailableReason: DeliveryUnavailableReason | null
 }
+
+/** Beyond the restaurant's delivery range: even a trip of its own would exceed its km per trip. */
+export type DeliveryUnavailableReason = 'TOO_FAR'
 
 export interface LoadSlot {
   start: string

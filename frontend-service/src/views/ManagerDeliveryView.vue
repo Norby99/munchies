@@ -321,7 +321,14 @@ async function save(): Promise<void> {
                 <Field>
                   <FieldLabel for="delivery-km">Max km per trip</FieldLabel>
                   <Input id="delivery-km" v-model.number="trips.maxTripKmBudget" class="h-10" type="number" min="0.5" step="0.5" required />
-                  <FieldDescription>The whole round, from the restaurant through every stop and back.</FieldDescription>
+                  <!-- The same rule the scheduler applies (a lone delivery's round trip must fit), shown
+                       as the radius customers see on their delivery range map. -->
+                  <FieldDescription>
+                    The whole round, from the restaurant through every stop and back. It also sets how far you deliver:
+                    customers see a circle of
+                    {{ trips.maxTripKmBudget > 0 ? `${Number((trips.maxTripKmBudget / 2).toFixed(1))} km` : 'half this distance' }}
+                    around the restaurant.
+                  </FieldDescription>
                 </Field>
                 <Field>
                   <FieldLabel for="delivery-detour">Max detour (km)</FieldLabel>
@@ -338,7 +345,8 @@ async function save(): Promise<void> {
               <CardDescription>
                 Deliveries share a driver only if they are all in the same zone; detour and km per trip still apply.
                 Zones may overlap. An address outside every zone is still delivered, by a driver of its own. Without
-                zones, any deliveries can share a driver.
+                zones, any deliveries can share a driver. Customers see your zones, dashed, as preferred areas on the
+                delivery map, with zones that touch merged into one.
               </CardDescription>
             </CardHeader>
             <CardContent>
