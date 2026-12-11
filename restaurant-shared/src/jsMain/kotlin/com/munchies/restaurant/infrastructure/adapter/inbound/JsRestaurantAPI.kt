@@ -147,6 +147,10 @@ abstract class JsUpdateCapacityPolicyAPI<E : WebResponse<Any>> :
   override fun getRequiredAuthRole(): AuthRole = AuthRole.MANAGER
 }
 
+/**
+ * The restaurant's position is public to any signed-in user: customers see it at the centre of
+ * the delivery area map. Only the manager may change it.
+ */
 @JsExport
 abstract class JsGetRestaurantLocationAPI<E : WebResponse<Any>> :
   SimpleAPI<Nothing, GetRestaurantLocationResponse>() {
@@ -158,7 +162,7 @@ abstract class JsGetRestaurantLocationAPI<E : WebResponse<Any>> :
     RestaurantServiceConfig.SERVICE_PATH + RestaurantServiceConfig.RESTAURANT_LOCATION_PATH
   override fun getPort(): Int = RestaurantServiceConfig.SERVICE_PORT
   override fun getMethod(): HttpMethod = HttpMethod.GET
-  override fun getRequiredAuthRole(): AuthRole = AuthRole.MANAGER
+  override fun getRequiredAuthRole(): AuthRole = AuthRole.CUSTOMER
   override fun parseRequest(json: String): Nothing = throw UnsupportedOperationException()
 }
 
@@ -218,6 +222,10 @@ abstract class JsUpdateTablesAPI<E : WebResponse<Any>> :
  * Delivery zones are read and replaced by the restaurant's manager only: customers never see
  * them, and scheduler-service reads them from restaurant-service directly, not via the gateway.
  */
+/**
+ * The delivery zones are readable by any signed-in user: customers see them, dashed, as the
+ * restaurant's preferred areas on the delivery area map. Only the manager may replace them.
+ */
 @JsExport
 abstract class JsGetDeliveryZonesAPI<E : WebResponse<Any>> :
   SimpleAPI<Nothing, GetDeliveryZonesResponse>() {
@@ -229,7 +237,7 @@ abstract class JsGetDeliveryZonesAPI<E : WebResponse<Any>> :
     RestaurantServiceConfig.SERVICE_PATH + RestaurantServiceConfig.DELIVERY_ZONES_PATH
   override fun getPort(): Int = RestaurantServiceConfig.SERVICE_PORT
   override fun getMethod(): HttpMethod = HttpMethod.GET
-  override fun getRequiredAuthRole(): AuthRole = AuthRole.MANAGER
+  override fun getRequiredAuthRole(): AuthRole = AuthRole.CUSTOMER
   override fun parseRequest(json: String): Nothing = throw UnsupportedOperationException()
 }
 
