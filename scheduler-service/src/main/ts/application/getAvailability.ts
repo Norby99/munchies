@@ -18,6 +18,15 @@ export interface AvailabilityQuery {
   deliveryLocation?: GeoPoint;
 }
 
+/**
+ * Why a DELIVERY query has no slots on any day, because of the address itself:
+ * - TOO_FAR: the address is beyond the restaurant's delivery range, i.e. even a trip of its own
+ *   (there and back) would exceed the restaurant's km budget per trip.
+ * Null otherwise, including when the slots of this day are simply taken: another day may work.
+ * Delivery zones never cause it: they only decide which deliveries may share a trip.
+ */
+export type DeliveryUnavailableReason = "TOO_FAR";
+
 export interface AvailabilityResult {
   restaurantId: string;
   date: string;
@@ -25,6 +34,7 @@ export interface AvailabilityResult {
   slotMinutes: number;
   maxCapacityUnits: number;
   ranges: AvailableRange[];
+  unavailableReason: DeliveryUnavailableReason | null;
 }
 
 const ORDER_TYPES: OrderType[] = ["DELIVERY", "TAKEAWAY", "DINE_IN"];
@@ -65,6 +75,7 @@ export class GetAvailability {
           slotMinutes: 0,
           maxCapacityUnits: 0,
           ranges: [],
+          unavailableReason: null,
         };
       }
       policy = setup.policy;
@@ -80,9 +91,17 @@ export class GetAvailability {
       slots.map((s) => s.startEpochMs),
     );
     let ranges = availableRanges(slots, booked, policy, this.now());
+    let unavailableReason: DeliveryUnavailableReason | null = null;
 
     if (isDelivery && origin && query.deliveryLocation) {
       const point = query.deliveryLocation;
+      // Placing the address on an empty slot answers the question that does not depend on the
+      // slot (is it within range at all?), so the customer is told why no day will work.
+      const probe = planDeliveryPlacement(origin, [], point, policy, zones);
+      if (probe.kind === "rejected" && probe.reason === "too_far") {
+        unavailableReason = "TOO_FAR";
+        ranges = [];
+      }
       const feasible: AvailableRange[] = [];
       for (const range of ranges) {
         const trips = await this.trips.findBySlot(query.restaurantId, range.startEpochMs);
@@ -99,6 +118,7 @@ export class GetAvailability {
       slotMinutes: policy.slotMinutes,
       maxCapacityUnits: policy.maxCapacityUnits,
       ranges,
+      unavailableReason,
     };
   }
 }
