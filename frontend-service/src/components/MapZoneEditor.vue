@@ -242,14 +242,21 @@ onBeforeUnmount(() => {
 
 <template>
   <!-- `isolate` keeps Leaflet's high z-indexes below the app's dialogs and menus. While placing the
-       restaurant, the crosshair cursor shows that the next click sets the position. -->
+       restaurant, the crosshair cursor shows that the next click sets the position.
+       The reactive classes live on the wrapper, never on the element Leaflet owns: Vue rewrites the
+       whole class attribute when a binding changes, which would strip the classes Leaflet added at
+       creation (leaflet-container, ...) and leave the map unstyled and dark. -->
   <div
-    ref="mapElement"
     :class="[
       'isolate h-[28rem] w-full overflow-hidden rounded-xl border md:h-[36rem]',
       placingOrigin && '[&_.leaflet-container]:cursor-crosshair [&_.leaflet-interactive]:cursor-crosshair',
     ]"
-    role="region"
-    aria-label="Map of the restaurant position and its delivery zones"
-  ></div>
+  >
+    <div
+      ref="mapElement"
+      class="size-full"
+      role="region"
+      aria-label="Map of the restaurant position and its delivery zones"
+    ></div>
+  </div>
 </template>
