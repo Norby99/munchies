@@ -246,10 +246,13 @@ services:
     image: munchies-suggestion-service:latest
     ports: [ "8089:8080" ]
     depends_on:
+      munchies-suggestion-mongo:
+        condition: service_healthy
       restaurant-service:
         condition: service_healthy
     environment:
       <<: [ *service-env ]
+      MONGODB_URI: mongodb://munchies-suggestion-mongo:27017/suggestion-service
       GATEWAY_SERVICE_URL: http://gateway-service:8080
       # No model runs in this stack: without a Gemini key the service starts, but suggestions time out.
       # For real suggestions, export LLM_PROVIDER=gemini and GEMINI_API_KEY before composeUp.

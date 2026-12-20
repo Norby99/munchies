@@ -64,6 +64,18 @@ same as for the raw-manifest services, only when you pass `-PwipeData=true`.
 | `values/frontend-service.yaml` | stateless: no `mongodb`, no HPA, no metrics |
 | `values/scheduler-service.yaml` | no `mongodb`, no HPA, no metrics; one replica with `strategy.type: Recreate`, because its bookings and trips live in the pod's memory and two pods would hold two separate ledgers |
 | `values/user-service.yaml`, `order-service.yaml`, `restaurant-service.yaml` | HPA on, `mongodb.enabled: true` |
+| `values/suggestion-service.yaml` | stateless: no `mongodb`, HPA on (min 2), no metrics; `LLM_PROVIDER=gemini` with `GEMINI_API_KEY` read from the `suggestion-gemini` Secret |
+
+## Gemini API key (suggestion-service)
+
+`suggestion-service` reads `GEMINI_API_KEY` from a Secret, never from a values file. Create it before
+deploying (the namespace is created by `--create-namespace`, so create it first if needed):
+```bash
+kubectl create namespace suggestion-service
+kubectl create secret generic suggestion-gemini -n suggestion-service --from-literal=api-key="$GEMINI_API_KEY"
+```
+Without the Secret the pod does not start (`secretKeyRef` is required), and without a key the Gemini model
+bean fails fast at startup.
 
 Not templated: the `Namespace` object. `--create-namespace` handles it, which is the more
 idiomatic Helm pattern (namespace lifecycle is usually considered a separate concern from a

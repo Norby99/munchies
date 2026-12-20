@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine
 
+import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
@@ -39,6 +40,8 @@ class LLMSuggestionEngineTest {
 
   val codec = LLMCodec()
 
+  val descriptor = EngineDescriptor("ollama", "smollm2:135m", LLMCodec.PROMPT_VERSION)
+
   val encodedRequest = codec.encode(fakeRequest)
 
   @Test
@@ -50,6 +53,7 @@ class LLMSuggestionEngineTest {
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
+      descriptor = descriptor,
     )
 
     val result = engine.suggest(fakeRequest)
@@ -67,6 +71,7 @@ class LLMSuggestionEngineTest {
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
+      descriptor = descriptor,
     )
 
     val result = engine.suggest(fakeRequest)
@@ -84,6 +89,7 @@ class LLMSuggestionEngineTest {
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
+      descriptor = descriptor,
     )
 
     val result = engine.suggest(fakeRequest)
@@ -125,6 +131,7 @@ class LLMSuggestionEngineTest {
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
+      descriptor = descriptor,
     )
 
     val result = engine.suggest(fakeRequest)
