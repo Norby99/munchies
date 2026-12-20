@@ -1,0 +1,95 @@
+{
+  "name": "Munchies",
+  "image": "mcr.microsoft.com/devcontainers/java:1-21-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "dockerDashComposeVersion": "v2"
+    },
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
+      "version": "latest",
+      "helm": "latest",
+      "minikube": "latest"
+    }
+  },
+  "runArgs": [
+    "--add-host=host.docker.internal:host-gateway"
+  ],
+  "containerEnv": {
+    "DOCKER_HOST": "unix:///var/run/docker.sock",
+    "TESTCONTAINERS_HOST_OVERRIDE": "host.docker.internal"
+  },
+  "remoteUser": "vscode",
+  "mounts": [
+    "source=munchies-gradle-cache,target=/home/vscode/.gradle,type=volume"
+  ],
+  "forwardPorts": [
+    5173,
+    8081,
+    8082,
+    8083,
+    8085,
+    8086,
+    8087,
+    8088,
+    8089
+  ],
+  "portsAttributes": {
+    "5173": {
+      "label": "frontend-service",
+      "onAutoForward": "openBrowser"
+    },
+    "8081": {
+      "label": "order-service",
+      "onAutoForward": "silent"
+    },
+    "8082": {
+      "label": "user-service",
+      "onAutoForward": "silent"
+    },
+    "8083": {
+      "label": "payment-service",
+      "onAutoForward": "silent"
+    },
+    "8085": {
+      "label": "table-reservation-service",
+      "onAutoForward": "silent"
+    },
+    "8086": {
+      "label": "gateway-service",
+      "onAutoForward": "silent"
+    },
+    "8087": {
+      "label": "restaurant-service",
+      "onAutoForward": "silent"
+    },
+    "8088": {
+      "label": "scheduler-service",
+      "onAutoForward": "silent"
+    },
+    "8089": {
+      "label": "suggestion-service",
+      "onAutoForward": "silent"
+    }
+  },
+  "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.gradle && npm ci && pip install --user -r requirements-docs.txt",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "fwcd.kotlin",
+        "vscjava.vscode-gradle",
+        "vue.volar",
+        "dbaeumer.vscode-eslint",
+        "editorconfig.editorconfig",
+        "redhat.vscode-yaml",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  }
+}
