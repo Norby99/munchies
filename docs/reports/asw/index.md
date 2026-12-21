@@ -16,7 +16,9 @@ Date: TODO
 
 ```
 "During the preparation of this work, the author(s) used:
-- TODO: tool – what it was used for.
+- Claude (Anthropic), through Claude Code, to draft the chapters of this report from the
+  source code and the project documentation, and to write parts of the frontend.
+- TODO: other tools – what they were used for.
 After using this tool/service, the author(s) reviewed and edited the
 content as needed and take(s) full responsibility for the content of the
 final report/artifact."
