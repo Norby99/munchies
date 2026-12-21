@@ -117,7 +117,8 @@ src/
   api/               the only place that performs HTTP calls; one module per backend area
                      (user, restaurant, order, ...) plus a shared client
   types/             TypeScript types for API payloads and view models
-  assets/index.css   Tailwind entry point and theme tokens (see "Styling")
+  assets/index.css   Tailwind entry point, maps theme tokens to utilities (see "Styling")
+  assets/theme.css   selects the active color preset from assets/themes/ (see "Styling")
 scripts/shadcn-vue.sh  runs the shadcn-vue CLI in Docker (see "UI components")
 ```
 
@@ -210,8 +211,11 @@ theming and the MCP server: follow it whenever adding or changing UI.
 Styling uses **Tailwind CSS only**, as required by shadcn-vue. SCSS and Bootstrap are not used.
 
 - **Theme tokens are CSS variables** (shadcn-vue theming: `--background`, `--foreground`, `--primary`,
-  `--muted-foreground`, `--radius`, ...) defined in the Tailwind entry stylesheet, with a light and a dark theme.
-  Change the look of the app by changing these tokens, not by overriding colors per component.
+  `--muted-foreground`, `--radius`, ...), with a light (`:root`) and a dark (`.dark`) value each. The core tokens
+  live in a preset under `src/assets/themes/` (`tomato`, `basil`, `ocean`, `mono`); `src/assets/theme.css` picks
+  the active one with a single `@import` and documents what each token paints. Secondary tokens (ring, popover,
+  sidebar, chart) are derived from the core ones in `index.css`. Change the look of the app by switching or
+  editing a preset, not by overriding colors per component.
 - **Use semantic utility classes** (`bg-primary`, `text-muted-foreground`, `border-border`), never raw palette
   values (`bg-blue-500`) or hard-coded colors; no manual `dark:` color overrides.
 - **Layout with Tailwind utilities**: `flex`/`grid` with `gap-*` (not `space-x-*`/`space-y-*`), `size-*` for equal

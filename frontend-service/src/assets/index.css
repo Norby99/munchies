@@ -1,17 +1,20 @@
 /*
  * Tailwind CSS entry point and Munchies theme (shadcn-vue theming, see CLAUDE.md "Styling").
  *
- * The look of the app is defined only by the tokens in :root (light) and .dark: components use
- * the semantic utilities generated from them (bg-primary, text-muted-foreground, ...), never raw
- * colors. All text/background pairs below meet WCAG 2.2 AA contrast (4.5:1 or more).
+ * The look of the app is defined only by color tokens (CSS variables): components use the semantic
+ * utilities generated from them (bg-primary, text-muted-foreground, ...), never raw colors.
+ * The core tokens, for both the light (:root) and dark (.dark) mode, live in the theme presets under
+ * ./themes/, and the active preset is chosen in ./theme.css. This file only maps them to Tailwind and
+ * derives the secondary tokens (ring, popover, sidebar, chart) from them.
  *
- * Palette: a warm, food-oriented "tomato" primary on a warm off-white ground. Status colors
- * (success, warning, info) are used for order states and availability, always as text on a
- * light tint of themselves (e.g. `bg-success/10 text-success`).
+ * Status colors (success, warning, info) are used for order states and availability, always as text
+ * on a light tint of themselves (e.g. `bg-success/10 text-success`).
  */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
+/* Color tokens of the active theme preset: edit theme.css to change the look of the app. */
+@import "./theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -61,79 +64,28 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Derived tokens: computed from the core tokens of the active preset (see theme.css), so a preset only has to
+ * define the core palette. Being declared on :root (which is also where the `dark` class lives), they follow
+ * the light/dark switch automatically.
+ */
 :root {
-    --background: oklch(0.985 0.006 75);
-    --foreground: oklch(0.2 0.015 40);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.2 0.015 40);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.2 0.015 40);
-    --primary: oklch(0.565 0.205 33);
-    --primary-foreground: oklch(0.99 0.005 60);
-    --secondary: oklch(0.955 0.01 70);
-    --secondary-foreground: oklch(0.25 0.02 40);
-    --muted: oklch(0.955 0.01 70);
-    --muted-foreground: oklch(0.52 0.018 55);
-    --accent: oklch(0.95 0.03 45);
-    --accent-foreground: oklch(0.45 0.15 35);
-    --destructive: oklch(0.55 0.21 27);
-    --success: oklch(0.52 0.13 150);
-    --warning: oklch(0.55 0.12 65);
-    --info: oklch(0.52 0.14 250);
-    --border: oklch(0.91 0.012 65);
-    --input: oklch(0.88 0.014 65);
-    --ring: oklch(0.565 0.205 33);
-    --chart-1: oklch(0.565 0.205 33);
-    --chart-2: oklch(0.52 0.13 150);
-    --chart-3: oklch(0.52 0.14 250);
-    --chart-4: oklch(0.55 0.12 65);
-    --chart-5: oklch(0.45 0.02 40);
-    --radius: 0.75rem;
-    --sidebar: oklch(0.975 0.008 70);
-    --sidebar-foreground: oklch(0.2 0.015 40);
-    --sidebar-primary: oklch(0.565 0.205 33);
-    --sidebar-primary-foreground: oklch(0.99 0.005 60);
-    --sidebar-accent: oklch(0.95 0.03 45);
-    --sidebar-accent-foreground: oklch(0.45 0.15 35);
-    --sidebar-border: oklch(0.91 0.012 65);
-    --sidebar-ring: oklch(0.565 0.205 33);
-}
-
-.dark {
-    --background: oklch(0.17 0.012 45);
-    --foreground: oklch(0.96 0.008 70);
-    --card: oklch(0.215 0.014 45);
-    --card-foreground: oklch(0.96 0.008 70);
-    --popover: oklch(0.215 0.014 45);
-    --popover-foreground: oklch(0.96 0.008 70);
-    --primary: oklch(0.7 0.17 38);
-    --primary-foreground: oklch(0.17 0.02 35);
-    --secondary: oklch(0.27 0.015 45);
-    --secondary-foreground: oklch(0.96 0.008 70);
-    --muted: oklch(0.27 0.015 45);
-    --muted-foreground: oklch(0.72 0.015 60);
-    --accent: oklch(0.3 0.05 38);
-    --accent-foreground: oklch(0.88 0.08 45);
-    --destructive: oklch(0.7 0.18 25);
-    --success: oklch(0.75 0.14 150);
-    --warning: oklch(0.8 0.13 75);
-    --info: oklch(0.75 0.12 250);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 16%);
-    --ring: oklch(0.7 0.17 38);
-    --chart-1: oklch(0.7 0.17 38);
-    --chart-2: oklch(0.75 0.14 150);
-    --chart-3: oklch(0.75 0.12 250);
-    --chart-4: oklch(0.8 0.13 75);
-    --chart-5: oklch(0.72 0.015 60);
-    --sidebar: oklch(0.2 0.013 45);
-    --sidebar-foreground: oklch(0.96 0.008 70);
-    --sidebar-primary: oklch(0.7 0.17 38);
-    --sidebar-primary-foreground: oklch(0.17 0.02 35);
-    --sidebar-accent: oklch(0.3 0.05 38);
-    --sidebar-accent-foreground: oklch(0.88 0.08 45);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.7 0.17 38);
+    --popover: var(--card);
+    --popover-foreground: var(--card-foreground);
+    --ring: var(--primary);
+    --chart-1: var(--primary);
+    --chart-2: var(--success);
+    --chart-3: var(--info);
+    --chart-4: var(--warning);
+    --chart-5: var(--muted-foreground);
+    --sidebar: var(--card);
+    --sidebar-foreground: var(--card-foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--primary);
 }
 
 /* Used by some shadcn-vue components (e.g. CardTitle) for heading typography. */
