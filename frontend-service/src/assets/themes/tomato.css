@@ -1,0 +1,47 @@
+/*
+ * Preset "tomato": warm, food-oriented tomato red on a warm off-white ground (the original Munchies theme).
+ * Only the core tokens are defined here; the derived ones (ring, popover, sidebar, chart) are computed in
+ * ../index.css. See ../theme.css for how to switch preset or create a new one.
+ */
+:root {
+    --background: oklch(0.985 0.006 75);
+    --foreground: oklch(0.2 0.015 40);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.015 40);
+    --primary: oklch(0.565 0.205 33);
+    --primary-foreground: oklch(0.99 0.005 60);
+    --secondary: oklch(0.955 0.01 70);
+    --secondary-foreground: oklch(0.25 0.02 40);
+    --muted: oklch(0.955 0.01 70);
+    --muted-foreground: oklch(0.52 0.018 55);
+    --accent: oklch(0.95 0.03 45);
+    --accent-foreground: oklch(0.45 0.15 35);
+    --destructive: oklch(0.55 0.21 27);
+    --success: oklch(0.52 0.13 150);
+    --warning: oklch(0.55 0.12 65);
+    --info: oklch(0.52 0.14 250);
+    --border: oklch(0.91 0.012 65);
+    --input: oklch(0.88 0.014 65);
+    --radius: 0.75rem;
+}
+
+.dark {
+    --background: oklch(0.17 0.012 45);
+    --foreground: oklch(0.96 0.008 70);
+    --card: oklch(0.215 0.014 45);
+    --card-foreground: oklch(0.96 0.008 70);
+    --primary: oklch(0.7 0.17 38);
+    --primary-foreground: oklch(0.17 0.02 35);
+    --secondary: oklch(0.27 0.015 45);
+    --secondary-foreground: oklch(0.96 0.008 70);
+    --muted: oklch(0.27 0.015 45);
+    --muted-foreground: oklch(0.72 0.015 60);
+    --accent: oklch(0.3 0.05 38);
+    --accent-foreground: oklch(0.88 0.08 45);
+    --destructive: oklch(0.7 0.18 25);
+    --success: oklch(0.75 0.14 150);
+    --warning: oklch(0.8 0.13 75);
+    --info: oklch(0.75 0.12 250);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 16%);
+}
