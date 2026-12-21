@@ -10,6 +10,9 @@ The container image builds the application and serves it with nginx, which forwa
 `GATEWAY_URL`. It is built by `./gradlew :frontend-service:dockerBuild`, and started by `./gradlew composeUp` or
 `./gradlew deploy`.
 
+After a change, `./gradlew composeRestartFrontend` rebuilds and restarts only this service in an already running
+stack, leaving the gateway and the other services untouched.
+
 For development with hot reload, use `npm install && npm run dev`, which serves the app on `localhost:5173` and
 proxies API calls to `localhost:8086`.
 

@@ -259,6 +259,10 @@ discussed at the oral exam.
 - The service is started by `config/service/docker-compose.yml` as `munchies-frontend-service`: built from this
   directory, it listens on port `8080` inside the container (mapped to `5173` on the host), reads `GATEWAY_URL` from
   the environment, depends on `gateway-service` being healthy, and must answer `GET /health` for its healthcheck.
+- To try a frontend change in the full stack, run `./gradlew composeRestartFrontend` with the stack already up
+  (`./gradlew composeUp`): it rebuilds this image and recreates only this container, leaving the gateway and the
+  other services running. For fast iteration on the UI alone, `npm run dev` (hot reload on `localhost:5173`, API
+  proxied to the gateway on `localhost:8086`) is quicker still.
 - The production image serves the static `dist/` bundle produced by `vite build` and proxies API calls to
   `GATEWAY_URL`. Unknown paths must fall back to `index.html` so that history-mode routes survive a page reload.
 

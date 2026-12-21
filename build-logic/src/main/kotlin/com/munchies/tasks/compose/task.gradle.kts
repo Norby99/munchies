@@ -58,3 +58,40 @@ tasks.named("composeUp") {
 tasks.named("composeDown") {
   group = "munchies"
 }
+
+/*
+ * Rebuilds and restarts only the frontend container, leaving the rest of the stack running: a quick loop for
+ * frontend changes without a full composeDown/composeUp. The image compiles the Vue app itself (see
+ * frontend-service/Dockerfile), so no Gradle build of other modules is needed.
+ *
+ * It reuses the compose files and project name of the docker-compose plugin above, so docker compose
+ * recognizes the container started by composeUp and recreates it instead of creating a clashing one.
+ * --no-deps keeps the gateway and every other service untouched; --wait returns once the container is healthy.
+ * The rest of the stack is expected to be up already (./gradlew composeUp).
+ */
+val compose = the<ComposeExtension>()
+val composeFiles = compose.useComposeFiles
+val composeProjectName = compose.projectName
+val composeProjectDirectory = rootDir.absolutePath
+
+tasks.register<Exec>("composeRestartFrontend") {
+  group = "munchies"
+  description = "Rebuilds and restarts only frontend-service in the running compose stack."
+  executable = "docker"
+  argumentProviders.add(
+    CommandLineArgumentProvider {
+      listOf("compose", "--project-name", composeProjectName.get()) +
+        composeFiles.get().flatMap { listOf("--file", it) } +
+        listOf(
+          "--project-directory",
+          composeProjectDirectory,
+          "up",
+          "--detach",
+          "--build",
+          "--no-deps",
+          "--wait",
+          "frontend-service",
+        )
+    },
+  )
+}

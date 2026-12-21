@@ -181,7 +181,11 @@ New services, and new code in existing ones, should follow this structure.
     - **Conventional Commits:** Commit messages must strictly follow the Conventional Commits specification.
 - **Local Testing:** Docker compose files are set up under `config/` (`config/kafka/docker-compose.yml`,
   `config/mongodb/docker-compose.yml`, `config/service/docker-compose.yml`) for standing up local integrations or
-  databases.
+  databases. Gradle drives them as one stack: `./gradlew composeUp` / `composeDown` (`-Preset` also wipes the data
+  volumes), `composeShowDb -Pservice=<name> [-Pcollection=<name>]` to inspect a service's database, and
+  `composeRestartFrontend` to rebuild and restart only `frontend-service` in an already running stack (the quick
+  loop for frontend changes). The tasks are defined in `build-logic/src/main/kotlin/com/munchies/tasks/compose/`;
+  see `docs/compose_structures.md`.
 
 ## Commands
 
