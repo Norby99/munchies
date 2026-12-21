@@ -64,9 +64,14 @@ The whole system (all services and their infrastructure dependencies: MongoDB, K
 via Docker Compose, either directly through Gradle or via the deployment script:
 
 ```bash
-./gradlew composeUp    # Build images and start all services
-./gradlew composeDown  # Stop and tear down all services
+./gradlew composeUp              # Build images and start all services
+./gradlew composeDown            # Stop and tear down all services
+./gradlew composeRestartFrontend # Rebuild and restart only the frontend, keeping the rest of the stack running
 ```
+
+`composeRestartFrontend` is the quick loop for frontend changes: with the stack already up, it rebuilds the
+`frontend-service` image and recreates only its container (no other service is restarted), returning once it is
+healthy again at `http://localhost:5173`.
 
 Alternatively, [`scripts/deploy.sh`](scripts/deploy.sh) wraps the same `composeDown`/`composeUp` cycle with a git
 pull step and post-deploy health checks, and is meant for deploying to a host:
