@@ -52,6 +52,7 @@ microservices architecture.
 | `payment-service`           | Express.js         | Handles payment processing and integration with payment gateways.                                                                      |
 | `scheduler-service`         | Express.js         | Manages delivery scheduling and logistics. It acts as a middleware between the user and the order-service.                             |
 | `table-reservation-service` | Express.js         | Manages table reservations for restaurants.                                                                                            |
+| `suggestion-service`        | Kotlin + Micronaut | Suggests menu items from a restaurant's menu and the user's preferences through an LLM (Gemini), and records feedback on them.         |
 | `frontend-service`          | Vue.js             | Provides the user interface for customers and restaurant staff.                                                                        |
 
 Every service has both a `service` and a `shared` module. The shared module contains common code, that can be accessed
