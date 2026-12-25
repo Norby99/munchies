@@ -44,12 +44,18 @@ abstract class JsGetRestaurantAPI<E : WebResponse<Any>> :
 
 /**
  * Customer search of restaurants by name or address. The search text is the `q` query parameter
- * ([RestaurantServiceConfig.SEARCH_QUERY_PARAM]); an empty one lists every restaurant.
+ * ([RestaurantServiceConfig.SEARCH_QUERY_PARAM]); an empty one matches every restaurant. The
+ * point and the radius are optional, and kept as the text the client sent.
  */
 @JsExport
 abstract class JsSearchRestaurantsAPI<E : WebResponse<Any>> :
   SimpleAPI<Nothing, SearchRestaurantsResponse>() {
-  abstract fun searchRestaurants(query: String): Promise<E>
+  abstract fun searchRestaurants(
+    query: String,
+    lat: String?,
+    lng: String?,
+    radiusKm: String?,
+  ): Promise<E>
   override fun parseResponse(json: String): SearchRestaurantsResponse =
     searchRestaurantsResponseFromJson(json)
   override fun parseError(json: String): ErrorResponse = errorResponseFromJson(json)

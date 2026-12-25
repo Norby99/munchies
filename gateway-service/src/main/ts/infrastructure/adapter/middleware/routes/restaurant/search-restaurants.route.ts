@@ -14,9 +14,10 @@ import { request } from "../internal-client";
 import { SimpleRoute } from "../simple-route";
 
 /**
- * GET /restaurants/?q=<text>: customer search of restaurants by name or address. Only the `q`
- * query parameter is forwarded (anything else the client adds is dropped); a missing or blank
- * `q` lists every restaurant.
+ * GET /restaurants/?q=<text>&lat=<n>&lng=<n>&radiusKm=<n>: customer search of restaurants by name
+ * or address, optionally near a point. Only these query parameters are forwarded (anything else
+ * the client adds is dropped); a missing or blank `q` matches every restaurant. The point and the
+ * radius are forwarded as they are: restaurant-service validates them.
  */
 export class SearchRestaurantsRoute
   extends SearchRestaurantsAPI<SearchRestaurantsResponse | ErrorResponse>
@@ -37,6 +38,9 @@ export class SearchRestaurantsRoute
 
   async searchRestaurants(
     query: string,
+    lat?: string | null,
+    lng?: string | null,
+    radiusKm?: string | null,
   ): Promise<SearchRestaurantsResponse | ErrorResponse> {
     const uri = process.env.RESTAURANT_SERVICE_URL;
     if (!uri)
@@ -47,6 +51,14 @@ export class SearchRestaurantsRoute
     const params = new URLSearchParams({
       [RestaurantServiceConfig.SEARCH_QUERY_PARAM]: query,
     });
+    const area = {
+      [RestaurantServiceConfig.LAT_QUERY_PARAM]: lat,
+      [RestaurantServiceConfig.LNG_QUERY_PARAM]: lng,
+      [RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM]: radiusKm,
+    };
+    for (const [name, value] of Object.entries(area)) {
+      if (value != null) params.set(name, value);
+    }
     return request<SearchRestaurantsResponse>(
       `${uri}${this.path}?${params.toString()}`,
       this.method,
@@ -65,9 +77,17 @@ export class SearchRestaurantsRoute
     forward: async (req: AuthedRequest) => {
       try {
         // Express parses a repeated parameter (?q=a&q=b) into an array: keep only the first.
-        const raw = req.query?.[RestaurantServiceConfig.SEARCH_QUERY_PARAM];
-        const query = Array.isArray(raw) ? String(raw[0] ?? "") : String(raw ?? "");
-        return await this.searchRestaurants(query);
+        const param = (name: string): string | undefined => {
+          const raw = req.query?.[name];
+          const first = Array.isArray(raw) ? raw[0] : raw;
+          return first === undefined ? undefined : String(first);
+        };
+        return await this.searchRestaurants(
+          param(RestaurantServiceConfig.SEARCH_QUERY_PARAM) ?? "",
+          param(RestaurantServiceConfig.LAT_QUERY_PARAM),
+          param(RestaurantServiceConfig.LNG_QUERY_PARAM),
+          param(RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM),
+        );
       } catch (err: any) {
         return new ErrorResponse(
           "SearchRestaurants forward: \n" + String(err),
