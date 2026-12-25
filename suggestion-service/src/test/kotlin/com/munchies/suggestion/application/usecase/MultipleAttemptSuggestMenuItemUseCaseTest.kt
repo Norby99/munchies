@@ -12,9 +12,13 @@ import io.kotest.assertions.throwables.shouldNotThrow
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import java.time.Clock
+import java.time.Duration
+import java.time.ZoneOffset
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -104,5 +108,36 @@ class MultipleAttemptSuggestMenuItemUseCaseTest {
     captor.allValues.map { it.attempt } shouldBe listOf(1, 2, 3)
     captor.allValues.map { it.suggestionId }.toSet() shouldBe setOf(command.suggestionId)
     captor.allValues.map { it.requestedAt }.toSet() shouldBe setOf(command.requestedAt)
+  }
+
+  /** Runs a request that always times out, on a clock stopped [elapsed] after it arrived. */
+  private fun attemptsMadeAfter(elapsed: Duration): Int {
+    var attempts = 0
+    val inner: SuggestMenuItem = mock {
+      on { execute(any()) } doAnswer {
+        attempts++
+        TimeoutSuggestion
+      }
+    }
+    val clock = Clock.fixed(command.requestedAt.plus(elapsed), ZoneOffset.UTC)
+
+    MultipleAttemptSuggestMenuItemUseCase(inner, maxAttempts = 3, clock = clock)
+      .execute(command) shouldBe TimeoutSuggestion
+    return attempts
+  }
+
+  @Test
+  fun `keeps retrying while the retry window is open`() {
+    attemptsMadeAfter(Duration.ofMillis(9_999)) shouldBe 3
+  }
+
+  @Test
+  fun `starts no new attempt once the retry window has passed`() {
+    attemptsMadeAfter(Duration.ofSeconds(10)) shouldBe 1
+  }
+
+  @Test
+  fun `always makes the first attempt, however late`() {
+    attemptsMadeAfter(Duration.ofMinutes(1)) shouldBe 1
   }
 }
