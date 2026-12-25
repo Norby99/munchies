@@ -16,9 +16,6 @@ open class SuggestItemResponse(
   override val result: SuggestionResponseDTO,
   override val code: Int = 200,
 ) : WebResponse<SuggestionResponseDTO>() {
-  val response: SuggestionResponseDTO
-    get() = result
-
   override fun toJson(): String = wireJson.encodeToString(this)
 }
 

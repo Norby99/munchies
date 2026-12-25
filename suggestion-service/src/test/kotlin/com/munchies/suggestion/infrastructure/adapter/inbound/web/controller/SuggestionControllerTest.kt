@@ -166,7 +166,6 @@ class SuggestionControllerTest {
     res.body() shouldNotBe null
     // The id is the request's, checked in its own test.
     res.body().result.copy(suggestionId = null) shouldBe responseDTO
-    res.body().response shouldBe res.body().result
   }
 
   private val feedbackRequest = SubmitFeedbackRequest(
