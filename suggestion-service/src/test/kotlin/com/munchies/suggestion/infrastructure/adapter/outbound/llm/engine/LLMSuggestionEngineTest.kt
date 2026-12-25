@@ -16,9 +16,17 @@ import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Com
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.TimeoutSuggestion
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCodec
+import dev.langchain4j.data.message.AiMessage
+import dev.langchain4j.data.message.UserMessage
 import dev.langchain4j.model.chat.ChatModel
+import dev.langchain4j.model.chat.request.ChatRequest
+import dev.langchain4j.model.chat.request.ResponseFormat
+import dev.langchain4j.model.chat.request.ResponseFormatType
+import dev.langchain4j.model.chat.response.ChatResponse
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
@@ -45,57 +53,93 @@ class LLMSuggestionEngineTest {
 
   val encodedRequest = codec.encode(fakeRequest)
 
+  private fun answer(text: String): ChatResponse =
+    ChatResponse.builder().aiMessage(AiMessage.from(text)).build()
+
+  /** The request the model receives from an engine built with [responseFormat]. */
+  private fun requestSentWith(responseFormat: ResponseFormat?): ChatRequest {
+    val model = mock<ChatModel> {
+      on { chat(any<ChatRequest>()) } doReturn answer("")
+    }
+    LLMSuggestionEngine(codec, model, descriptor, responseFormat).suggest(fakeRequest)
+
+    val captor = argumentCaptor<ChatRequest>()
+    verify(model).chat(captor.capture())
+    return captor.firstValue
+  }
+
+  @Test
+  fun `Engine sends the encoded prompt with the given response format`() {
+    val format = ResponseFormat.builder().type(ResponseFormatType.JSON).build()
+
+    val sent = requestSentWith(format)
+
+    sent.messages() shouldBe listOf(UserMessage.from(encodedRequest))
+    sent.responseFormat() shouldBe format
+  }
+
+  @Test
+  fun `Engine sends the encoded prompt alone when there is no response format`() {
+    val sent = requestSentWith(null)
+
+    sent.messages() shouldBe listOf(UserMessage.from(encodedRequest))
+    sent.responseFormat() shouldBe null
+  }
+
   @Test
   fun `Engine returns empty suggestion when model doesnt answer`() {
     val model = mock<ChatModel> {
-      on { chat(encodedRequest) } doReturn ""
+      on { chat(any<ChatRequest>()) } doReturn answer("")
     }
 
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
       descriptor = descriptor,
+      responseFormat = null,
     )
 
     val result = engine.suggest(fakeRequest)
 
-    verify(model).chat(encodedRequest)
+    verify(model).chat(any<ChatRequest>())
     result shouldBe EmptySuggestion
   }
 
   @Test
   fun `Engine returns malformed suggestion when model malforms answer`() {
     val model = mock<ChatModel> {
-      on { chat(encodedRequest) } doReturn "malformed response"
+      on { chat(any<ChatRequest>()) } doReturn answer("malformed response")
     }
 
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
       descriptor = descriptor,
+      responseFormat = null,
     )
 
     val result = engine.suggest(fakeRequest)
 
-    verify(model).chat(encodedRequest)
+    verify(model).chat(any<ChatRequest>())
     result shouldBe MalformedSuggestion
   }
 
   @Test
   fun `Engine returns timeout when model isnt reachable`() {
     val model = mock<ChatModel> {
-      on { chat(encodedRequest) } doThrow RuntimeException("Model not reachable")
+      on { chat(any<ChatRequest>()) } doThrow RuntimeException("Model not reachable")
     }
 
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
       descriptor = descriptor,
+      responseFormat = null,
     )
 
     val result = engine.suggest(fakeRequest)
 
-    verify(model).chat(encodedRequest)
+    verify(model).chat(any<ChatRequest>())
     result shouldBe TimeoutSuggestion
   }
 
@@ -126,28 +170,29 @@ class LLMSuggestionEngineTest {
     )
 
     val model = mock<ChatModel> {
-      on { chat(encodedRequest) } doReturn suggestionText
+      on { chat(any<ChatRequest>()) } doReturn answer(suggestionText)
     }
 
     val engine = LLMSuggestionEngine(
       codec = codec,
       model = model,
       descriptor = descriptor,
+      responseFormat = null,
     )
 
     val result = engine.suggest(fakeRequest)
 
-    verify(model).chat(encodedRequest)
+    verify(model).chat(any<ChatRequest>())
     result shouldBe SuggestionSuccess(suggestionResponse)
   }
 
   private fun suggestFromAnswerWith(vararg itemIds: String): SuggestionEngine.SuggestionResult {
     val items = itemIds.joinToString { """{"itemId": "$it", "reason": "reason"}""" }
-    val answer = """{"rationale": "why", "confidence": "HIGH", "suggestedMenuItems": [$items]}"""
+    val text = """{"rationale": "why", "confidence": "HIGH", "suggestedMenuItems": [$items]}"""
     val model = mock<ChatModel> {
-      on { chat(encodedRequest) } doReturn answer
+      on { chat(any<ChatRequest>()) } doReturn answer(text)
     }
-    return LLMSuggestionEngine(codec, model, descriptor).suggest(fakeRequest)
+    return LLMSuggestionEngine(codec, model, descriptor, responseFormat = null).suggest(fakeRequest)
   }
 
   private fun successSuggesting(vararg itemIds: String) = SuggestionSuccess(

@@ -12,6 +12,7 @@ import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.Cachin
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.LLMSuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.SuggestionCacheKey
 import dev.langchain4j.model.chat.ChatModel
+import dev.langchain4j.model.chat.request.ResponseFormat
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel
 import dev.langchain4j.model.ollama.OllamaChatModel
 import io.micrometer.core.instrument.MeterRegistry
@@ -41,7 +42,6 @@ class LlmEngineBeans {
       .maxOutputTokens(props.maxOutputTokens)
       .timeout(Duration.ofSeconds(props.timeoutSeconds))
       .maxRetries(NO_RETRIES)
-      .responseFormat(SuggestionResponseSchema.responseFormat)
       .build()
   }
 
@@ -74,7 +74,7 @@ class LlmEngineBeans {
       model = activeModel(llmProperties),
       promptVersion = LLMCodec.PROMPT_VERSION,
     )
-    val engine = LLMSuggestionEngine(codec, model, descriptor)
+    val engine = LLMSuggestionEngine(codec, model, descriptor, responseFormat(llmProperties))
     val settings = cacheProperties.response
     if (!settings.enabled) return engine
     return CachingSuggestionEngine(
@@ -93,6 +93,12 @@ class LlmEngineBeans {
   private fun activeModel(props: LlmProperties): String = when (props.provider) {
     LlmProperties.PROVIDER_GEMINI -> props.gemini.model
     else -> props.ollama.model
+  }
+
+  /** The suggestion schema, or null for Ollama: see [SuggestionResponseSchema]. */
+  private fun responseFormat(props: LlmProperties): ResponseFormat? = when (props.provider) {
+    LlmProperties.PROVIDER_GEMINI -> SuggestionResponseSchema.responseFormat
+    else -> null
   }
 
   private companion object {
