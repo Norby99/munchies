@@ -15,6 +15,7 @@ import dev.langchain4j.data.message.UserMessage
 import dev.langchain4j.model.chat.ChatModel
 import dev.langchain4j.model.chat.request.ChatRequest
 import dev.langchain4j.model.chat.request.ResponseFormat
+import org.slf4j.LoggerFactory
 
 /**
  * Asks [model] for a suggestion, through the prompt and parser of [codec].
@@ -42,7 +43,16 @@ class LLMSuggestionEngine(
         is MalformedCodecResult -> MalformedSuggestion
         is CodecSuccess -> onMenuOnly(decodedResponse.result, request)
       }
-    } catch (_: Exception) {
+    } catch (
+      @Suppress("TooGenericExceptionCaught") e: Exception,
+    ) {
+      // Type only (e.g. RateLimitException): the message can quote the request, i.e. user text.
+      logger.warn(
+        "Call to {} model {} failed: {}",
+        descriptor.provider,
+        descriptor.model,
+        e.javaClass.simpleName,
+      )
       TimeoutSuggestion
     }
   }
@@ -59,5 +69,9 @@ class LLMSuggestionEngine(
     val onlyInvented =
       restricted.suggestedMenuItems.isEmpty() && response.suggestedMenuItems.isNotEmpty()
     return if (onlyInvented) MalformedSuggestion else SuggestionSuccess(restricted)
+  }
+
+  private companion object {
+    val logger = LoggerFactory.getLogger(LLMSuggestionEngine::class.java)
   }
 }
