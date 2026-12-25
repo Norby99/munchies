@@ -57,7 +57,7 @@
       },
       "extensions": [
         "vscjava.vscode-java-pack",
-        "fwcd.kotlin",
+        "JetBrains.kotlin-server",
         "vscjava.vscode-gradle",
         "vue.volar",
         "dbaeumer.vscode-eslint",
