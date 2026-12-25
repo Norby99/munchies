@@ -74,10 +74,7 @@ import jakarta.inject.Inject
 @SerdeImport(UnknownSuggestedItemException::class)
 @SerdeImport(PastPositiveSuggestionDTO::class)
 @SerdeImport(GetPastPositiveSuggestionsResponse::class)
-@Controller(
-  port = SuggestionServiceConfig.SERVICE_PORT.toString(),
-  value = SuggestionServiceConfig.SERVICE_PATH,
-)
+@Controller(SuggestionServiceConfig.SERVICE_PATH)
 class SuggestionController(
   @Inject
   private val suggestionService: SuggestMenuItem,
