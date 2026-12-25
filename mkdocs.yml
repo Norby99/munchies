@@ -144,6 +144,15 @@ nav:
       - Overview: asmd/index.md
   - PM:
       - Overview: pm/index.md
+      - Executive summary: pm/01-executive-summary/summary.md
+      - Methodology: pm/02-methodology/methodology.md
+      - Scoping: pm/03-scoping/scoping.md
+      - Planning: pm/04-planning/planning.md
+      - Launching: pm/05-launching/launching.md
+      - Monitoring: pm/06-monitoring/monitoring.md
+      - Closing: pm/07-closing/closing.md
+      - Meetings: pm/08-meetings/meetings.md
+      - Appendices: pm/09-appendices/appendices.md
   - Other Munchies Docs:
       - Main Docs Hub: https://norby99.github.io/munchies/
       - Kotlin Docs (Dokka): https://norby99.github.io/munchies/kotlin/index.html
