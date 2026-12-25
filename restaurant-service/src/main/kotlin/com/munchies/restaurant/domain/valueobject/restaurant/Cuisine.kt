@@ -26,4 +26,16 @@ enum class Cuisine {
   VEGAN,
   DESSERT,
   OTHER,
+  ;
+
+  companion object {
+    /**
+     * The cuisine called [name], exactly as written in this list.
+     *
+     * @throws IllegalArgumentException if there is none.
+     */
+    fun of(name: String): Cuisine = requireNotNull(entries.find { it.name == name }) {
+      "unknown cuisine: $name"
+    }
+  }
 }

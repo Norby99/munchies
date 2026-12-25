@@ -34,6 +34,8 @@ data class RestaurantUseCases(val repository: RestaurantRepository) {
   val updateDeliveryZones = UpdateDeliveryZonesUseCase(repository)
   val getKitchenSetup = GetKitchenSetupUseCase(repository)
   val updateKitchenSetup = UpdateKitchenSetupUseCase(repository)
+  val getCuisines = GetCuisinesUseCase(repository)
+  val updateCuisines = UpdateCuisinesUseCase(repository)
 }
 
 // --- Get Restaurant ---
