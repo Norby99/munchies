@@ -3,6 +3,7 @@ package com.munchies.restaurant.infrastructure.adapter.inbound.http.mapper
 import com.munchies.restaurant.domain.aggregate.Restaurant
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
 import com.munchies.restaurant.domain.valueobject.restaurant.RestaurantName
@@ -19,6 +20,7 @@ class RestaurantDomainMapperTest {
       phone = Phone.of("+39 06 1234567"),
       email = Email.of("info@trattoria-roma.com"),
     )
+    restaurant.updateCuisines(listOf(Cuisine.PIZZA, Cuisine.ITALIAN))
 
     val dto = restaurant.toDto()
 
@@ -27,5 +29,6 @@ class RestaurantDomainMapperTest {
     assertEquals("Via Roma 1", dto.address)
     assertEquals("+39 06 1234567", dto.phone)
     assertEquals("info@trattoria-roma.com", dto.email)
+    assertEquals(listOf("PIZZA", "ITALIAN"), dto.cuisines.toList())
   }
 }

@@ -267,6 +267,40 @@ export declare const UpdateDeliveryZonesResponse: typeof
 export declare const updateDeliveryZonesResponseFromJson: typeof
   com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.updateDeliveryZonesResponseFromJson;
 
+export type GetCuisinesAPI =
+  com.munchies.restaurant.infrastructure.adapter.inbound.JsGetCuisinesAPI;
+export declare const GetCuisinesAPI: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.JsGetCuisinesAPI;
+
+export type GetCuisinesResponse =
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.GetCuisinesResponse;
+export declare const GetCuisinesResponse: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.GetCuisinesResponse;
+
+export declare const getCuisinesResponseFromJson: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.getCuisinesResponseFromJson;
+
+export type UpdateCuisinesAPI =
+  com.munchies.restaurant.infrastructure.adapter.inbound.JsUpdateCuisinesAPI;
+export declare const UpdateCuisinesAPI: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.JsUpdateCuisinesAPI;
+
+export type UpdateCuisinesRequest =
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCuisinesRequest;
+export declare const UpdateCuisinesRequest: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCuisinesRequest;
+
+export declare const updateCuisinesRequestFromJson: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.updateCuisinesRequestFromJson;
+
+export type UpdateCuisinesResponse =
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCuisinesResponse;
+export declare const UpdateCuisinesResponse: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCuisinesResponse;
+
+export declare const updateCuisinesResponseFromJson: typeof
+  com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.updateCuisinesResponseFromJson;
+
 export type CookStationDto =
   com.munchies.restaurant.infrastructure.adapter.dto.CookStationDto;
 export declare const CookStationDto: typeof
