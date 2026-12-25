@@ -9,6 +9,8 @@ import com.munchies.restaurant.application.usecase.restaurant.GetManagerRestaura
 import com.munchies.restaurant.application.usecase.restaurant.GetManagerRestaurantsResult
 import com.munchies.restaurant.application.usecase.restaurant.GetRestaurantCommand
 import com.munchies.restaurant.application.usecase.restaurant.GetRestaurantResult
+import com.munchies.restaurant.application.usecase.restaurant.SearchRestaurantsCommand
+import com.munchies.restaurant.application.usecase.restaurant.SearchRestaurantsResult
 import com.munchies.restaurant.application.usecase.restaurant.UpdateRestaurantCommand
 import com.munchies.restaurant.application.usecase.restaurant.UpdateRestaurantResult
 import com.munchies.restaurant.domain.aggregate.Restaurant
@@ -125,6 +127,44 @@ class RestaurantControllerTest {
 
       assertEquals("Name already exists", exception.message)
     }
+
+  // --- Search ---
+
+  @Test
+  fun `should search with the text, the point and the radius it was given`() = runBlocking {
+    coEvery { restaurantService.searchRestaurants(any()) } returns
+      SearchRestaurantsResult.Success(listOf(sampleRestaurant()))
+
+    val response = controller.searchRestaurants("roma", "44.14", "12.24", "5")
+
+    assertEquals(HttpStatus.OK, response.status)
+    assertEquals(listOf("Trattoria Roma"), response.body().result.map { it.name })
+    coVerify {
+      restaurantService.searchRestaurants(SearchRestaurantsCommand("roma", 44.14, 12.24, 5.0))
+    }
+  }
+
+  @Test
+  fun `should search everywhere when no parameter is given`() = runBlocking {
+    coEvery { restaurantService.searchRestaurants(any()) } returns
+      SearchRestaurantsResult.Success(emptyList())
+
+    controller.searchRestaurants(null, null, null, null)
+
+    coVerify { restaurantService.searchRestaurants(SearchRestaurantsCommand("")) }
+  }
+
+  @Test
+  fun `should throw ValidationException with the use case error on invalid search`() = runBlocking {
+    coEvery { restaurantService.searchRestaurants(any()) } returns
+      SearchRestaurantsResult.ValidationError("lat and lng must be given together")
+
+    val exception = assertThrows<ValidationException> {
+      controller.searchRestaurants(null, "44.14", null, null)
+    }
+
+    assertEquals("lat and lng must be given together", exception.message)
+  }
 
   // --- Get ---
 
