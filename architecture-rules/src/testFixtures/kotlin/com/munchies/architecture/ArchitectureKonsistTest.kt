@@ -6,6 +6,7 @@ import com.lemonappdev.konsist.api.architecture.Layer
 import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertTrue
 import io.kotest.core.spec.style.AnnotationSpec
+import java.io.File
 
 open class ArchitectureKonsistTest(private val service: String) : AnnotationSpec() {
   private val basePackage = "com.munchies"
@@ -15,10 +16,20 @@ open class ArchitectureKonsistTest(private val service: String) : AnnotationSpec
   val applicationLayer = Layer("application", "$basePackage.$service.application..")
   val infrastructureLayer = Layer("infrastructure", "$basePackage.$service.infrastructure..")
 
+  /**
+   * The sources of every module. Not `Konsist.scopeFromProject()`: it parses every Kotlin file under
+   * the root, including git worktrees and generated code, and runs out of memory.
+   */
+  private val projectScope by lazy {
+    val modules = File(Konsist.projectRootPath).listFiles().orEmpty()
+    Konsist.scopeFromDirectories(
+      modules.filter { File(it, "src").isDirectory }.map { "${it.name}/src" },
+    )
+  }
+
   @Test
   fun `domain layer should depend on nothing except commons`() {
-    Konsist
-      .scopeFromProject()
+    projectScope
       .assertArchitecture {
         commonsLayer.dependsOnNothing()
         domainLayer.dependsOn(commonsLayer)
@@ -27,8 +38,7 @@ open class ArchitectureKonsistTest(private val service: String) : AnnotationSpec
 
   @Test
   fun `application layer should depend on domain layer`() {
-    Konsist
-      .scopeFromProject()
+    projectScope
       .assertArchitecture {
         applicationLayer.dependsOn(domainLayer)
       }
@@ -36,8 +46,7 @@ open class ArchitectureKonsistTest(private val service: String) : AnnotationSpec
 
   @Test
   fun `infrastructure layer should depend on domain layer`() {
-    Konsist
-      .scopeFromProject()
+    projectScope
       .assertArchitecture {
         infrastructureLayer.dependsOn(applicationLayer, domainLayer)
       }
@@ -45,8 +54,7 @@ open class ArchitectureKonsistTest(private val service: String) : AnnotationSpec
 
   @Test
   fun `classes with 'UseCase' suffix should reside in 'application-usecase' package `() {
-    Konsist
-      .scopeFromProject()
+    projectScope
       .classes()
       .withNameEndingWith("UseCase")
       .assertTrue { it.resideInPackage("..application.usecase..") }
