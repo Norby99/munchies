@@ -31,15 +31,6 @@
     "source=munchies-gradle-cache,target=/home/vscode/.gradle,type=volume"
   ],
   "forwardPorts": [
-    5173,
-    8081,
-    8082,
-    8083,
-    8085,
-    8086,
-    8087,
-    8088,
-    8089
   ],
   "portsAttributes": {
     "5173": {
@@ -79,7 +70,7 @@
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.gradle && npm ci && pip install --user -r requirements-docs.txt",
+  "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.gradle && ./gradlew",
   "customizations": {
     "vscode": {
       "extensions": [
