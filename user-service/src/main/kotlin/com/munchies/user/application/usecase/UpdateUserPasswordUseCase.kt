@@ -47,21 +47,25 @@ class UpdateUserPasswordUseCase(
     newPassword: String,
   ): UpdateUserPasswordResult {
     return when {
-      credentials.lockedUntil > timeProvider() -> UpdateUserPasswordResult.LockedUser
+      // Must come first: anything below would let the caller lock, or guess the password of,
+      // an account that is not theirs.
+      (providedId != credentials.id.value) -> {
+        UpdateUserPasswordResult.UnauthorizedOperation
+      }
+      credentials.isLocked(timeProvider()) -> UpdateUserPasswordResult.LockedUser
       (
         passwordHasher
           .hash(oldPassword, credentials.salt) != credentials.passwordHash
         ) -> {
-        val updatedCredentials = credentials.copy(
-          lockedUntil = timeProvider.addOneHour()(),
-          loginAttempts = credentials.loginAttempts + 1,
-        )
+        val updatedCredentials =
+          credentials.withFailedAttempt(lockExpiry = timeProvider.addOneHour()())
         credentialsRepository.update(updatedCredentials)
         logger.warn("Password change refused for user {}: wrong password", credentials.id.value)
-        UpdateUserPasswordResult.WrongCredentials
-      }
-      (providedId != credentials.id.value) -> {
-        UpdateUserPasswordResult.UnauthorizedOperation
+        if (updatedCredentials.isLocked(timeProvider())) {
+          UpdateUserPasswordResult.LockedUser
+        } else {
+          UpdateUserPasswordResult.WrongCredentials
+        }
       }
       else -> {
         updatePassword(credentials, newPassword)
