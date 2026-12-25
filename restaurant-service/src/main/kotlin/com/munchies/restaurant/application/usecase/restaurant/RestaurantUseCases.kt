@@ -8,6 +8,7 @@ import com.munchies.restaurant.domain.valueobject.RestaurantId
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
+import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
 import com.munchies.restaurant.domain.valueobject.restaurant.RestaurantName
 import jakarta.inject.Singleton
@@ -89,9 +90,16 @@ class GetManagerRestaurantsUseCase(
 /**
  * Customer-facing search: [query] is matched, ignoring case, against the restaurant's name and
  * address; a blank query lists every restaurant.
+ *
+ * With a point ([lat] and [lng], always together), only the restaurants within [radiusKm] of it are
+ * returned, nearest first. Restaurants whose location is not set are then left out. The distance is
+ * a straight line: whether an address can be delivered to is scheduler-service's decision.
  */
 data class SearchRestaurantsCommand(
   val query: String,
+  val lat: Double? = null,
+  val lng: Double? = null,
+  val radiusKm: Double? = null,
 )
 
 sealed interface SearchRestaurantsResult {
@@ -99,25 +107,57 @@ sealed interface SearchRestaurantsResult {
   data class ValidationError(val error: String) : SearchRestaurantsResult
 }
 
+/**
+ * The distance is computed here, on every restaurant matching the text, which are all loaded in
+ * memory (as a blank search already does). If the data grows, the next step is to let MongoDB do it
+ * with a `2dsphere` index.
+ */
 class SearchRestaurantsUseCase(
   private val repository: RestaurantRepository,
 ) : UseCase<SearchRestaurantsCommand, SearchRestaurantsResult> {
 
+  private data class Area(val centre: GeoPoint, val radiusKm: Double)
+
   override suspend operator fun invoke(command: SearchRestaurantsCommand): SearchRestaurantsResult {
     val query = command.query.trim()
-    return if (query.length > MAX_QUERY_LENGTH) {
-      SearchRestaurantsResult.ValidationError(
-        "The search text cannot exceed $MAX_QUERY_LENGTH characters",
-      )
-    } else {
-      // Sorted by name for a stable, readable list, and capped so that a blank or very short
-      // query cannot return the whole collection in one response.
-      val restaurants = repository.search(query)
-        .sortedBy { it.name.value.lowercase() }
-        .take(MAX_RESULTS)
-      SearchRestaurantsResult.Success(restaurants)
-    }
+    val area = runCatching {
+      require(query.length <= MAX_QUERY_LENGTH) {
+        "The search text cannot exceed $MAX_QUERY_LENGTH characters"
+      }
+      areaOf(command)
+    }.getOrElse { return SearchRestaurantsResult.ValidationError(it.message.orEmpty()) }
+
+    // Sorted by name for a stable, readable list, and capped so that a blank or very short
+    // query cannot return the whole collection in one response. The cap comes last: applied
+    // earlier, it could drop the nearest restaurants.
+    val byName = repository.search(query).sortedBy { it.name.value.lowercase() }
+    val restaurants = if (area == null) byName else byName.nearestIn(area)
+    return SearchRestaurantsResult.Success(restaurants.take(MAX_RESULTS))
   }
+
+  /** The area to search, or null when [command] has no point. Throws if it is not valid. */
+  private fun areaOf(command: SearchRestaurantsCommand): Area? {
+    val lat = command.lat
+    val lng = command.lng
+    if (lat == null || lng == null) {
+      require(lat == null && lng == null) { "lat and lng must be given together" }
+      require(command.radiusKm == null) { "radiusKm needs lat and lng" }
+      return null
+    }
+    val radius = command.radiusKm ?: DEFAULT_RADIUS_KM
+    require(radius > 0 && radius <= MAX_RADIUS_KM) {
+      "radiusKm must be greater than 0 and at most $MAX_RADIUS_KM"
+    }
+    return Area(GeoPoint(lat, lng), radius)
+  }
+
+  /** The restaurants of this list located within [area], nearest first. */
+  private fun List<Restaurant>.nearestIn(area: Area): List<Restaurant> = mapNotNull { restaurant ->
+    restaurant.location?.let { restaurant to area.centre.distanceKmTo(it) }
+  }
+    .filter { [_, distanceKm] -> distanceKm <= area.radiusKm }
+    .sortedBy { [_, distanceKm] -> distanceKm }
+    .map { [restaurant, _] -> restaurant }
 
   companion object {
     /** Upper bound of the restaurants returned by one search. */
@@ -125,6 +165,12 @@ class SearchRestaurantsUseCase(
 
     /** Longest accepted search text, after trimming. */
     const val MAX_QUERY_LENGTH = 100
+
+    /** Radius used when a point is given without one. */
+    const val DEFAULT_RADIUS_KM = 1.0
+
+    /** Largest accepted radius. */
+    const val MAX_RADIUS_KM = 10.0
   }
 }
 
