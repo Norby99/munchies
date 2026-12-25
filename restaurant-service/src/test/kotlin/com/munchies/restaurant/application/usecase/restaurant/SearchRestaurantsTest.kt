@@ -4,6 +4,7 @@ import com.munchies.restaurant.domain.aggregate.Restaurant
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
+import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
 import com.munchies.restaurant.domain.valueobject.restaurant.RestaurantName
 import com.munchies.restaurant.infrastructure.persistence.InMemoryRestaurantRepository
@@ -78,5 +79,94 @@ class SearchRestaurantsTest {
     val result =
       search(SearchRestaurantsCommand("x".repeat(SearchRestaurantsUseCase.MAX_QUERY_LENGTH + 1)))
     assertTrue(result is SearchRestaurantsResult.ValidationError)
+  }
+
+  // --- Near a point. One hundredth of a degree of latitude is about 1.1 km. ---
+
+  private val centre = GeoPoint(lat = 44.14, lng = 12.24)
+
+  /** Saves a restaurant [km] kilometres north of [centre]. */
+  private fun saveAt(km: Double, name: String) {
+    val north = GeoPoint(centre.lat + km / KM_PER_DEGREE, centre.lng)
+    repository.save(restaurant(name).apply { updateLocation(north) })
+  }
+
+  private fun near(query: String = "", radiusKm: Double? = null) =
+    SearchRestaurantsCommand(query, centre.lat, centre.lng, radiusKm)
+
+  private suspend fun names(command: SearchRestaurantsCommand): List<String> {
+    val result = search(command)
+    assertTrue(result is SearchRestaurantsResult.Success, "expected Success, got $result")
+    return (result as SearchRestaurantsResult.Success).restaurants.map { it.name.value }
+  }
+
+  private suspend fun assertInvalid(command: SearchRestaurantsCommand) {
+    val result = search(command)
+    assertTrue(result is SearchRestaurantsResult.ValidationError, "expected an error, got $result")
+  }
+
+  @Test
+  fun `near a point, keeps what is in range, nearest first, and drops the rest`() = runBlocking {
+    saveAt(3.0, "A bit far")
+    saveAt(1.0, "Next door")
+    saveAt(6.0, "Too far")
+
+    // The restaurants of setUp have no location: they are left out.
+    assertEquals(listOf("Next door", "A bit far"), names(near(radiusKm = 5.0)))
+  }
+
+  @Test
+  fun `near a point, the radius is 1 km unless given`() = runBlocking {
+    saveAt(0.9, "Inside")
+    saveAt(1.1, "Outside")
+
+    assertEquals(listOf("Inside"), names(near()))
+  }
+
+  @Test
+  fun `near a point, the text still filters`() = runBlocking {
+    saveAt(0.2, "Bar Sport")
+    saveAt(0.5, "Pizza Express")
+
+    assertEquals(listOf("Pizza Express"), names(near(query = "pizza")))
+  }
+
+  @Test
+  fun `near a point, a close restaurant is found however many others match`() = runBlocking {
+    repeat(SearchRestaurantsUseCase.MAX_RESULTS + 5) { saveAt(8.0, "Bar $it") }
+    saveAt(0.5, "Zeta")
+
+    val found = names(near(radiusKm = 10.0))
+
+    assertEquals("Zeta", found.first())
+    assertEquals(SearchRestaurantsUseCase.MAX_RESULTS, found.size)
+  }
+
+  @Test
+  fun `half a point is a validation error`() = runBlocking {
+    assertInvalid(SearchRestaurantsCommand("", lat = 44.14))
+    assertInvalid(SearchRestaurantsCommand("", lng = 12.24))
+  }
+
+  @Test
+  fun `a radius without a point is a validation error`() = runBlocking {
+    assertInvalid(SearchRestaurantsCommand("", radiusKm = 5.0))
+  }
+
+  @Test
+  fun `coordinates off the map are a validation error`() = runBlocking {
+    assertInvalid(SearchRestaurantsCommand("", lat = 91.0, lng = 12.24))
+  }
+
+  @Test
+  fun `the radius must be above 0 and at most 10 km`() = runBlocking {
+    saveAt(0.0, "Here")
+
+    listOf(0.0, -1.0, 10.1, Double.NaN).forEach { assertInvalid(near(radiusKm = it)) }
+    assertEquals(listOf("Here"), names(near(radiusKm = 10.0)))
+  }
+
+  private companion object {
+    const val KM_PER_DEGREE = 111.19
   }
 }
