@@ -65,6 +65,55 @@ describe("SearchRestaurantsRoute", () => {
     expect(spy.mock.calls[1][0]).toBe("http://restaurant-service/restaurants/?q=sushi");
   });
 
+  it("forwards the point and the radius, and drops any parameter it does not know", async () => {
+    process.env.RESTAURANT_SERVICE_URL = "http://restaurant-service";
+    const spy = vi.spyOn(internalClient, "request").mockResolvedValue(ok);
+    const route = new SearchRestaurantsRoute();
+
+    await route.forward({
+      query: { q: "pizza", lat: "44.139", lng: "12.243", radiusKm: "5", managerId: "mgr-1" },
+      user: customer,
+    } as any);
+    await route.forward({ query: { lat: "44.139", lng: "12.243" }, user: customer } as any);
+
+    expect(spy.mock.calls[0][0]).toBe(
+      "http://restaurant-service/restaurants/?q=pizza&lat=44.139&lng=12.243&radiusKm=5",
+    );
+    expect(spy.mock.calls[1][0]).toBe(
+      "http://restaurant-service/restaurants/?q=&lat=44.139&lng=12.243",
+    );
+  });
+
+  it("leaves null and missing values out of the URL, never writing them as text", async () => {
+    process.env.RESTAURANT_SERVICE_URL = "http://restaurant-service";
+    const spy = vi.spyOn(internalClient, "request").mockResolvedValue(ok);
+    const route = new SearchRestaurantsRoute();
+
+    await route.searchRestaurants("pizza", null, null, null);
+    await route.searchRestaurants("pizza");
+
+    for (const call of spy.mock.calls) {
+      expect(call[0]).toBe("http://restaurant-service/restaurants/?q=pizza");
+      // A GET: nothing is sent as JSON.
+      expect(call[2]).toBe("");
+    }
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("forwards an incomplete or unreadable point as it is, for restaurant-service to refuse", async () => {
+    process.env.RESTAURANT_SERVICE_URL = "http://restaurant-service";
+    const spy = vi.spyOn(internalClient, "request").mockResolvedValue(ok);
+
+    await new SearchRestaurantsRoute().forward({
+      query: { lat: "", radiusKm: ["near", "5"] },
+      user: customer,
+    } as any);
+
+    expect(spy.mock.calls[0][0]).toBe(
+      "http://restaurant-service/restaurants/?q=&lat=&radiusKm=near",
+    );
+  });
+
   it("returns 500 when RESTAURANT_SERVICE_URL is missing", async () => {
     delete process.env.RESTAURANT_SERVICE_URL;
     const res = await new SearchRestaurantsRoute().forward({ query: { q: "x" }, user: customer } as any);
