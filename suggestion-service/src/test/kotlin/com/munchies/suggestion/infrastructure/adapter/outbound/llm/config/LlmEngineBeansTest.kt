@@ -9,6 +9,7 @@ import com.munchies.suggestion.infrastructure.adapter.outbound.cache.SuggestionC
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCodec
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.CachingSuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.LLMSuggestionEngine
+import com.munchies.suggestion.infrastructure.adapter.outbound.stub.StubSuggestionEngine
 import dev.langchain4j.model.chat.ChatModel
 import dev.langchain4j.model.chat.request.ChatRequest
 import dev.langchain4j.model.chat.request.ResponseFormat
@@ -106,6 +107,14 @@ class LlmEngineBeansTest {
   fun `Application context wires the cached engine`() {
     ApplicationContext.run(mapOf("suggestion.llm.provider" to "ollama")).use { ctx ->
       ctx.getBean(SuggestionEngine::class.java).shouldBeInstanceOf<CachingSuggestionEngine>()
+    }
+  }
+
+  @Test
+  fun `Stub provider selects the stub engine and creates no model`() {
+    ApplicationContext.run(mapOf("suggestion.llm.provider" to "stub")).use { ctx ->
+      ctx.getBean(SuggestionEngine::class.java).shouldBeInstanceOf<StubSuggestionEngine>()
+      ctx.containsBean(ChatModel::class.java) shouldBe false
     }
   }
 

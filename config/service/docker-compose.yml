@@ -254,9 +254,9 @@ services:
       <<: [ *service-env ]
       MONGODB_URI: mongodb://munchies-suggestion-mongo:27017/suggestion-service
       GATEWAY_SERVICE_URL: http://gateway-service:8080
-      # No model runs in this stack: without a Gemini key the service starts, but suggestions time out.
-      # For real suggestions, export LLM_PROVIDER=gemini and GEMINI_API_KEY before composeUp.
-      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      # Real suggestions: start the stack with scripts/compose-up-gemini.sh, which asks for the key.
+      # A plain composeUp gives canned ones (stub), as no model runs in this stack.
+      LLM_PROVIDER: ${LLM_PROVIDER:-stub}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       RESTAURANT_SERVICE_URL: http://restaurant-service:8080
     healthcheck: *micronaut-healthcheck
