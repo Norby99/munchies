@@ -26,4 +26,23 @@ class GeoPointTest {
   fun `should reject non-finite coordinates`() {
     assertThrows<IllegalArgumentException> { GeoPoint(lat = Double.NaN, lng = 0.0) }
   }
+
+  private val cesena = GeoPoint(lat = 44.1391, lng = 12.2431)
+  private val forli = GeoPoint(lat = 44.2227, lng = 12.0407)
+
+  @Test
+  fun `should be at no distance from itself`() {
+    assertEquals(0.0, cesena.distanceKmTo(cesena))
+  }
+
+  @Test
+  fun `should measure the same straight-line kilometres as scheduler-service`() {
+    // What haversineKm in scheduler-service's geo.ts returns for these points.
+    assertEquals(18.625525753504387, cesena.distanceKmTo(forli), 1e-9)
+  }
+
+  @Test
+  fun `should measure the same distance both ways`() {
+    assertEquals(cesena.distanceKmTo(forli), forli.distanceKmTo(cesena), 1e-9)
+  }
 }
