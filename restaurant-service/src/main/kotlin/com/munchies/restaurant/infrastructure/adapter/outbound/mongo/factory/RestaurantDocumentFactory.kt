@@ -7,6 +7,7 @@ import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
 import com.munchies.restaurant.domain.valueobject.restaurant.CapacityPolicy
 import com.munchies.restaurant.domain.valueobject.restaurant.CookStation
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.DeliveryZone
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
@@ -43,6 +44,7 @@ object RestaurantDocumentFactory {
     tables = tables.map { TableData(number = it.number, seats = it.seats) },
     deliveryZones = deliveryZones.map { it.toData() },
     kitchenSetup = kitchenSetup?.toData(),
+    cuisines = cuisines.map { it.name },
   )
 
   fun RestaurantDocument.toDomain(): Restaurant = Restaurant.fromDatabase(
@@ -61,6 +63,7 @@ object RestaurantDocumentFactory {
     tables = tables.map { Table(number = it.number, seats = it.seats) },
     deliveryZones = deliveryZones.map { it.toDomain() },
     kitchenSetup = kitchenSetup?.toDomain(),
+    cuisines = cuisines.map { Cuisine.valueOf(it) },
   )
 
   private fun CapacityPolicy.toData(): CapacityPolicyData = CapacityPolicyData(
