@@ -11,18 +11,32 @@ import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Com
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MalformedSuggestion
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.TimeoutSuggestion
+import dev.langchain4j.data.message.UserMessage
 import dev.langchain4j.model.chat.ChatModel
+import dev.langchain4j.model.chat.request.ChatRequest
+import dev.langchain4j.model.chat.request.ResponseFormat
 
+/**
+ * Asks [model] for a suggestion, through the prompt and parser of [codec].
+ *
+ * [responseFormat] travels with each request instead of being fixed on [model], so the same model
+ * can also serve requests that expect another kind of answer. It is null for providers that cannot
+ * follow a schema, which then rely on the prompt alone.
+ */
 class LLMSuggestionEngine(
   private val codec: Codec<SuggestionRequest>,
   private val model: ChatModel,
   override val descriptor: EngineDescriptor,
+  private val responseFormat: ResponseFormat?,
 ) : SuggestionEngine {
 
   override fun suggest(request: SuggestionRequest): SuggestionEngine.SuggestionResult {
-    val encodedRequest = codec.encode(request)
+    val chatRequest = ChatRequest.builder()
+      .messages(UserMessage.from(codec.encode(request)))
+      .responseFormat(responseFormat)
+      .build()
     return try {
-      val rawResponse = model.chat(encodedRequest)
+      val rawResponse = model.chat(chatRequest).aiMessage().text()
       if (rawResponse.isNullOrEmpty()) return EmptySuggestion
       when (val decodedResponse = codec.decode(rawResponse)) {
         is MalformedCodecResult -> MalformedSuggestion
