@@ -33,11 +33,19 @@ export async function getRestaurant(restaurantId: string): Promise<Restaurant> {
 }
 
 // Customer search by name or address, matched ignoring case; an empty query lists every
-// restaurant. Sorted by name and capped server-side at SEARCH_LIMIT results.
+// restaurant. Sorted by name and capped server-side at SEARCH_LIMIT results. With `near`, only the
+// restaurants within its radius (straight line), nearest first; those without a location are left out.
 export const SEARCH_LIMIT = 50
 
-export async function searchRestaurants(query: string): Promise<Restaurant[]> {
-  return unwrap(http.get(BASE, { params: { q: query } }))
+/** Largest radius restaurant-service accepts. */
+export const MAX_SEARCH_RADIUS_KM = 10
+
+export interface NearFilter extends GeoLocation {
+  radiusKm: number
+}
+
+export async function searchRestaurants(query: string, near?: NearFilter | null): Promise<Restaurant[]> {
+  return unwrap(http.get(BASE, { params: { q: query, lat: near?.lat, lng: near?.lng, radiusKm: near?.radiusKm } }))
 }
 
 export async function listMyRestaurants(): Promise<Restaurant[]> {

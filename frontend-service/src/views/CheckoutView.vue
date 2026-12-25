@@ -52,6 +52,7 @@ import * as reservationsApi from '@/api/reservations'
 import * as scheduleApi from '@/api/schedule'
 import type { AvailableSlot, DeliveryUnavailableReason, GeoPoint } from '@/api/schedule'
 import { useDeliveryArea } from '@/composables/useDeliveryArea'
+import { useGeolocation } from '@/composables/useGeolocation'
 import { useOnline } from '@/composables/useOnline'
 import { useRestaurantCatalog } from '@/composables/useRestaurantCatalog'
 import { useCartStore } from '@/stores/cart'
@@ -114,7 +115,7 @@ const typeOffered = ref(true)
 const deliveryUnavailable = ref<DeliveryUnavailableReason | null>(null)
 const { area: deliveryArea } = useDeliveryArea(() => props.restaurantId)
 const deliveryAreaOpen = ref(false)
-const locating = ref(false)
+const { locating, locate } = useGeolocation()
 // The customer's active reservations at this restaurant, which make "At my table" available.
 const tableReservations = ref<Reservation[]>([])
 const isDineIn = computed(() => form.orderType === 'DINE_IN')
@@ -217,25 +218,17 @@ watch(
   },
 )
 
-function useCurrentPosition(): void {
+async function useCurrentPosition(): Promise<void> {
   delete fieldErrors.lat
-  if (!navigator.geolocation) {
+  const found = await locate()
+  if (found === 'unsupported') {
     fieldErrors.lat = 'This browser cannot share your position: enter the coordinates by hand.'
-    return
+  } else if (found === 'unreadable') {
+    fieldErrors.lat = 'Your position could not be read: enter the coordinates by hand.'
+  } else {
+    form.lat = found.lat.toFixed(6)
+    form.lng = found.lng.toFixed(6)
   }
-  locating.value = true
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      form.lat = pos.coords.latitude.toFixed(6)
-      form.lng = pos.coords.longitude.toFixed(6)
-      locating.value = false
-    },
-    () => {
-      fieldErrors.lat = 'Your position could not be read: enter the coordinates by hand.'
-      locating.value = false
-    },
-    { timeout: 10_000 },
-  )
 }
 
 function validate(): boolean {
