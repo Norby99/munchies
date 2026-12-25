@@ -10,6 +10,7 @@ import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.model.SuggestionRequestId
 import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.model.UserPreference
+import com.munchies.suggestion.domain.port.SuggestionEngine
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.EmptySuggestion
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.MalformedSuggestion
 import com.munchies.suggestion.domain.port.SuggestionEngine.SuggestionResult.Companion.SuggestionSuccess
@@ -29,7 +30,7 @@ class LLMSuggestionEngineTest {
     restaurantId = RestaurantId("restaurant-id"),
     menu = listOf(
       MenuItem(
-        id = MenuItemId(),
+        id = MenuItemId("test-item-id"),
         name = "Pizza",
         description = "Delicious cheese pizza",
         price = 9.99,
@@ -138,5 +139,43 @@ class LLMSuggestionEngineTest {
 
     verify(model).chat(encodedRequest)
     result shouldBe SuggestionSuccess(suggestionResponse)
+  }
+
+  private fun suggestFromAnswerWith(vararg itemIds: String): SuggestionEngine.SuggestionResult {
+    val items = itemIds.joinToString { """{"itemId": "$it", "reason": "reason"}""" }
+    val answer = """{"rationale": "why", "confidence": "HIGH", "suggestedMenuItems": [$items]}"""
+    val model = mock<ChatModel> {
+      on { chat(encodedRequest) } doReturn answer
+    }
+    return LLMSuggestionEngine(codec, model, descriptor).suggest(fakeRequest)
+  }
+
+  private fun successSuggesting(vararg itemIds: String) = SuggestionSuccess(
+    SuggestionResponse(
+      rationale = "why",
+      confidence = SuggestionConfidence.HIGH,
+      suggestedMenuItems = itemIds.map { SuggestedMenuItem(it, "reason") },
+    ),
+  )
+
+  @Test
+  fun `Engine drops the suggested items that are not on the menu`() {
+    val result = suggestFromAnswerWith("invented-id", "test-item-id")
+
+    result shouldBe successSuggesting("test-item-id")
+  }
+
+  @Test
+  fun `Engine returns malformed suggestion when no suggested item is on the menu`() {
+    val result = suggestFromAnswerWith("invented-id")
+
+    result shouldBe MalformedSuggestion
+  }
+
+  @Test
+  fun `Engine keeps an answer that suggests no item at all`() {
+    val result = suggestFromAnswerWith()
+
+    result shouldBe successSuggesting()
   }
 }

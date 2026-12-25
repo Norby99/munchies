@@ -2,6 +2,7 @@ package com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine
 
 import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.SuggestionRequest
+import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.Codec.CodecResult.Companion.CodecSuccess
 import com.munchies.suggestion.domain.port.Codec.CodecResult.Companion.MalformedCodecResult
@@ -25,10 +26,24 @@ class LLMSuggestionEngine(
       if (rawResponse.isNullOrEmpty()) return EmptySuggestion
       when (val decodedResponse = codec.decode(rawResponse)) {
         is MalformedCodecResult -> MalformedSuggestion
-        is CodecSuccess -> SuggestionSuccess(decodedResponse.result)
+        is CodecSuccess -> onMenuOnly(decodedResponse.result, request)
       }
     } catch (_: Exception) {
       TimeoutSuggestion
     }
+  }
+
+  /**
+   * Discards the invented items. An answer made of invented items only is malformed, so that it is
+   * retried and never cached; an answer that suggests nothing to begin with is left as it is.
+   */
+  private fun onMenuOnly(
+    response: SuggestionResponse,
+    request: SuggestionRequest,
+  ): SuggestionEngine.SuggestionResult {
+    val restricted = response.restrictedTo(request.menu)
+    val onlyInvented =
+      restricted.suggestedMenuItems.isEmpty() && response.suggestedMenuItems.isNotEmpty()
+    return if (onlyInvented) MalformedSuggestion else SuggestionSuccess(restricted)
   }
 }
