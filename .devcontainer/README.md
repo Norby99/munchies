@@ -87,6 +87,7 @@ Open the Command Palette and run **Codespaces: Stop Current Codespace**, or stop
   - `DOCKER_HOST=unix:///var/run/docker.sock`
   - `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`
   - Host gateway enabled via `--add-host=host.docker.internal:host-gateway`
+- **Networking:** the container shares the host network (`--network=host`), so `localhost` reaches the ports published by `composeUp`. On Docker Desktop (macOS/Windows), host networking must be enabled in its settings
 - **VS Code extensions:** Java Pack, Kotlin, Gradle, Vue (Volar), ESLint, EditorConfig, YAML, Docker
 
 ## Forwarded Ports

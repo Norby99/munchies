@@ -19,7 +19,10 @@
       "minikube": "latest"
     }
   },
+  // Containers started by compose publish their ports on the host (docker-outside-of-docker). Sharing the
+  // host network lets "localhost" reach them, as composeUp's port checks and the e2e tests expect.
   "runArgs": [
+    "--network=host",
     "--add-host=host.docker.internal:host-gateway"
   ],
   "containerEnv": {
