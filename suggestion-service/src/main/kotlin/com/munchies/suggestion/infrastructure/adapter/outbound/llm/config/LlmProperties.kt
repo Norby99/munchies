@@ -5,8 +5,9 @@ import io.micronaut.context.annotation.ConfigurationProperties
 /**
  * LLM settings bound from the `suggestion.llm` block of `application.yml`.
  *
- * [provider] selects the backend: `gemini` (deployment, API key) or `ollama` (local runs, no key needed).
- * Everything else is shared by both providers except the nested provider blocks.
+ * [provider] selects the backend: `gemini` (real suggestions, API key), `ollama` (a local model) or
+ * `stub` (no model: tests and offline work). The stub ignores every other setting; the two models
+ * share them all except the nested provider blocks.
  */
 @ConfigurationProperties("suggestion.llm")
 class LlmProperties {
@@ -32,6 +33,7 @@ class LlmProperties {
   companion object {
     const val PROVIDER_GEMINI = "gemini"
     const val PROVIDER_OLLAMA = "ollama"
+    const val PROVIDER_STUB = "stub"
     const val DEFAULT_TEMPERATURE = 0.3
     const val DEFAULT_MAX_OUTPUT_TOKENS = 512
     const val DEFAULT_TIMEOUT_SECONDS = 30L

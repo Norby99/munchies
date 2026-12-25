@@ -11,19 +11,22 @@ import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCode
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.CachingSuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.LLMSuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.SuggestionCacheKey
+import com.munchies.suggestion.infrastructure.adapter.outbound.stub.StubSuggestionEngine
 import dev.langchain4j.model.chat.ChatModel
 import dev.langchain4j.model.chat.request.ResponseFormat
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel
 import dev.langchain4j.model.ollama.OllamaChatModel
 import io.micrometer.core.instrument.MeterRegistry
+import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
 import jakarta.inject.Singleton
 import java.time.Duration
+import org.slf4j.LoggerFactory
 
 /**
  * Wires the [SuggestionEngine] on top of the [ChatModel] selected by `suggestion.llm.provider`.
- * The engine itself stays provider-agnostic.
+ * The engine itself stays provider-agnostic. The `stub` provider has no model: it replaces the engine.
  */
 @Factory
 class LlmEngineBeans {
@@ -60,8 +63,17 @@ class LlmEngineBeans {
   @Singleton
   fun suggestionCodec(): Codec<SuggestionRequest> = LLMCodec()
 
+  /** Created at startup, so that the warning is seen before the first suggestion. */
+  @Context
+  @Requires(property = "suggestion.llm.provider", value = LlmProperties.PROVIDER_STUB)
+  fun stubEngine(): SuggestionEngine {
+    logger.warn("suggestion.llm.provider is 'stub': suggestions are canned, no model is called")
+    return StubSuggestionEngine()
+  }
+
   /** The LLM engine, behind a response cache unless `suggestion.cache.response.enabled` is false. */
   @Singleton
+  @Requires(property = "suggestion.llm.provider", notEquals = LlmProperties.PROVIDER_STUB)
   fun getLlmEngine(
     model: ChatModel,
     codec: Codec<SuggestionRequest>,
@@ -107,5 +119,7 @@ class LlmEngineBeans {
      * own retries would multiply with it.
      */
     const val NO_RETRIES = 0
+
+    val logger = LoggerFactory.getLogger(LlmEngineBeans::class.java)
   }
 }

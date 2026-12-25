@@ -24,7 +24,8 @@ endpoints:
 
 suggestion:
   llm:
-    # gemini (deployment, needs GEMINI_API_KEY) | ollama (local runs, no key needed).
+    # gemini (real suggestions, needs GEMINI_API_KEY) | ollama (a local model) | stub (canned answers,
+    # no model: tests and offline work).
     provider: ${LLM_PROVIDER:ollama}
     temperature: ${LLM_TEMPERATURE:0.3}
     max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:512}
