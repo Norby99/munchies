@@ -29,6 +29,7 @@ object RestaurantServiceConfig {
   const val TABLES_PATH = "{restaurantId}/tables/"
   const val DELIVERY_ZONES_PATH = "{restaurantId}/delivery-zones/"
   const val KITCHEN_SETUP_PATH = "{restaurantId}/kitchen-setup/"
+  const val CUISINES_PATH = "{restaurantId}/cuisines/"
 
   const val SERVICE_PORT = 8080
 }

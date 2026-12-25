@@ -299,3 +299,34 @@ abstract class JsUpdateKitchenSetupAPI<E : WebResponse<Any>> :
   override fun getMethod(): HttpMethod = HttpMethod.PUT
   override fun getRequiredAuthRole(): AuthRole = AuthRole.MANAGER
 }
+
+/** What a restaurant cooks. Everyone signed in may read it; only the manager may replace it. */
+@JsExport
+abstract class JsGetCuisinesAPI<E : WebResponse<Any>> :
+  SimpleAPI<Nothing, GetCuisinesResponse>() {
+  abstract fun getCuisines(restaurantId: String): Promise<E>
+  override fun parseResponse(json: String): GetCuisinesResponse = getCuisinesResponseFromJson(json)
+  override fun parseError(json: String): ErrorResponse = errorResponseFromJson(json)
+  override fun getPath(): String =
+    RestaurantServiceConfig.SERVICE_PATH + RestaurantServiceConfig.CUISINES_PATH
+  override fun getPort(): Int = RestaurantServiceConfig.SERVICE_PORT
+  override fun getMethod(): HttpMethod = HttpMethod.GET
+  override fun getRequiredAuthRole(): AuthRole = AuthRole.CUSTOMER
+  override fun parseRequest(json: String): Nothing = throw UnsupportedOperationException()
+}
+
+@JsExport
+abstract class JsUpdateCuisinesAPI<E : WebResponse<Any>> :
+  SimpleAPI<UpdateCuisinesRequest, UpdateCuisinesResponse>() {
+  abstract fun updateCuisines(restaurantId: String, request: UpdateCuisinesRequest): Promise<E>
+  override fun parseRequest(json: String): UpdateCuisinesRequest =
+    updateCuisinesRequestFromJson(json)
+  override fun parseResponse(json: String): UpdateCuisinesResponse =
+    updateCuisinesResponseFromJson(json)
+  override fun parseError(json: String): ErrorResponse = errorResponseFromJson(json)
+  override fun getPath(): String =
+    RestaurantServiceConfig.SERVICE_PATH + RestaurantServiceConfig.CUISINES_PATH
+  override fun getPort(): Int = RestaurantServiceConfig.SERVICE_PORT
+  override fun getMethod(): HttpMethod = HttpMethod.PUT
+  override fun getRequiredAuthRole(): AuthRole = AuthRole.MANAGER
+}

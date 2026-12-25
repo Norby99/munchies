@@ -92,6 +92,16 @@ module.exports = {
   UpdateDeliveryZonesResponse: _httpRestaurant.UpdateDeliveryZonesResponse,
   updateDeliveryZonesResponseFromJson: _httpRestaurant.updateDeliveryZonesResponseFromJson,
 
+  GetCuisinesAPI: _inbound.JsGetCuisinesAPI,
+  GetCuisinesResponse: _httpRestaurant.GetCuisinesResponse,
+  getCuisinesResponseFromJson: _httpRestaurant.getCuisinesResponseFromJson,
+
+  UpdateCuisinesAPI: _inbound.JsUpdateCuisinesAPI,
+  UpdateCuisinesRequest: _httpRestaurant.UpdateCuisinesRequest,
+  updateCuisinesRequestFromJson: _httpRestaurant.updateCuisinesRequestFromJson,
+  UpdateCuisinesResponse: _httpRestaurant.UpdateCuisinesResponse,
+  updateCuisinesResponseFromJson: _httpRestaurant.updateCuisinesResponseFromJson,
+
   GetKitchenSetupAPI: _inbound.JsGetKitchenSetupAPI,
   GetKitchenSetupResponse: _httpRestaurant.GetKitchenSetupResponse,
   getKitchenSetupResponseFromJson: _httpRestaurant.getKitchenSetupResponseFromJson,
