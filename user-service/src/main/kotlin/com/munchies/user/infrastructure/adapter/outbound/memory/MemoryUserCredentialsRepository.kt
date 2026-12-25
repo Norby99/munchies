@@ -79,12 +79,6 @@ sealed interface MemoryUserCredentialsRepository : UserCredentialsRepository {
       update(it.copy(loginAttempts = 0))
     }
   }
-
-  override fun incrementLoginAttemps(id: UserId) {
-    repository.findById(id)?.let {
-      update(it.copy(loginAttempts = it.loginAttempts + 1))
-    }
-  }
 }
 
 @Singleton

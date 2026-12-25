@@ -22,6 +22,25 @@ data class UserCredentials(
   val lockedUntil: Long = -1L,
   val lastLogin: Long = 0L,
 ) : Entity<UserId>(id = id) {
+
+  fun isLocked(now: Long): Boolean = lockedUntil > now
+
+  /**
+   * Records a wrong password. The [MAXIMUM_LOGIN_ATTEMPTS]th consecutive one locks the account until
+   * [lockExpiry].
+   *
+   * Call it only while the account is not locked: a full counter then belongs to a lock that has
+   * expired, so counting starts again.
+   */
+  fun withFailedAttempt(lockExpiry: Long): UserCredentials {
+    val previousAttempts = if (loginAttempts >= MAXIMUM_LOGIN_ATTEMPTS) 0 else loginAttempts
+    val attempts = previousAttempts + 1
+    return copy(
+      loginAttempts = attempts,
+      lockedUntil = if (attempts >= MAXIMUM_LOGIN_ATTEMPTS) lockExpiry else lockedUntil,
+    )
+  }
+
   companion object {
     const val MAXIMUM_LOGIN_ATTEMPTS = 3
   }

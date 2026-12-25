@@ -37,12 +37,7 @@ class LoginUserUseCase(
 
   private fun UserCredentials.toLoginResult(user: User, providedPassword: String): LoginResult =
     when {
-      this.loginAttempts >= UserCredentials.MAXIMUM_LOGIN_ATTEMPTS -> {
-        credentialsRepository.update(this.copy(lockedUntil = timeProvider.addOneHour()()))
-        logger.warn("User {} locked after {} failed login attempts", user.id.value, loginAttempts)
-        LockedUser
-      }
-      isBlocked(timeProvider()) -> {
+      isLocked(timeProvider()) -> {
         logger.warn("Login refused: user {} is temporarily blocked", user.id.value)
         BlockedLogin
       }
@@ -51,14 +46,17 @@ class LoginUserUseCase(
         logger.info("User {} logged in", user.id.value)
         Success(user.id.value, user.profile.role)
       }
-      else -> {
-        credentialsRepository.incrementLoginAttemps(user.id)
-        logger.warn("Failed login for user {}: wrong password", user.id.value)
-        Failure
-      }
+      else -> recordFailure(user)
     }
 
-  private fun UserCredentials.isBlocked(now: Long): Boolean = lockedUntil > now
+  private fun UserCredentials.recordFailure(user: User): LoginResult {
+    val updated = withFailedAttempt(lockExpiry = timeProvider.addOneHour()())
+    credentialsRepository.update(updated)
+    logger.warn("Failed login for user {}: wrong password", user.id.value)
+    if (!updated.isLocked(timeProvider())) return Failure
+    logger.warn("User {} locked after {} failed attempts", user.id.value, updated.loginAttempts)
+    return LockedUser
+  }
 
   override fun execute(email: String, username: String, password: String): LoginResult =
     findUser(email = email.trim(), username = username.trim())

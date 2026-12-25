@@ -4,10 +4,8 @@ import com.munchies.user.application.port.inbound.UpdateUserPassword.Companion.U
 import com.munchies.user.domain.model.*
 import com.munchies.user.domain.port.*
 import com.munchies.user.infrastructure.adapter.outbound.memory.MemoryUserCredentialsRepositoryImpl
-import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -284,41 +282,78 @@ class UpdateUserPasswordUseCaseTest {
     updated!!.loginAttempts shouldBe attemps + 1
   }
 
-  @Test
-  fun `execute should lock account for one hour on wrong password`() {
-    val time = defaultTimeProvider().invoke()
-
-    val cred = UserCredentials(
-      validUserId,
-      hashedValidPassword,
-      validSalt,
-      loginAttempts = 0,
-      lockedUntil = 0,
-    )
-    val credentialsRepository = MemoryUserCredentialsRepositoryImpl()
-    credentialsRepository.save(cred)
-    val hasher = mock<PasswordHasher> {
-      on { hash(password = any(), salt = any()) } doReturn "wrongHash"
-      on { generateSalt() } doReturn generatedSalt
+  private fun repositoryWithAttempts(loginAttempts: Int) =
+    MemoryUserCredentialsRepositoryImpl().apply {
+      save(
+        UserCredentials(
+          validUserId,
+          hashedValidPassword,
+          validSalt,
+          loginAttempts = loginAttempts,
+        ),
+      )
     }
+
+  private val rejectingHasher = mock<PasswordHasher> {
+    on { hash(password = any(), salt = any()) } doReturn "wrongHash"
+  }
+
+  @Test
+  fun `execute should not lock account on a single wrong password`() {
+    val credentialsRepository = repositoryWithAttempts(0)
     val useCase = fakeUpdateUserPasswordUseCase(
       credentialsRepository = credentialsRepository,
-      hasher = hasher,
-      timeProvider = { time },
+      hasher = rejectingHasher,
     )
 
-    useCase.execute(
-      validId,
-      validUsername,
-      validEmail,
-      "wrongPassword",
-      "newPassword",
-    ).shouldBeInstanceOf<UpdateUserPasswordResult.WrongCredentials>()
+    useCase.execute(validId, "", validEmail, "wrongPassword", "newPassword") shouldBe
+      UpdateUserPasswordResult.WrongCredentials
 
-    val updated = credentialsRepository.findById(validUserId)
-    updated shouldNotBe null
-    updated!!.loginAttempts shouldBe 1
-    updated.lockedUntil shouldBeGreaterThan time
+    val updated = credentialsRepository.findById(validUserId)!!
+    updated.loginAttempts shouldBe 1
+    (updated.lockedUntil > currentTime) shouldBe false
+  }
+
+  @Test
+  fun `execute should lock account for one hour on the third wrong password`() {
+    val credentialsRepository = repositoryWithAttempts(2)
+    val useCase = fakeUpdateUserPasswordUseCase(
+      credentialsRepository = credentialsRepository,
+      hasher = rejectingHasher,
+    )
+
+    useCase.execute(validId, "", validEmail, "wrongPassword", "newPassword") shouldBe
+      UpdateUserPasswordResult.LockedUser
+
+    credentialsRepository.findById(validUserId)!!.lockedUntil shouldBe
+      currentTime + 60 * 60 * 1000L
+  }
+
+  @Test
+  fun `execute should not touch the account of another user`() {
+    val credentialsRepository = repositoryWithAttempts(0)
+    val before = credentialsRepository.findById(validUserId)
+    val useCase = fakeUpdateUserPasswordUseCase(
+      credentialsRepository = credentialsRepository,
+      hasher = rejectingHasher,
+    )
+
+    // Same answer as with the right password, so that the caller cannot use it to guess.
+    useCase.execute("anotherUserId", "", validEmail, "wrongPassword", "newPassword") shouldBe
+      UpdateUserPasswordResult.UnauthorizedOperation
+
+    credentialsRepository.findById(validUserId) shouldBe before
+  }
+
+  @Test
+  fun `execute should not reveal that the account of another user is locked`() {
+    val credentialsRepository = repositoryWithAttempts(3).apply {
+      update(findById(validUserId)!!.copy(lockedUntil = currentTime + 1000L))
+    }
+    val useCase = fakeUpdateUserPasswordUseCase(credentialsRepository = credentialsRepository)
+
+    useCase.execute("anotherUserId", "", validEmail, validPassword, "newPassword") shouldBe
+      UpdateUserPasswordResult.UnauthorizedOperation
   }
 
   @Test
