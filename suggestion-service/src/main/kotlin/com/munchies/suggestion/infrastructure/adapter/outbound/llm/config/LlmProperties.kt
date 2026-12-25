@@ -35,7 +35,7 @@ class LlmProperties {
     const val DEFAULT_TEMPERATURE = 0.3
     const val DEFAULT_MAX_OUTPUT_TOKENS = 512
     const val DEFAULT_TIMEOUT_SECONDS = 30L
-    const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+    const val DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
     const val DEFAULT_OLLAMA_URL = "http://localhost:11434"
     const val DEFAULT_OLLAMA_MODEL = "smollm2:135m"
   }

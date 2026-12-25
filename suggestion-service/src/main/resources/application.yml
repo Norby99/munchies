@@ -31,7 +31,7 @@ suggestion:
     timeout-seconds: ${LLM_TIMEOUT_SECONDS:30}
     gemini:
       api-key: ${GEMINI_API_KEY:}
-      model: ${GEMINI_MODEL:gemini-2.5-flash}
+      model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
     ollama:
       # A locally installed Ollama; no compose file provides one.
       url: ${OLLAMA_BASE_URL:http://localhost:11434}
