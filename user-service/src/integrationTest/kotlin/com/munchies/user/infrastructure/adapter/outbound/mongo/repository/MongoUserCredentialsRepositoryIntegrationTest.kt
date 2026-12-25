@@ -1,11 +1,14 @@
 package com.munchies.user.infrastructure.adapter.outbound.mongo.repository
 
+import com.mongodb.client.MongoClient
+import com.munchies.user.domain.model.EmailVerificationKey
 import com.munchies.user.domain.model.UserCredentials
 import com.munchies.user.domain.model.UserId
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.micronaut.context.ApplicationContext
+import org.bson.Document
 import org.junit.jupiter.api.*
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -125,5 +128,35 @@ class MongoUserCredentialsRepositoryIntegrationTest {
     repository.delete(credentials)
     val deleted = repository.findById(id)
     deleted.shouldBeNull()
+  }
+
+  @Test
+  fun `email key should be stored, replaced and removed`() {
+    val id = UserId("key-id")
+    val key = EmailVerificationKey("key", "a@example.com", expiresAt = 1234L)
+    val credentials = UserCredentials(id, "hash", "salt", emailKey = key)
+
+    repository.save(credentials)
+    repository.findById(id)?.emailKey shouldBe key
+
+    repository.update(credentials.copy(emailKey = key.copy(value = "key2")))
+    repository.findById(id)?.emailKey shouldBe key.copy(value = "key2")
+
+    repository.update(credentials.copy(emailKey = null))
+    repository.findById(id).shouldNotBeNull().emailKey.shouldBeNull()
+  }
+
+  @Test
+  fun `credentials stored before email keys should still be readable`() {
+    val id = UserId("old-id")
+    repository.save(UserCredentials(id, "hash", "salt"))
+    // Named explicitly, so that this fails if the field is ever renamed.
+    val collection = context.getBean(MongoClient::class.java)
+      .getDatabase("user-service")
+      .getCollection("user_credentials_document")
+    collection.updateOne(Document("_id", id.value), Document("\$unset", Document("emailKey", "")))
+      .matchedCount shouldBe 1L
+
+    repository.findById(id) shouldBe UserCredentials(id, "hash", "salt")
   }
 }

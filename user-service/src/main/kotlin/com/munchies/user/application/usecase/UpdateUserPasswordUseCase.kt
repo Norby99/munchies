@@ -29,8 +29,7 @@ class UpdateUserPasswordUseCase(
   private fun updatePassword(credentials: UserCredentials, newPassword: String) {
     val newSalt = passwordHasher.generateSalt()
     val newHash = passwordHasher.hash(password = newPassword, salt = newSalt)
-    val updatedCredentials = UserCredentials(
-      id = credentials.id,
+    val updatedCredentials = credentials.copy(
       passwordHash = newHash,
       salt = newSalt,
       lockedUntil = 0L,

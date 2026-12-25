@@ -1,7 +1,9 @@
 package com.munchies.user.infrastructure.adapter.outbound.mongo.factory
 
+import com.munchies.user.domain.model.EmailVerificationKey
 import com.munchies.user.domain.model.UserCredentials
 import com.munchies.user.domain.model.UserId
+import com.munchies.user.infrastructure.adapter.outbound.mongo.document.EmailVerificationKeyDocument
 import com.munchies.user.infrastructure.adapter.outbound.mongo.document.UserCredentialsDocument
 
 /**
@@ -51,6 +53,9 @@ sealed interface UserCredentialsDocumentFactory {
         loginAttempts = this.loginAttempts,
         lockedUntil = this.lockedUntil,
         lastLogin = this.lastLogin,
+        emailKey = this.emailKey?.let {
+          EmailVerificationKeyDocument(it.value, it.address, it.expiresAt)
+        },
       )
 // TODO
       /**
@@ -66,6 +71,7 @@ sealed interface UserCredentialsDocumentFactory {
         loginAttempts = this.loginAttempts,
         lockedUntil = this.lockedUntil,
         lastLogin = this.lastLogin,
+        emailKey = this.emailKey?.let { EmailVerificationKey(it.value, it.address, it.expiresAt) },
       )
     }
 
