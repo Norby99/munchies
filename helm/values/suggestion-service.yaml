@@ -29,7 +29,7 @@ env:
   - name: LLM_PROVIDER
     value: "gemini"
   - name: GEMINI_MODEL
-    value: "gemini-2.5-flash"
+    value: "gemini-3.5-flash-lite"
   # LLM latency, not CPU, bounds a request. Keep this below gateway-service's upstream timeout for
   # POST /suggestion (45s, suggest-menu-item.route.ts).
   - name: LLM_TIMEOUT_SECONDS
