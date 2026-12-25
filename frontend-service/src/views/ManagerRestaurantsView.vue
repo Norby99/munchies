@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Manager: my restaurants, as cards with their menu count and quick links to orders and menus.
-// Creating and editing happen in a dialog, and so do the scheduling settings (opening hours, slots,
+// Creating and editing happen in a dialog, which also takes the restaurant's position (optional: it
+// puts the restaurant in the customers' "Near me" search, and deliveries start there); so do the scheduling settings (opening hours, slots,
 // kitchen units) and the dining room tables that enable reservations. Delivery (restaurant
 // position, drivers, zones) has its own page around a map (ManagerDeliveryView), and so does the
 // kitchen description the capacity agent reads (ManagerKitchenView). Menu counts are not part of
@@ -28,6 +29,7 @@ import {
 } from '@lucide/vue'
 
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import LocationPicker from '@/components/LocationPicker.vue'
 import RestaurantSchedulingDialog from '@/components/RestaurantSchedulingDialog.vue'
 import RestaurantTablesDialog from '@/components/RestaurantTablesDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -52,13 +54,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { ApiError } from '@/api/client'
 import { useMenusStore } from '@/stores/menus'
 import { useRestaurantsStore } from '@/stores/restaurants'
-import type { RestaurantInput } from '@/api/restaurants'
+import * as restaurantsApi from '@/api/restaurants'
+import type { GeoLocation, RestaurantInput } from '@/api/restaurants'
 import type { Restaurant } from '@/types'
 
 const restaurants = useRestaurantsStore()
@@ -70,6 +73,13 @@ const formOpen = ref<'create' | string | null>(null)
 const form = reactive<RestaurantInput>({ name: '', address: '', phone: '', email: '' })
 const formError = ref<string | null>(null)
 const formSubmitting = ref(false)
+// The position in the form, and the one already saved: only a change is sent.
+const location = ref<GeoLocation | null>(null)
+const savedLocation = ref<GeoLocation | null>(null)
+// What is wrong with the coordinates being typed; they are not in `location` until it is fixed.
+const locationProblem = ref<string | null>(null)
+// `failed`: the saved position is unknown, so the form neither shows nor changes it.
+const locationStatus = ref<'loading' | 'ready' | 'failed'>('ready')
 const deleteTarget = ref<Restaurant | null>(null)
 const deleteError = ref<string | null>(null)
 // Restaurant whose scheduling settings (hours, slots, kitchen units) are being edited.
@@ -88,39 +98,87 @@ function menuCount(restaurantId: string): number {
   return menus.summaries[restaurantId]?.length ?? 0
 }
 
+function resetLocation(): void {
+  location.value = null
+  savedLocation.value = null
+  locationProblem.value = null
+  locationStatus.value = 'ready'
+}
+
 function openCreate(): void {
   formOpen.value = 'create'
   formError.value = null
+  resetLocation()
   Object.assign(form, { name: '', address: '', phone: '', email: '' })
 }
 
-function openEdit(restaurant: Restaurant): void {
+async function openEdit(restaurant: Restaurant): Promise<void> {
   formOpen.value = restaurant.id
   formError.value = null
+  resetLocation()
   Object.assign(form, {
     name: restaurant.name,
     address: restaurant.address,
     phone: restaurant.phone,
     email: restaurant.email,
   })
+  await loadLocation(restaurant.id)
+}
+
+async function loadLocation(restaurantId: string): Promise<void> {
+  locationStatus.value = 'loading'
+  let found: GeoLocation | null = null
+  let status: 'ready' | 'failed' = 'ready'
+  try {
+    found = await restaurantsApi.getLocation(restaurantId)
+  } catch {
+    status = 'failed'
+  }
+  // The dialog may show another restaurant by now, or be closed.
+  if (formOpen.value !== restaurantId) return
+  location.value = found
+  savedLocation.value = found
+  locationStatus.value = status
 }
 
 function onDialogOpenChange(open: boolean): void {
   if (!open) formOpen.value = null
 }
 
+/** Saves the details, then the position. Returns the id of the restaurant. */
+async function saveRestaurant(target: string): Promise<string> {
+  if (target === 'create') return restaurants.create({ ...form })
+  await restaurants.update(target, { ...form })
+  return target
+}
+
+async function saveLocation(restaurantId: string): Promise<void> {
+  const point = location.value
+  const saved = savedLocation.value
+  if (!point || (point.lat === saved?.lat && point.lng === saved?.lng)) return
+  savedLocation.value = await restaurantsApi.updateLocation(restaurantId, point)
+}
+
 async function submitForm(): Promise<void> {
-  formError.value = null
+  const target = formOpen.value
+  if (!target || formSubmitting.value) return
+  formError.value = locationProblem.value
+  if (formError.value) return
   formSubmitting.value = true
+  let detailsSaved = false
   try {
-    if (formOpen.value === 'create') {
-      await restaurants.create({ ...form })
-    } else if (formOpen.value) {
-      await restaurants.update(formOpen.value, { ...form })
-    }
-    formOpen.value = null
+    // One after the other, never in parallel: restaurant-service writes the whole restaurant back
+    // each time, so concurrent updates would overwrite each other.
+    const restaurantId = await saveRestaurant(target)
+    detailsSaved = true
+    // From here on the restaurant exists: if its position fails, saving again must update it, not
+    // create it a second time. Unless the dialog was closed in the meantime.
+    if (formOpen.value === target) formOpen.value = restaurantId
+    await saveLocation(restaurantId)
+    if (formOpen.value === restaurantId) formOpen.value = null
   } catch (err) {
-    formError.value = err instanceof ApiError ? err.message : 'Something went wrong.'
+    const reason = err instanceof ApiError ? err.message : 'Something went wrong.'
+    formError.value = detailsSaved ? `The details were saved, but the position was not: ${reason}` : reason
   } finally {
     formSubmitting.value = false
   }
@@ -238,7 +296,7 @@ function cancelDelete(): void {
     </StateBlock>
 
     <Dialog :open="formOpen !== null" @update:open="onDialogOpenChange">
-      <DialogContent class="sm:max-w-md">
+      <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <form class="contents" @submit.prevent="submitForm">
           <DialogHeader>
             <DialogTitle>{{ formOpen === 'create' ? 'New restaurant' : 'Edit restaurant' }}</DialogTitle>
@@ -263,6 +321,24 @@ function cancelDelete(): void {
                 <Input id="restaurant-email" v-model="form.email" class="h-10" type="email" autocomplete="email" required />
               </Field>
             </div>
+            <FieldSet>
+              <FieldLegend variant="label">Position on the map (optional)</FieldLegend>
+              <FieldDescription>
+                Customers find the restaurant with "Near me" only if it has a position. Deliveries start there too.
+              </FieldDescription>
+              <p v-if="locationStatus === 'loading'" class="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                <Spinner /> Loading the position...
+              </p>
+              <p v-else-if="locationStatus === 'failed'" class="text-sm text-destructive" role="alert">
+                The saved position could not be loaded. You can still change the other details.
+              </p>
+              <LocationPicker
+                v-else
+                v-model="location"
+                v-model:problem="locationProblem"
+                :required="savedLocation !== null"
+              />
+            </FieldSet>
             <Alert v-if="formError" variant="destructive" role="alert">
               <CircleAlertIcon />
               <AlertDescription>{{ formError }}</AlertDescription>
@@ -270,7 +346,7 @@ function cancelDelete(): void {
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" @click="formOpen = null">Cancel</Button>
-            <Button type="submit" :disabled="formSubmitting">
+            <Button type="submit" :disabled="formSubmitting || locationStatus === 'loading'">
               <Spinner v-if="formSubmitting" data-icon="inline-start" />
               Save restaurant
             </Button>
