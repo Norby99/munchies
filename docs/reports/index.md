@@ -16,6 +16,8 @@ Welcome to the **Munchies** engineering documentation and project reports hub.
 
 - [**Advanced Software Modeling and Development (ASMD)**](./asmd/index.md)  
 
+- [**Project Management (PM)**](./pm/index.md)  
+
 ---
 
 ## Other Documentation

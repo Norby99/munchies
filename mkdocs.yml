@@ -142,6 +142,8 @@ nav:
       - Conclusions: saap/05-conclusions.md
   - ASMD:
       - Overview: asmd/index.md
+  - PM:
+      - Overview: pm/index.md
   - Other Munchies Docs:
       - Main Docs Hub: https://norby99.github.io/munchies/
       - Kotlin Docs (Dokka): https://norby99.github.io/munchies/kotlin/index.html
