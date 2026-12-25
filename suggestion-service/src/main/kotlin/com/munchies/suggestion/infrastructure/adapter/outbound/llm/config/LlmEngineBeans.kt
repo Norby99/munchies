@@ -40,6 +40,7 @@ class LlmEngineBeans {
       .temperature(props.temperature)
       .maxOutputTokens(props.maxOutputTokens)
       .timeout(Duration.ofSeconds(props.timeoutSeconds))
+      .maxRetries(NO_RETRIES)
       .responseFormat(SuggestionResponseSchema.responseFormat)
       .build()
   }
@@ -53,6 +54,7 @@ class LlmEngineBeans {
     .temperature(props.temperature)
     .numPredict(props.maxOutputTokens)
     .timeout(Duration.ofSeconds(props.timeoutSeconds))
+    .maxRetries(NO_RETRIES)
     .build()
 
   @Singleton
@@ -91,5 +93,13 @@ class LlmEngineBeans {
   private fun activeModel(props: LlmProperties): String = when (props.provider) {
     LlmProperties.PROVIDER_GEMINI -> props.gemini.model
     else -> props.ollama.model
+  }
+
+  private companion object {
+    /**
+     * One call per attempt: MultipleAttemptSuggestMenuItemUseCase already retries, and langchain4j's
+     * own retries would multiply with it.
+     */
+    const val NO_RETRIES = 0
   }
 }
