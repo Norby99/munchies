@@ -3,6 +3,7 @@ package com.munchies.restaurant.domain.aggregate
 import com.munchies.restaurant.domain.valueobject.RestaurantId
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
 import com.munchies.restaurant.domain.valueobject.restaurant.RestaurantName
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class RestaurantTest {
 
@@ -304,5 +306,78 @@ class RestaurantTest {
     )
 
     assertEquals(expectedManagerId.value, restaurant.managerId.value)
+  }
+
+  @Test
+  fun `should have no cuisines until the manager chooses them`() {
+    assertEquals(emptyList<Cuisine>(), createValidRestaurant().cuisines)
+  }
+
+  @Test
+  fun `should replace all the cuisines, keeping the order given`() {
+    val restaurant = createValidRestaurant()
+    restaurant.updateCuisines(listOf(Cuisine.PIZZA, Cuisine.ITALIAN))
+    assertEquals(listOf(Cuisine.PIZZA, Cuisine.ITALIAN), restaurant.cuisines)
+
+    restaurant.updateCuisines(listOf(Cuisine.SUSHI))
+    assertEquals(listOf(Cuisine.SUSHI), restaurant.cuisines)
+
+    restaurant.updateCuisines(emptyList())
+    assertEquals(emptyList<Cuisine>(), restaurant.cuisines)
+  }
+
+  @Test
+  fun `should change updatedAt when the cuisines change`() {
+    val restaurant = createValidRestaurant()
+    val originalUpdatedAt = restaurant.updatedAt
+
+    Thread.sleep(10)
+    restaurant.updateCuisines(listOf(Cuisine.THAI))
+
+    assertTrue(restaurant.updatedAt.isAfter(originalUpdatedAt))
+  }
+
+  @Test
+  fun `should reject repeated cuisines and leave the restaurant as it was`() {
+    val restaurant = createValidRestaurant()
+    restaurant.updateCuisines(listOf(Cuisine.GREEK))
+    val updatedAt = restaurant.updatedAt
+
+    val error = assertThrows<IllegalArgumentException> {
+      restaurant.updateCuisines(listOf(Cuisine.PIZZA, Cuisine.VEGAN, Cuisine.PIZZA))
+    }
+
+    assertEquals("duplicated cuisines: [PIZZA]", error.message)
+    assertEquals(listOf(Cuisine.GREEK), restaurant.cuisines)
+    assertEquals(updatedAt, restaurant.updatedAt)
+  }
+
+  @Test
+  fun `should accept up to five cuisines`() {
+    val restaurant = createValidRestaurant()
+    val five = Cuisine.entries.take(5)
+
+    restaurant.updateCuisines(five)
+    assertEquals(five, restaurant.cuisines)
+
+    assertThrows<IllegalArgumentException> { restaurant.updateCuisines(Cuisine.entries.take(6)) }
+    assertEquals(five, restaurant.cuisines)
+  }
+
+  @Test
+  fun `should restore the cuisines from the database without changing updatedAt`() {
+    val original = createValidRestaurant()
+
+    val restored = Restaurant.fromDatabase(
+      id = original.id,
+      managerId = original.managerId,
+      details = original.details,
+      createdAt = original.createdAt,
+      updatedAt = original.updatedAt,
+      cuisines = listOf(Cuisine.INDIAN, Cuisine.VEGETARIAN),
+    )
+
+    assertEquals(listOf(Cuisine.INDIAN, Cuisine.VEGETARIAN), restored.cuisines)
+    assertEquals(original.updatedAt, restored.updatedAt)
   }
 }

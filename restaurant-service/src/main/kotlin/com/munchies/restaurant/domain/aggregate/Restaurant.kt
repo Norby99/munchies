@@ -5,6 +5,7 @@ import com.munchies.restaurant.domain.valueobject.RestaurantId
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
 import com.munchies.restaurant.domain.valueobject.restaurant.CapacityPolicy
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.DeliveryZone
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
@@ -95,6 +96,28 @@ class Restaurant private constructor(
     this.updatedAt = LocalDateTime.now()
   }
 
+  /**
+   * What the restaurant cooks, in the order the manager chose; empty until they choose. Like
+   * [kitchenSetup], not a constructor parameter.
+   */
+  var cuisines: List<Cuisine> = emptyList()
+    private set
+
+  /**
+   * Replaces every cuisine.
+   *
+   * @throws IllegalArgumentException if there are more than [MAX_CUISINES], or one is repeated.
+   */
+  fun updateCuisines(newCuisines: List<Cuisine>) {
+    require(newCuisines.size <= MAX_CUISINES) {
+      "a restaurant cannot have more than $MAX_CUISINES cuisines"
+    }
+    val duplicated = newCuisines.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+    require(duplicated.isEmpty()) { "duplicated cuisines: ${duplicated.sorted()}" }
+    this.cuisines = newCuisines.toList()
+    this.updatedAt = LocalDateTime.now()
+  }
+
   fun updateCapacityPolicy(newPolicy: CapacityPolicy) {
     this.capacityPolicy = newPolicy
     this.updatedAt = LocalDateTime.now()
@@ -134,6 +157,9 @@ class Restaurant private constructor(
     /** Upper bound on the delivery zones of one restaurant. */
     const val MAX_DELIVERY_ZONES = 50
 
+    /** Upper bound on the cuisines of one restaurant: with more, they no longer describe it. */
+    const val MAX_CUISINES = 5
+
     fun create(managerId: UserId, details: RestaurantDetails): Restaurant {
       val now = LocalDateTime.now()
       return Restaurant(
@@ -171,6 +197,7 @@ class Restaurant private constructor(
       tables: List<Table> = emptyList(),
       deliveryZones: List<DeliveryZone> = emptyList(),
       kitchenSetup: KitchenSetup? = null,
+      cuisines: List<Cuisine> = emptyList(),
     ): Restaurant {
       return Restaurant(
         id = id,
@@ -182,7 +209,10 @@ class Restaurant private constructor(
         deliveryZones = deliveryZones,
         createdAt = createdAt,
         updatedAt = updatedAt,
-      ).also { it.kitchenSetup = kitchenSetup }
+      ).also {
+        it.kitchenSetup = kitchenSetup
+        it.cuisines = cuisines
+      }
     }
   }
 }
