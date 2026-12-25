@@ -2,12 +2,10 @@ package com.munchies.user.application.usecase
 
 import com.munchies.user.application.port.inbound.RegisterUser
 import com.munchies.user.application.port.inbound.RegisterUser.Companion.RegisterUserResult
+import com.munchies.user.domain.model.EmailVerificationKey
 import com.munchies.user.domain.model.User
 import com.munchies.user.domain.model.UserCredentials
-import com.munchies.user.domain.port.Mailer
-import com.munchies.user.domain.port.PasswordHasher
-import com.munchies.user.domain.port.UserCredentialsRepository
-import com.munchies.user.domain.port.UserRepository
+import com.munchies.user.domain.port.*
 import org.slf4j.LoggerFactory
 
 /**
@@ -22,8 +20,9 @@ import org.slf4j.LoggerFactory
 class RegisterUserUseCase(
   private val userRepository: UserRepository,
   private val credentialsRepository: UserCredentialsRepository,
-  private val hasher: PasswordHasher,
   private val mailer: Mailer,
+  private val timeProvider: TimeProvider,
+  private val generateKey: VerificationKeyGenerator,
 ) : RegisterUser {
 
   private fun findUser(user: User): User? = if (user.profile.email.address.isNotEmpty()) {
@@ -55,22 +54,12 @@ class RegisterUserUseCase(
         RegisterUserResult.UserIsAlreadyRegistered
       }
       ?: try {
+        val address = user.profile.email.address
+        val emailKey = EmailVerificationKey.issue(generateKey(), address, timeProvider())
+
         userRepository.save(user)
-        credentialsRepository.save(credentials.copy(id = user.id))
-
-        val emailVerificationOTK =
-          "Your verification otk is the following: " +
-            hasher.hash(user.id.value, user.profile.email.address)
-
-        mailer.sendMail(
-          user.profile.email.address,
-          emailVerificationOTK,
-        )
-
-        println(
-          "Registered user id: ${user.id.value}, email: ${user.profile.email.address} " +
-            "with OTK: $emailVerificationOTK",
-        )
+        credentialsRepository.save(credentials.copy(id = user.id, emailKey = emailKey))
+        mailer.sendVerificationKey(emailKey)
 
         logger.info("User {} registered with role {}", user.id.value, user.profile.role)
         RegisterUserResult.Success(user)

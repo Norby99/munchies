@@ -3,13 +3,10 @@ package com.munchies.user.infrastructure.adapter.inbound.web.controller
 import com.munchies.commons.domain.port.ValidationException
 import com.munchies.user.application.port.inbound.*
 import com.munchies.user.application.port.inbound.GetUser.Companion.GetUserResult.Success
-import com.munchies.user.application.usecase.VerifyUserEmailUseCase
 import com.munchies.user.domain.model.UserId
 import com.munchies.user.domain.model.UserRole
 import com.munchies.user.domain.model.exampleUser
 import com.munchies.user.domain.model.update
-import com.munchies.user.domain.port.PasswordHasher
-import com.munchies.user.domain.port.UserRepository
 import com.munchies.user.infrastructure.adapter.dto.UserDTO
 import com.munchies.user.infrastructure.adapter.dto.factory.UserDTOFactory.toDTO
 import com.munchies.user.infrastructure.adapter.inbound.request.*
@@ -18,7 +15,6 @@ import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnauthorizedException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
 import com.munchies.user.infrastructure.adapter.outbound.kafka.EmailConfirmationClient
-import com.munchies.user.infrastructure.adapter.outbound.memory.MemoryUserRepositoryImpl
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
@@ -408,81 +404,49 @@ class MicronautUserControllerTest {
     }
   }
 
+  private fun controllerVerifying(
+    result: VerifyUserEmail.Companion.VerifyUserEmailResult,
+    client: EmailConfirmationClient = mock(),
+  ) = getController(
+    fakeServices.copy(
+      verifyUserEmail = mock { on { execute("user-id", "otk") } doReturn result },
+    ),
+    emailConfirmationKafkaClient = client,
+  )
+
   @Test
-  fun `controller should return in verify-email not found when user doesnt exist`() {
-    val userId = "user-id"
-
-    val repo = mock<UserRepository> {
-      on { findById(UserId(userId)) } doReturn null
-    }
-    val hasher = mock<PasswordHasher>()
-
-    val controller = getController(
-      fakeServices.copy(
-        verifyUserEmail =
-        VerifyUserEmailUseCase(repo, hasher),
-      ),
+  fun `controller should return not found when verify-email is invalid`() {
+    val controller = controllerVerifying(
+      VerifyUserEmail.Companion.VerifyUserEmailResult.InvalidRequest,
     )
 
     shouldThrow<NotFoundException> {
-      val response = controller.verifyEmail(VerifyEmailRequest(userId, "otk"))
-      response.status shouldBe HttpStatus.NOT_FOUND
+      controller.verifyEmail(VerifyEmailRequest("user-id", "otk"))
     }
   }
 
   @Test
-  fun `controller should return in verify-email not found when otk doesnt match`() {
-    val userId = "user-id"
-    val user = exampleUser.update(userId)
-    val userDTO = user.toDTO()
-
-    val repo = mock<UserRepository> {
-      on { findById(UserId(userId)) } doReturn user
-    }
-    val hasher = mock<PasswordHasher> {
-      on { hash(userDTO.id, userDTO.email) } doReturn "otk"
-    }
-
-    val controller = getController(
-      fakeServices.copy(
-        verifyUserEmail =
-        VerifyUserEmailUseCase(repo, hasher),
-      ),
+  fun `controller should say that a new key was sent`() {
+    val controller = controllerVerifying(
+      VerifyUserEmail.Companion.VerifyUserEmailResult.KeyReissued,
     )
 
     shouldThrow<NotFoundException> {
-      val response = controller.verifyEmail(VerifyEmailRequest(userId, "fakeOtk"))
-      response.status shouldBe HttpStatus.NOT_FOUND
-    }
+      controller.verifyEmail(VerifyEmailRequest("user-id", "otk"))
+    }.message shouldBe "This key is no longer valid: we sent a new one to your email address"
   }
 
   @Test
-  fun `controller should return ok in verify-email found when user and otk match`() {
-    val userId = validUserDto.id
-    val repo = MemoryUserRepositoryImpl()
-
-    repo.save(validUser)
-
-    val hasher = mock<PasswordHasher> {
-      on { hash(validUserDto.id, validUserDto.email) } doReturn "otk"
-    }
-
-    val notificationClient = mock<EmailConfirmationClient> {
-      on { confirmEmail(any()) } doAnswer {}
-    }
-
-    val controller = getController(
-      fakeServices.copy(
-        verifyUserEmail =
-        VerifyUserEmailUseCase(repo, hasher),
-      ),
-      emailConfirmationKafkaClient = notificationClient,
+  fun `controller should notify when the email is confirmed`() {
+    val client = mock<EmailConfirmationClient>()
+    val controller = controllerVerifying(
+      VerifyUserEmail.Companion.VerifyUserEmailResult.ConfirmedEmail,
+      client,
     )
 
-    val response = controller.verifyEmail(VerifyEmailRequest(userId, "otk"))
-    verify(notificationClient).confirmEmail(any())
+    val response = controller.verifyEmail(VerifyEmailRequest("user-id", "otk"))
+
     response.status shouldBe HttpStatus.OK
-    repo.findById(UserId(userId)) shouldNotBe null
-    repo.findById(UserId(userId))!!.profile.email.isVerified shouldBe true
+    verify(client).confirmEmail(any())
   }
 }

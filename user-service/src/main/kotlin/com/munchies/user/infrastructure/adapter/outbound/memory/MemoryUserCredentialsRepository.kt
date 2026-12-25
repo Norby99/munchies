@@ -58,6 +58,7 @@ sealed interface MemoryUserCredentialsRepository : UserCredentialsRepository {
           loginAttempts = entity.loginAttempts,
           lockedUntil = entity.lockedUntil,
           lastLogin = entity.lastLogin,
+          emailKey = entity.emailKey,
         ),
       )
     } ?: {}

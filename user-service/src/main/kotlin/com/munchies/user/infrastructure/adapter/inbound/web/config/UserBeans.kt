@@ -23,9 +23,14 @@ class UserBeans {
   fun registerUser(
     userRepository: UserRepository,
     userCredentialsRepository: UserCredentialsRepository,
-    hasher: PasswordHasher,
     mailer: Mailer,
-  ): RegisterUser = RegisterUserUseCase(userRepository, userCredentialsRepository, hasher, mailer)
+  ): RegisterUser = RegisterUserUseCase(
+    userRepository,
+    userCredentialsRepository,
+    mailer,
+    defaultTimeProvider(),
+    defaultVerificationKeyGenerator(),
+  )
 
   @Singleton
   fun loginUser(
@@ -59,8 +64,17 @@ class UserBeans {
   fun deleteUser(userRepository: UserRepository): DeleteUser = DeleteUserUseCase(userRepository)
 
   @Singleton
-  fun verifyEmail(userRepository: UserRepository, hasher: PasswordHasher): VerifyUserEmail =
-    VerifyUserEmailUseCase(userRepository, hasher)
+  fun verifyEmail(
+    userRepository: UserRepository,
+    userCredentialsRepository: UserCredentialsRepository,
+    mailer: Mailer,
+  ): VerifyUserEmail = VerifyUserEmailUseCase(
+    userRepository,
+    userCredentialsRepository,
+    mailer,
+    defaultTimeProvider(),
+    defaultVerificationKeyGenerator(),
+  )
 
   @Singleton
   fun getUserServices(

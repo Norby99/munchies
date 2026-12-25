@@ -4,7 +4,6 @@ import com.munchies.user.application.port.inbound.VerifyUserEmail
 import com.munchies.user.bdd.application.UserContext
 import com.munchies.user.bdd.application.UserHelper
 import com.munchies.user.domain.model.*
-import com.munchies.user.domain.port.PasswordHasher
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
@@ -22,11 +21,9 @@ class VerifyUserEmailSteps @Inject constructor(
   private val helper: UserHelper,
   @Inject
   private val verifyUserEmail: VerifyUserEmail,
-  @Inject
-  private val passwordHasher: PasswordHasher,
 ) {
   private lateinit var user: User
-  private var otk: String = ""
+  private val otk = "correct-otk"
 
   @Given("^a verify email (.+) system$")
   fun aVerifyEmailSystem(systemStatus: String) {
@@ -35,10 +32,17 @@ class VerifyUserEmailSteps @Inject constructor(
     context.email = context.profile.email.address
     context.credentials = helper.exampleCredendials
     user = helper.exampleUser.update(context.id)
-    otk = passwordHasher.hash(user.id.value, user.profile.email.address)
 
     when (systemStatus) {
-      "registered" -> helper.saveUser(user)
+      "registered" -> {
+        helper.saveUser(user)
+        helper.saveCredentials(
+          context.credentials.copy(
+            id = user.id,
+            emailKey = EmailVerificationKey(otk, context.email, expiresAt = Long.MAX_VALUE),
+          ),
+        )
+      }
       "not found" -> {}
     }
   }

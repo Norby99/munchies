@@ -42,6 +42,8 @@ gateway-service (Express/TS, port 8086 external / 8080 internal)
 - **No password reset by email.** Only email verification (one-time key sent after registration) exists.
 - Register sends a **client-computed password hash** (`SHA-256(password + salt)`, salt = 16 random bytes,
   hex) as `hashedPassword` + `saltValue`; login sends the plaintext password.
+- The email key lasts 24 hours. Submitting any key when none is usable (expired, or the address changed) answers
+  `404` and sends a new one.
 
 ## 3. Cross-cutting conventions
 

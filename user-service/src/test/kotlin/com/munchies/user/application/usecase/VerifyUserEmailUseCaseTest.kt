@@ -2,58 +2,93 @@ package com.munchies.user.application.usecase
 
 import com.munchies.user.application.port.inbound.VerifyUserEmail.Companion.VerifyUserEmailResult.ConfirmedEmail
 import com.munchies.user.application.port.inbound.VerifyUserEmail.Companion.VerifyUserEmailResult.InvalidRequest
-import com.munchies.user.domain.model.Email
-import com.munchies.user.domain.model.UserId
-import com.munchies.user.domain.model.exampleUser
-import com.munchies.user.domain.model.update
-import com.munchies.user.domain.port.PasswordHasher
-import com.munchies.user.domain.port.UserRepository
+import com.munchies.user.application.port.inbound.VerifyUserEmail.Companion.VerifyUserEmailResult.KeyReissued
+import com.munchies.user.domain.model.*
+import com.munchies.user.domain.port.Mailer
+import com.munchies.user.domain.port.Mailer.Companion.MailerResult.MailSent
+import com.munchies.user.infrastructure.adapter.outbound.memory.MemoryUserCredentialsRepositoryImpl
+import com.munchies.user.infrastructure.adapter.outbound.memory.MemoryUserRepositoryImpl
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.*
 
 class VerifyUserEmailUseCaseTest {
-  val userId = UserId()
-  val fakeId = UserId(userId.value + "fake")
-  val email = "email"
-  val user = exampleUser.update(userId, exampleUser.profile.copy(email = Email(email)))
+  private val userId = UserId()
+  private val address = "email"
+  private var now = 1_000_000L
+  private val oneDay = 24 * 60 * 60 * 1000L
 
-  val otk = "otk"
+  private val users = MemoryUserRepositoryImpl().apply { save(userWith(Email(address))) }
+  private val credentials = MemoryUserCredentialsRepositoryImpl()
+  private val mailer = mock<Mailer> { on { sendMail(any(), any()) } doReturn MailSent }
+  private val useCase = VerifyUserEmailUseCase(users, credentials, mailer, { now }, { "newKey" })
 
-  val userRepository = mock<UserRepository> {
-    on { findById(userId) } doReturn user
-    on { findById(fakeId) } doReturn null
-  }
+  private fun userWith(email: Email) =
+    exampleUser.update(userId, exampleUser.profile.copy(email = email))
 
-  val hasher: PasswordHasher = mock<PasswordHasher> {
-    on { hash(userId.value, email) } doReturn otk
-    on { hash(fakeId.value, email) } doReturn otk + "fake"
-  }
+  private fun pendingKey(key: EmailVerificationKey?) =
+    credentials.save(UserCredentials(userId, "hash", "salt", emailKey = key))
+
+  private fun isVerified() = users.findById(userId)!!.profile.email.isVerified
 
   @Test
   fun `execute should return invalid request when user doesnt exist`() {
-    val useCase = VerifyUserEmailUseCase(userRepository, hasher)
-    useCase.execute(fakeId.value, otk) shouldBe InvalidRequest
-    verify(userRepository).findById(fakeId)
-    verifyNoInteractions(hasher)
+    useCase.execute("missing", "key") shouldBe InvalidRequest
+    verifyNoInteractions(mailer)
   }
 
   @Test
   fun `execute should return invalid request when otk doesnt match`() {
-    val useCase = VerifyUserEmailUseCase(userRepository, hasher)
-    useCase.execute(userId.value, otk + "fake") shouldBe InvalidRequest
-    verify(userRepository).findById(userId)
-    verify(hasher).hash(userId.value, email)
+    pendingKey(EmailVerificationKey.issue("key", address, now))
+
+    useCase.execute(userId.value, "wrong") shouldBe InvalidRequest
+
+    isVerified() shouldBe false
+    verifyNoInteractions(mailer)
+    // The mistake does not consume the key.
+    useCase.execute(userId.value, "key") shouldBe ConfirmedEmail
   }
 
   @Test
-  fun `execute should return confirmed email when otk matches`() {
-    val useCase = VerifyUserEmailUseCase(userRepository, hasher)
-    useCase.execute(userId.value, otk) shouldBe ConfirmedEmail
-    verify(userRepository).findById(userId)
-    verify(hasher).hash(userId.value, email)
+  fun `execute should confirm the email once when otk matches`() {
+    pendingKey(EmailVerificationKey.issue("key", address, now))
+    now += oneDay - 1
+
+    useCase.execute(userId.value, "key") shouldBe ConfirmedEmail
+
+    isVerified() shouldBe true
+    credentials.findById(userId)!!.emailKey shouldBe null
+    useCase.execute(userId.value, "key") shouldBe InvalidRequest
+  }
+
+  @Test
+  fun `execute should send a new key when the pending one has expired`() {
+    pendingKey(EmailVerificationKey.issue("key", address, now))
+    now += oneDay
+
+    useCase.execute(userId.value, "key") shouldBe KeyReissued
+
+    isVerified() shouldBe false
+    verify(mailer).sendMail(eq(address), argThat { contains("newKey") })
+    useCase.execute(userId.value, "newKey") shouldBe ConfirmedEmail
+  }
+
+  @Test
+  fun `execute should refuse a key sent to a previous address`() {
+    pendingKey(EmailVerificationKey.issue("key", address, now))
+    users.update(userWith(Email("other")))
+
+    useCase.execute(userId.value, "key") shouldBe KeyReissued
+
+    isVerified() shouldBe false
+    verify(mailer).sendMail(eq("other"), any())
+  }
+
+  @Test
+  fun `execute should send a key to users registered before keys were stored`() {
+    pendingKey(null)
+
+    useCase.execute(userId.value, "anything") shouldBe KeyReissued
+    useCase.execute(userId.value, "newKey") shouldBe ConfirmedEmail
   }
 }

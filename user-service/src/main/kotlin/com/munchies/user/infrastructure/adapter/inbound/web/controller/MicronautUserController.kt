@@ -489,7 +489,12 @@ class MicronautUserController(
               ),
             )
           }
-          else -> throw NotFoundException("Not found")
+          is VerifyUserEmail.Companion.VerifyUserEmailResult.KeyReissued ->
+            throw NotFoundException(
+              "This key is no longer valid: we sent a new one to your email address",
+            )
+          is VerifyUserEmail.Companion.VerifyUserEmailResult.InvalidRequest ->
+            throw NotFoundException("Not found")
         }
       }
     }
