@@ -5,6 +5,7 @@ import com.munchies.restaurant.domain.valueobject.RestaurantId
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
+import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
 import com.munchies.restaurant.domain.valueobject.restaurant.RestaurantName
 import io.kotest.matchers.collections.shouldHaveSize
@@ -155,5 +156,16 @@ class MongoRestaurantRepositoryIntegrationTest {
     repository.delete(restaurant)
 
     repository.findById(restaurant.id).shouldBeNull()
+  }
+
+  @Test
+  fun `keeps a restaurant's location, and its absence`() {
+    val located = restaurant().apply { updateLocation(GeoPoint(44.1391, 12.2431)) }
+    val unlocated = named("Sushi Zen", "Corso Garibaldi 3, Forli")
+    repository.save(located)
+    repository.save(unlocated)
+
+    repository.findById(located.id)!!.location shouldBe GeoPoint(44.1391, 12.2431)
+    repository.findById(unlocated.id)!!.location.shouldBeNull()
   }
 }
