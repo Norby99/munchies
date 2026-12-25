@@ -30,49 +30,28 @@
   "mounts": [
     "source=munchies-gradle-cache,target=/home/vscode/.gradle,type=volume"
   ],
-  "forwardPorts": [
-  ],
+  // Docker runs on the host (docker-outside-of-docker), so compose already publishes these ports there.
+  // Forwarding them from VS Code would occupy the same host ports and make "./gradlew composeUp" fail.
+  "forwardPorts": [],
   "portsAttributes": {
-    "5173": {
-      "label": "frontend-service",
-      "onAutoForward": "openBrowser"
-    },
-    "8081": {
-      "label": "order-service",
-      "onAutoForward": "silent"
-    },
-    "8082": {
-      "label": "user-service",
-      "onAutoForward": "silent"
-    },
-    "8083": {
-      "label": "payment-service",
-      "onAutoForward": "silent"
-    },
-    "8085": {
-      "label": "table-reservation-service",
-      "onAutoForward": "silent"
-    },
-    "8086": {
-      "label": "gateway-service",
-      "onAutoForward": "silent"
-    },
-    "8087": {
-      "label": "restaurant-service",
-      "onAutoForward": "silent"
-    },
-    "8088": {
-      "label": "scheduler-service",
-      "onAutoForward": "silent"
-    },
-    "8089": {
-      "label": "suggestion-service",
-      "onAutoForward": "silent"
-    }
+    "5173": { "label": "frontend-service", "onAutoForward": "ignore" },
+    "8081": { "label": "order-service", "onAutoForward": "ignore" },
+    "8082": { "label": "user-service", "onAutoForward": "ignore" },
+    "8083": { "label": "payment-service", "onAutoForward": "ignore" },
+    "8085": { "label": "table-reservation-service", "onAutoForward": "ignore" },
+    "8086": { "label": "gateway-service", "onAutoForward": "ignore" },
+    "8087": { "label": "restaurant-service", "onAutoForward": "ignore" },
+    "8088": { "label": "scheduler-service", "onAutoForward": "ignore" },
+    "8089": { "label": "suggestion-service", "onAutoForward": "ignore" }
   },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
   "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.gradle && ./gradlew",
   "customizations": {
     "vscode": {
+      "settings": {
+        "remote.autoForwardPorts": false,
+        "remote.restoreForwardedPorts": false
+      },
       "extensions": [
         "vscjava.vscode-java-pack",
         "fwcd.kotlin",
