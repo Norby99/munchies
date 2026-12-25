@@ -155,9 +155,9 @@ class SearchRestaurantsUseCase(
   private fun List<Restaurant>.nearestIn(area: Area): List<Restaurant> = mapNotNull { restaurant ->
     restaurant.location?.let { restaurant to area.centre.distanceKmTo(it) }
   }
-    .filter { [_, distanceKm] -> distanceKm <= area.radiusKm }
-    .sortedBy { [_, distanceKm] -> distanceKm }
-    .map { [restaurant, _] -> restaurant }
+    .filter { (_, distanceKm) -> distanceKm <= area.radiusKm }
+    .sortedBy { (_, distanceKm) -> distanceKm }
+    .map { (restaurant, _) -> restaurant }
 
   companion object {
     /** Upper bound of the restaurants returned by one search. */
