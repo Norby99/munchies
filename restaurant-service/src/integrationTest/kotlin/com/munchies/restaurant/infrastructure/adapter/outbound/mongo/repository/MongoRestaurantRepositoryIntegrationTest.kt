@@ -1,9 +1,13 @@
 package com.munchies.restaurant.infrastructure.adapter.outbound.mongo.repository
 
+import com.mongodb.client.MongoClient
+import com.mongodb.client.model.Filters
+import com.mongodb.client.model.Updates
 import com.munchies.restaurant.domain.aggregate.Restaurant
 import com.munchies.restaurant.domain.valueobject.RestaurantId
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
@@ -167,5 +171,31 @@ class MongoRestaurantRepositoryIntegrationTest {
 
     repository.findById(located.id)!!.location shouldBe GeoPoint(44.1391, 12.2431)
     repository.findById(unlocated.id)!!.location.shouldBeNull()
+  }
+
+  @Test
+  fun `keeps a restaurant's cuisines, also when they are replaced`() {
+    val restaurant = restaurant().apply { updateCuisines(listOf(Cuisine.PIZZA, Cuisine.ITALIAN)) }
+    repository.save(restaurant)
+    repository.findById(restaurant.id)!!.cuisines shouldBe listOf(Cuisine.PIZZA, Cuisine.ITALIAN)
+
+    restaurant.updateCuisines(listOf(Cuisine.VEGAN))
+    repository.update(restaurant)
+    repository.findById(restaurant.id)!!.cuisines shouldBe listOf(Cuisine.VEGAN)
+  }
+
+  @Test
+  fun `a restaurant saved before cuisines existed loads without any`() {
+    val restaurant = restaurant()
+    repository.save(restaurant)
+    // Such a record has no `cuisines` field at all, rather than an empty one.
+    val removed = context.getBean(MongoClient::class.java)
+      .getDatabase("restaurant-service")
+      .getCollection("restaurant_document")
+      .updateOne(Filters.exists("cuisines"), Updates.unset("cuisines"))
+    removed.modifiedCount shouldBe 1
+
+    repository.findById(restaurant.id)!!.cuisines shouldBe emptyList()
+    repository.search("").map { it.id } shouldBe listOf(restaurant.id)
   }
 }
