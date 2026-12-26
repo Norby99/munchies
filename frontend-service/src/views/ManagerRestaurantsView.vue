@@ -2,7 +2,7 @@
 // Manager: my restaurants, as cards with their menu count and quick links to orders and menus.
 // Creating and editing happen in a dialog, which also takes the restaurant's position (optional: it
 // puts the restaurant in the customers' "Near me" search, and deliveries start there); so do the scheduling settings (opening hours, slots,
-// kitchen units) and the dining room tables that enable reservations. Delivery (restaurant
+// kitchen units), the cuisines customers search by and the dining room tables that enable reservations. Delivery (restaurant
 // position, drivers, zones) has its own page around a map (ManagerDeliveryView), and so does the
 // kitchen description the capacity agent reads (ManagerKitchenView). Menu counts are not part of
 // RestaurantDto, so they are derived by fetching each restaurant's menu summaries through the
@@ -26,10 +26,13 @@ import {
   SquareMenuIcon,
   StoreIcon,
   TrashIcon,
+  UtensilsIcon,
 } from '@lucide/vue'
 
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import CuisineBadges from '@/components/CuisineBadges.vue'
 import LocationPicker from '@/components/LocationPicker.vue'
+import RestaurantCuisinesDialog from '@/components/RestaurantCuisinesDialog.vue'
 import RestaurantSchedulingDialog from '@/components/RestaurantSchedulingDialog.vue'
 import RestaurantTablesDialog from '@/components/RestaurantTablesDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -86,6 +89,8 @@ const deleteError = ref<string | null>(null)
 const schedulingTarget = ref<Restaurant | null>(null)
 // Restaurant whose dining room tables are being edited.
 const tablesTarget = ref<Restaurant | null>(null)
+// Restaurant whose cuisines are being edited.
+const cuisinesTarget = ref<Restaurant | null>(null)
 
 async function load(): Promise<void> {
   await restaurants.fetchMine()
@@ -264,6 +269,7 @@ function cancelDelete(): void {
                   <DropdownMenuContent align="end">
                     <DropdownMenuGroup>
                       <DropdownMenuItem @select="openEdit(restaurant)"><PencilIcon /> Edit details</DropdownMenuItem>
+                      <DropdownMenuItem @select="cuisinesTarget = restaurant"><UtensilsIcon /> Cuisines</DropdownMenuItem>
                       <DropdownMenuItem @select="schedulingTarget = restaurant"><CalendarClockIcon /> Scheduling</DropdownMenuItem>
                       <DropdownMenuItem @select="goToDelivery(restaurant.id)"><BikeIcon /> Delivery</DropdownMenuItem>
                       <DropdownMenuItem @select="goToKitchen(restaurant.id)"><ChefHatIcon /> Kitchen</DropdownMenuItem>
@@ -279,7 +285,8 @@ function cancelDelete(): void {
                 </DropdownMenu>
               </CardAction>
             </CardHeader>
-            <CardContent class="flex-1">
+            <CardContent class="flex flex-1 flex-col gap-3">
+              <CuisineBadges :cuisines="restaurant.cuisines" />
               <ul class="flex flex-col gap-2 text-sm text-muted-foreground">
                 <li class="flex items-center gap-2"><MapPinIcon class="size-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ restaurant.address }}</span></li>
                 <li class="flex items-center gap-2"><PhoneIcon class="size-4 shrink-0" aria-hidden="true" />{{ restaurant.phone }}</li>
@@ -356,6 +363,7 @@ function cancelDelete(): void {
     </Dialog>
 
     <RestaurantSchedulingDialog :restaurant="schedulingTarget" @close="schedulingTarget = null" />
+    <RestaurantCuisinesDialog :restaurant="cuisinesTarget" @close="cuisinesTarget = null" />
     <RestaurantTablesDialog :restaurant="tablesTarget" @close="tablesTarget = null" />
 
     <ConfirmDialog

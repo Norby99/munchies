@@ -165,8 +165,8 @@ There is no `GET` for a single category or item: both come with the full menu.
 
 ### 5.6 Screens
 
-- **Customer:** Explore (search), Restaurant detail (menus, variation picker, order draft, table booking).
-- **Manager:** My restaurants (CRUD, scheduling settings, tables), Menu builder (menus → categories → items →
+- **Customer:** Explore (search by text, position and cuisine), Restaurant detail (menus, variation picker, order draft, table booking).
+- **Manager:** My restaurants (CRUD, scheduling settings, cuisines, tables), Menu builder (menus → categories → items →
   variations, validity editor on menus).
 
 ---
