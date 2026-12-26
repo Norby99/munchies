@@ -8,7 +8,7 @@ import com.munchies.suggestion.domain.model.proposal.ProposalId
 import com.munchies.suggestion.domain.port.OrderProposalRepository
 import java.time.Clock
 
-/** The rules (owner only, not once expired) are the proposal's own. */
+/** The rules (owner only, not once expired or confirmed) are the proposal's own. */
 class DiscardProposalUseCase(
   private val repository: OrderProposalRepository,
   private val clock: Clock,
@@ -23,6 +23,7 @@ class DiscardProposalUseCase(
       }
       DiscardResult.NotOwner -> Result.ProposalNotFound
       DiscardResult.Expired -> Result.ProposalExpired
+      DiscardResult.AlreadyConfirmed -> Result.ProposalConfirmed
     }
   }
 }

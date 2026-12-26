@@ -3,6 +3,7 @@ package com.munchies.suggestion.domain.model.proposal
 import com.munchies.commons.AggregateRoot
 import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.RestaurantChoice
+import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.UserId
 import java.time.Duration
 import java.time.Instant
@@ -15,7 +16,7 @@ import java.time.Instant
  *
  * @property request The customer's own words: never log them.
  * @property budgetCents The most the customer wants to spend, null if they did not say.
- * @property status As stored: use [statusAt] to know whether it has expired.
+ * @property status As stored: use [statusAt] to know what it has become since.
  */
 data class OrderProposal(
   override val id: ProposalId = ProposalId(),
@@ -42,7 +43,12 @@ data class OrderProposal(
     }
     require(budgetCents == null || budgetCents > 0) { "The budget must be positive" }
     require(expiresAt > createdAt) { "A proposal cannot expire before it is made" }
-    require(status != ProposalStatus.EXPIRED) { "Expiry follows from the clock: it is not stored" }
+    require(status == ProposalStatus.PROPOSED || status == ProposalStatus.DISCARDED) {
+      "$status follows from the clock or from the orders: it is not stored"
+    }
+    require(status == ProposalStatus.PROPOSED || !hasSentOrder) {
+      "A proposal with an order that was sent cannot be discarded"
+    }
   }
 
   val totalCents: Int get() = orders.sumOf { it.totalCents }
@@ -51,15 +57,58 @@ data class OrderProposal(
   val overBudgetCents: Int
     get() = if (budgetCents == null) 0 else maxOf(0, totalCents - budgetCents)
 
-  fun statusAt(now: Instant): ProposalStatus =
-    if (status == ProposalStatus.PROPOSED && now >= expiresAt) ProposalStatus.EXPIRED else status
+  /** An order exists, may exist, or is being sent. */
+  private val hasSentOrder: Boolean get() = orders.any { !it.placement.canBeSent }
+
+  fun statusAt(now: Instant): ProposalStatus = when {
+    status == ProposalStatus.DISCARDED -> status
+    hasSentOrder -> ProposalStatus.CONFIRMED
+    now >= expiresAt -> ProposalStatus.EXPIRED
+    else -> status
+  }
 
   /** Discards the proposal on behalf of [by]. Repeating it changes nothing. */
   fun discard(by: UserId, now: Instant): DiscardResult = when {
     by != userId -> DiscardResult.NotOwner
+    statusAt(now) == ProposalStatus.CONFIRMED -> DiscardResult.AlreadyConfirmed
     statusAt(now) == ProposalStatus.EXPIRED -> DiscardResult.Expired
     else -> DiscardResult.Discarded(copy(status = ProposalStatus.DISCARDED))
   }
+
+  /**
+   * Starts placing the orders of [restaurantIds] on behalf of [by]. The others can be confirmed
+   * later, and so can one that is refused, but only until the proposal expires.
+   */
+  fun confirm(by: UserId, restaurantIds: List<RestaurantId>, now: Instant): ConfirmResult {
+    val chosen = orders.filter { it.restaurantId in restaurantIds }
+    return when {
+      by != userId -> ConfirmResult.NotOwner
+      status == ProposalStatus.DISCARDED -> ConfirmResult.Discarded
+      // Also when a restaurant is repeated, or is not in the proposal.
+      chosen.isEmpty() || chosen.size != restaurantIds.size -> ConfirmResult.InvalidRestaurants
+      chosen.any { !it.placement.canBeSent } -> ConfirmResult.AlreadySent
+      now >= expiresAt -> ConfirmResult.Expired
+      else -> ConfirmResult.Started(
+        chosen.fold(this) { proposal, order ->
+          proposal.withPlacement(order.restaurantId, Placement.Placing(now))
+        },
+      )
+    }
+  }
+
+  /** The proposal once the order of [restaurantId], which is being placed, has ended as [outcome]. */
+  fun record(restaurantId: RestaurantId, outcome: Placement): OrderProposal {
+    require(orders.any { it.restaurantId == restaurantId && it.placement is Placement.Placing }) {
+      "No order is being placed at this restaurant"
+    }
+    return withPlacement(restaurantId, outcome)
+  }
+
+  private fun withPlacement(restaurantId: RestaurantId, placement: Placement) = copy(
+    orders = orders.map {
+      if (it.restaurantId == restaurantId) it.copy(placement = placement) else it
+    },
+  )
 
   /** Result of [discard]. */
   sealed interface DiscardResult {
@@ -71,6 +120,30 @@ data class OrderProposal(
 
     /** Too late: there is nothing left to discard. */
     data object Expired : DiscardResult
+
+    /** An order was sent, and may exist: it can only be cancelled on its own. */
+    data object AlreadyConfirmed : DiscardResult
+  }
+
+  /** Result of [confirm]. */
+  sealed interface ConfirmResult {
+    /** [proposal] must be stored before any order is sent. */
+    data class Started(val proposal: OrderProposal) : ConfirmResult
+
+    /** The proposal belongs to another user. */
+    data object NotOwner : ConfirmResult
+
+    /** The customer has turned the proposal down. */
+    data object Discarded : ConfirmResult
+
+    /** There is no restaurant, or one is repeated or not in the proposal. */
+    data object InvalidRestaurants : ConfirmResult
+
+    /** One of the orders exists, may exist, or is being sent. */
+    data object AlreadySent : ConfirmResult
+
+    /** Too late: prices and opening hours may have changed. */
+    data object Expired : ConfirmResult
   }
 
   companion object {

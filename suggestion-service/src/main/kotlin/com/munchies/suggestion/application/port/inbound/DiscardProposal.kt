@@ -15,5 +15,8 @@ interface DiscardProposal {
 
     /** The proposal has expired. */
     data object ProposalExpired : Result
+
+    /** An order of the proposal was sent: it can only be cancelled on its own. */
+    data object ProposalConfirmed : Result
   }
 }

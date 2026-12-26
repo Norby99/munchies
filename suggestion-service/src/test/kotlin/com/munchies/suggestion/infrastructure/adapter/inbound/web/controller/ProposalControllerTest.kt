@@ -1,16 +1,19 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound.web.controller
 
+import com.munchies.suggestion.application.port.inbound.DiscardProposal
 import com.munchies.suggestion.application.port.inbound.ProposeOrder
 import com.munchies.suggestion.application.port.inbound.ProposeOrder.Result
 import com.munchies.suggestion.application.port.inbound.command.ProposeOrderCommand
 import com.munchies.suggestion.infrastructure.adapter.dto.ProposeOrderDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.ProposalMapper.toCommand
 import com.munchies.suggestion.infrastructure.adapter.dto.mapper.ProposalMapper.toDTO
+import com.munchies.suggestion.infrastructure.adapter.inbound.request.DiscardProposalRequest
 import com.munchies.suggestion.infrastructure.adapter.inbound.request.ProposeOrderRequest
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.EngineTimeoutException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MalformedResponseException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MenuUnavailableException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.ProposalConflictException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.RestaurantNotFoundException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.OrderProposalFixtures.proposed
@@ -41,6 +44,21 @@ class ProposalControllerTest {
       Result.NotSaved to UnexpectedException::class,
     ).forEach { (result, expected) ->
       shouldThrowAny { controllerReturning(result).proposeOrder(request) }::class shouldBe expected
+    }
+  }
+
+  @Test
+  fun `a proposal that expired or was confirmed cannot be discarded`() {
+    listOf(
+      DiscardProposal.Result.ProposalExpired,
+      DiscardProposal.Result.ProposalConfirmed,
+    ).forEach { result ->
+      val discard = mock<DiscardProposal> { on { execute(any(), any()) } doReturn result }
+      val controller = ProposalController(mock(), mock(), discard)
+
+      shouldThrowAny {
+        controller.discardProposal("id", DiscardProposalRequest("user-1"))
+      }::class shouldBe ProposalConflictException::class
     }
   }
 
