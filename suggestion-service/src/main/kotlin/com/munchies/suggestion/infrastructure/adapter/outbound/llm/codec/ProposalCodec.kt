@@ -46,9 +46,13 @@ class ProposalCodec(
         number of people; if the request does not say, use 1.
       - List each dish once.
       - Prices and "budget" are in euros. If there is a "budget", keep the sum of price times quantity
-        within it; if the request cannot fit, stay as close to it as you can.
+        within it. If the request cannot fit, however small the budget is, still choose the cheapest
+        dishes that satisfy it: the customer is told by how much it is over, and decides.
       - Never choose a dish that contains, or may contain, something the customer wants to avoid.
-      - If nothing in MENUS suits the request, return an empty "items" array.
+        Judge by how the dish is usually made, and prefer dishes whose text says they are suitable.
+        Never state that a dish is free of something unless its text says so.
+      - Return an empty "items" array only if no dish in MENUS is what the customer wants. Price and
+        budget are never a reason for it.
       - Write "rationale" and "reason" in the language of the request. Mention no keys and no total.
 
       ### OUTPUT FORMAT
@@ -90,6 +94,6 @@ class ProposalCodec(
     private val MAPPER = ObjectMapper()
 
     /** Bump on every change to the prompt text. */
-    const val PROMPT_VERSION: String = "proposal-v1"
+    const val PROMPT_VERSION: String = "proposal-v2"
   }
 }
