@@ -18,8 +18,9 @@ class DiscardProposalUseCase(
     val stored = repository.findById(ProposalId(proposalId)) ?: return Result.ProposalNotFound
     return when (val result = stored.discard(UserId(userId), clock.instant())) {
       is DiscardResult.Discarded -> {
-        if (result.proposal != stored) repository.update(result.proposal)
-        Result.Discarded(result.proposal)
+        val saved = if (result.proposal == stored) stored else repository.replace(result.proposal)
+        // Changed in the meantime: what the customer can do now depends on what it has become.
+        saved?.let { Result.Discarded(it) } ?: execute(userId, proposalId)
       }
       DiscardResult.NotOwner -> Result.ProposalNotFound
       DiscardResult.Expired -> Result.ProposalExpired

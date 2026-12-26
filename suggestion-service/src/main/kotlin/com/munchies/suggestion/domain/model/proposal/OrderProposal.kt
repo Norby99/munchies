@@ -17,6 +17,7 @@ import java.time.Instant
  * @property request The customer's own words: never log them.
  * @property budgetCents The most the customer wants to spend, null if they did not say.
  * @property status As stored: use [statusAt] to know what it has become since.
+ * @property version Which version of the stored proposal this comes from. Only the repository sets it.
  */
 data class OrderProposal(
   override val id: ProposalId = ProposalId(),
@@ -29,6 +30,7 @@ data class OrderProposal(
   val createdAt: Instant,
   val expiresAt: Instant = createdAt + VALID_FOR,
   val status: ProposalStatus = ProposalStatus.PROPOSED,
+  val version: Long = 0,
 ) : AggregateRoot<ProposalId>(id = id) {
 
   init {

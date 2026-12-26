@@ -5,12 +5,14 @@ import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.UserId
 import com.munchies.suggestion.domain.model.proposal.OrderProposal
+import com.munchies.suggestion.domain.model.proposal.Placement
 import com.munchies.suggestion.domain.model.proposal.ProposalId
 import com.munchies.suggestion.domain.model.proposal.ProposalStatus
 import com.munchies.suggestion.domain.model.proposal.ProposedLine
 import com.munchies.suggestion.domain.model.proposal.ProposedOrder
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.document.EngineDocument
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.document.OrderProposalDocument
+import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.document.PlacementDocument
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.document.ProposedLineDocument
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.document.ProposedOrderDocument
 import java.time.Instant
@@ -29,6 +31,7 @@ object OrderProposalDocumentFactory {
     createdAt = createdAt.toEpochMilli(),
     expiresAt = expiresAt.toEpochMilli(),
     status = status.name,
+    version = version,
   )
 
   /** The proposal, or `null` if the document is malformed (unknown status, no orders, and so on). */
@@ -44,6 +47,7 @@ object OrderProposalDocumentFactory {
       createdAt = Instant.ofEpochMilli(createdAt),
       expiresAt = Instant.ofEpochMilli(expiresAt),
       status = ProposalStatus.valueOf(status),
+      version = version,
     )
   }.getOrNull()
 
@@ -53,6 +57,7 @@ object OrderProposalDocumentFactory {
     lines = lines.map {
       ProposedLineDocument(it.itemId.value, it.name, it.quantity, it.unitPriceCents, it.reason)
     },
+    placement = placement.toDocument(),
   )
 
   private fun ProposedOrderDocument.toDomain() = ProposedOrder(
@@ -61,5 +66,27 @@ object OrderProposalDocumentFactory {
     lines = lines.map {
       ProposedLine(MenuItemId(it.itemId), it.name, it.quantity, it.unitPriceCents, it.reason)
     },
+    placement = requireNotNull(placement).toDomain(),
   )
+
+  private fun Placement.toDocument(): PlacementDocument = when (this) {
+    Placement.Proposed -> PlacementDocument(PlacementDocument.PROPOSED)
+    is Placement.Placing ->
+      PlacementDocument(PlacementDocument.PLACING, since = since.toEpochMilli())
+    is Placement.Placed ->
+      PlacementDocument(PlacementDocument.PLACED, orderId = orderId, totalCents = totalCents)
+    is Placement.Refused -> PlacementDocument(PlacementDocument.REFUSED, reason = reason)
+    Placement.Unknown -> PlacementDocument(PlacementDocument.UNKNOWN)
+  }
+
+  /** Fails on an unknown type or a missing field, which makes the whole proposal malformed. */
+  private fun PlacementDocument.toDomain(): Placement = when (type) {
+    PlacementDocument.PROPOSED -> Placement.Proposed
+    PlacementDocument.PLACING -> Placement.Placing(Instant.ofEpochMilli(requireNotNull(since)))
+    PlacementDocument.PLACED ->
+      Placement.Placed(requireNotNull(orderId), requireNotNull(totalCents))
+    PlacementDocument.REFUSED -> Placement.Refused(requireNotNull(reason))
+    PlacementDocument.UNKNOWN -> Placement.Unknown
+    else -> throw IllegalArgumentException("Unknown placement: $type")
+  }
 }

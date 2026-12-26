@@ -17,6 +17,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -42,9 +43,13 @@ class ProposalDecisionUseCasesTest {
   )
   private val id = proposal.id.value
   private val discarded = proposal.copy(status = ProposalStatus.DISCARDED)
+  private val confirmed = proposal.copy(
+    orders = proposal.orders.map { it.copy(placement = Placement.Placed("order-1", 850)) },
+  )
 
   private fun repositoryWith(stored: OrderProposal) = mock<OrderProposalRepository> {
     on { findById(stored.id) } doReturn stored
+    on { replace(any()) } doAnswer { it.getArgument(0) }
   }
 
   private fun discardWith(
@@ -71,7 +76,7 @@ class ProposalDecisionUseCasesTest {
     val repository = repositoryWith(proposal)
 
     discardWith(repository) shouldBe Result.Discarded(discarded)
-    verify(repository).update(discarded)
+    verify(repository).replace(discarded)
   }
 
   @Test
@@ -79,17 +84,30 @@ class ProposalDecisionUseCasesTest {
     val repository = repositoryWith(discarded)
 
     discardWith(repository) shouldBe Result.Discarded(discarded)
-    verify(repository, never()).update(any())
+    verify(repository, never()).replace(any())
+  }
+
+  @Test
+  fun `if the proposal changes in the meantime, its new state decides`() {
+    mapOf(
+      discarded to Result.Discarded(discarded),
+      confirmed to Result.ProposalConfirmed,
+    ).forEach { (changed, expected) ->
+      val repository = mock<OrderProposalRepository> {
+        on { findById(proposal.id) }.doReturn(proposal, changed)
+        on { replace(any()) } doReturn null
+      }
+
+      discardWith(repository) shouldBe expected
+    }
   }
 
   @Test
   fun `a proposal with a placed order is not discarded`() {
-    val placed = Placement.Placed("order-1", totalCents = 850)
-    val confirmed = proposal.copy(orders = proposal.orders.map { it.copy(placement = placed) })
     val repository = repositoryWith(confirmed)
 
     discardWith(repository) shouldBe Result.ProposalConfirmed
-    verify(repository, never()).update(any())
+    verify(repository, never()).replace(any())
   }
 
   @Test
@@ -99,6 +117,6 @@ class ProposalDecisionUseCasesTest {
     discardWith(repository, at = proposal.expiresAt) shouldBe Result.ProposalExpired
     discardWith(repository, proposalId = "unknown") shouldBe Result.ProposalNotFound
     discardWith(repository, userId = "other") shouldBe Result.ProposalNotFound
-    verify(repository, never()).update(any())
+    verify(repository, never()).replace(any())
   }
 }
