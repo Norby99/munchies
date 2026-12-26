@@ -17,6 +17,7 @@ gateway-service (Express/TS, port 8086 external / 8080 internal)
    ├── order-service              (Micronaut/Kotlin, Mongo)        event-sourced Order aggregate
    ├── payment-service            (Express/TS, Mongo)
    ├── table-reservation-service  (Express/TS, Mongo)
+   ├── suggestion-service         (Micronaut/Kotlin, Mongo) ──▶ restaurant-service + LLM (Gemini)
    ├── scheduler-service          (Express/TS, in-memory) ──▶ order-service + restaurant-service
    └── notification-service       (Express/TS, Kafka consumer) ◀── Kafka ◀── order / payment / reservation / user
           ▲ WebSocket (Socket.io) proxied by the gateway: live notifications to the browser
@@ -135,6 +136,7 @@ On the wire each rule is a flat `ValidityDto { type, value: Record<string,string
 | Get / set location | `GET` / `PUT /restaurants/:restaurantId/location/` | CUSTOMER / MANAGER | `404` = not configured. Delivery needs both policy and location. Customers read it for the delivery range map (a circle of half `maxTripKmBudget`). |
 | Get / set delivery zones | `GET` / `PUT /restaurants/:restaurantId/delivery-zones/` | CUSTOMER (`GET`, shown dashed as preferred areas on the delivery map) / MANAGER (`PUT`) | `PUT { zones: DeliveryZone[] }` replaces them all; `[]` = no zones. A new zone is sent with an empty `id` and gets one back. |
 | Get / set kitchen setup | `GET` / `PUT /restaurants/:restaurantId/kitchen-setup/` | MANAGER | `404` = not described. Input for the capacity agent (not connected yet): route, people preparing, cook stations, minutes per item. |
+| Suggest dishes | `POST /suggestion` | CUSTOMER | `{ dto: { userId: "", restaurantId, userPreferences: { preference }[] } }` → `{ rationale, confidence: { level }, suggestedMenuItems: { itemId, reason }[], suggestionId }`. Calls an LLM: allow 45 s. Items may be on a menu that is not valid now. `404` = no menu, `422` = no usable answer. |
 | Menus | `GET` / `POST /restaurant/:restaurantId/menus`, `GET` / `PUT` / `DELETE .../menus/:menuId` | read CUSTOMER, write MANAGER | Note the singular `/restaurant/` (see §11). `PUT` replaces name + validity. |
 | Categories | `POST .../menus/:menuId/categories`, `PUT` / `DELETE .../categories/:categoryId` | MANAGER | `PUT` replaces name + variations. |
 | Items | `POST .../categories/:categoryId/items`, `PUT` / `DELETE .../items/:itemId` | MANAGER | `PUT` replaces the whole item. |
