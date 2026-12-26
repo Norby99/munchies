@@ -1,4 +1,5 @@
 import { SimpleRoute } from "../simple-route";
+import { ConfirmProposalRoute } from "./confirm-proposal.route";
 import { DiscardProposalRoute } from "./discard-proposal.route";
 import { GetPastPositiveSuggestionsRoute } from "./get-past-positive-suggestions.route";
 import { GetProposalRoute } from "./get-proposal.route";
@@ -13,4 +14,5 @@ export const suggestionRoutes: SimpleRoute<any>[] = [
   new ProposeOrderRoute(),
   new GetProposalRoute(),
   new DiscardProposalRoute(),
+  new ConfirmProposalRoute(),
 ];

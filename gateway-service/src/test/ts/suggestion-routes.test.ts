@@ -10,6 +10,7 @@ import {
 } from "munchies-suggestion-service-shared/kotlin/suggestion-modules";
 import { applyRoutes } from "../../main/ts/infrastructure/adapter/middleware/routes/routes";
 import * as internalClient from "../../main/ts/infrastructure/adapter/middleware/routes/internal-client";
+import { ConfirmProposalRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/confirm-proposal.route";
 import { DiscardProposalRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/discard-proposal.route";
 import { GetPastPositiveSuggestionsRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/get-past-positive-suggestions.route";
 import { GetProposalRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/get-proposal.route";
@@ -105,6 +106,23 @@ const proposalRequest = () =>
     user: customer,
   }) as any;
 
+const confirmRequest = () =>
+  ({
+    params: { id: "prop-1" },
+    body: Buffer.from(
+      JSON.stringify({
+        dto: {
+          userId: "someone-else",
+          orders: [
+            { restaurantId: "rest-1", orderType: "TAKEAWAY", slotStartEpochMs: "1798311600000" },
+          ],
+          customerName: "Ada",
+        },
+      }),
+    ),
+    user: customer,
+  }) as any;
+
 const positivesRequest = () =>
   ({
     params: { restaurantId: "rest-1" },
@@ -162,6 +180,7 @@ describe("suggestion routes", () => {
         "POST /suggestion/proposals",
         "GET /suggestion/proposals/:id",
         "POST /suggestion/proposals/:id/discard",
+        "POST /suggestion/proposals/:id/confirm",
       ]),
     );
     for (const route of [
@@ -171,6 +190,7 @@ describe("suggestion routes", () => {
       new ProposeOrderRoute(),
       new GetProposalRoute(),
       new DiscardProposalRoute(),
+      new ConfirmProposalRoute(),
     ]) {
       expect(route.authRole?.name).toBe(AuthRole.CUSTOMER.name);
     }
@@ -183,6 +203,7 @@ describe("suggestion routes", () => {
     ["propose", () => new ProposeOrderRoute().forward(proposeRequest())],
     ["get proposal", () => new GetProposalRoute().forward(proposalRequest())],
     ["discard proposal", () => new DiscardProposalRoute().forward(proposalRequest())],
+    ["confirm proposal", () => new ConfirmProposalRoute().forward(confirmRequest())],
   ])("%s answers 500 when SUGGESTION_SERVICE_URL is missing", async (_name, forward) => {
     delete process.env.SUGGESTION_SERVICE_URL;
     const spy = vi.spyOn(internalClient, "request");
@@ -286,6 +307,24 @@ describe("suggestion routes", () => {
     }
   });
 
+  it("confirm stamps the caller's id and waits up to 30 s for the orders", async () => {
+    const spy = vi
+      .spyOn(internalClient, "request")
+      .mockResolvedValue(orderProposalResponseFromJson(PROPOSAL_JSON));
+
+    await new ConfirmProposalRoute().forward(confirmRequest());
+
+    const [uri, method, body, , , timeoutMs] = spy.mock.calls[0];
+    expect(uri).toBe("http://suggestion-service/suggestion/proposals/prop-1/confirm");
+    expect((method as any).name).toBe("POST");
+    expect(JSON.parse(body).dto).toMatchObject({
+      userId: "cust-1",
+      orders: [{ restaurantId: "rest-1", orderType: "TAKEAWAY", slotStartEpochMs: "1798311600000" }],
+      customerName: "Ada",
+    });
+    expect(timeoutMs).toBe(30_000);
+  });
+
   it("passes upstream refusals through", async () => {
     vi.spyOn(internalClient, "request").mockResolvedValue(
       new ErrorResponse("Restaurant not found or it has no menu", 404),
@@ -336,6 +375,26 @@ describe("suggestion routes", () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(JSON.parse(res.body)).toEqual(JSON.parse(PROPOSAL_JSON));
+    });
+
+    it("for a confirmed proposal", async () => {
+      const proposal = JSON.parse(PROPOSAL_JSON);
+      proposal.result.status = "CONFIRMED";
+      Object.assign(proposal.result.orders[0], {
+        status: "PLACED",
+        orderId: "order-1",
+        placedTotalCents: 2000,
+      });
+      vi.spyOn(internalClient.axiosClient, "post").mockResolvedValue({
+        status: 200,
+        data: JSON.stringify(proposal),
+      });
+
+      const res = mockResponse();
+      await new ConfirmProposalRoute().respond(confirmRequest(), res, () => {});
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(JSON.parse(res.body)).toEqual(proposal);
     });
 
     it("for past positives", async () => {
