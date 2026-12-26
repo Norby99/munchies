@@ -7,26 +7,39 @@
 // for on click, rounded to about 100 m, and kept in memory only: never in the URL, which ends up
 // in the browser history and in shared links.
 //
-// The text lives in the URL (?q=), so a search survives a reload and the back button returns to
-// the same results. Typing is debounced; every request carries a sequence number so a slow, stale
+// "Cuisine" keeps the restaurants that have at least one of the chosen ones.
+//
+// The text and the cuisines live in the URL (?q=&cuisine=PIZZA,SUSHI), so a search survives a reload
+// and the back button returns to the same results. Typing is debounced; every request carries a sequence number so a slow, stale
 // answer never replaces a newer one.
 
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDebounceFn } from '@vueuse/core'
-import { ChevronRightIcon, LocateFixedIcon, MapPinIcon, PhoneIcon, SearchIcon, SearchXIcon, ShoppingBagIcon, StoreIcon, XIcon } from '@lucide/vue'
+import { ChevronDownIcon, ChevronRightIcon, LocateFixedIcon, MapPinIcon, PhoneIcon, SearchIcon, SearchXIcon, ShoppingBagIcon, StoreIcon, UtensilsIcon, XIcon } from '@lucide/vue'
 
+import CuisineBadges from '@/components/CuisineBadges.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StateBlock from '@/components/StateBlock.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Toggle } from '@/components/ui/toggle'
 import { ApiError } from '@/api/client'
 import * as restaurantsApi from '@/api/restaurants'
 import { useGeolocation } from '@/composables/useGeolocation'
+import { CUISINES, cuisineLabel, isCuisine } from '@/lib/cuisines'
+import type { Cuisine } from '@/lib/cuisines'
 import { useCartStore } from '@/stores/cart'
 import type { LoadStatus, Restaurant } from '@/types'
 
@@ -43,6 +56,12 @@ const initial = typeof route.query.q === 'string' ? route.query.q : ''
 const query = ref(initial)
 // The text the shown results belong to, used by the empty state and the result count.
 const searched = ref(initial)
+// The cuisines to search for, none meaning any; and those the shown results belong to. Names in the
+// URL that are not cuisines (an old or mistyped link) are ignored: the API would refuse the search.
+const cuisines = ref<Cuisine[]>(
+  typeof route.query.cuisine === 'string' ? route.query.cuisine.split(',').filter(isCuisine) : [],
+)
+const searchedCuisines = ref<Cuisine[]>([])
 // The area to search around the customer, or null to search everywhere; and the radius the shown
 // results belong to.
 const near = ref<restaurantsApi.NearFilter | null>(null)
@@ -61,8 +80,12 @@ const summary = computed(() => {
   const what = `${n}${capped.value ? '+' : ''} ${n === 1 ? 'restaurant' : 'restaurants'}`
   const matching = searched.value.trim() ? ` matching "${searched.value.trim()}"` : ''
   const within = searchedRadiusKm.value === null ? '' : ` within ${searchedRadiusKm.value} km of you`
-  return what + matching + within
+  return what + matching + serving.value + within
 })
+// " serving Pizza or Sushi", or nothing when any cuisine will do.
+const serving = computed(() =>
+  searchedCuisines.value.length ? ` serving ${searchedCuisines.value.map(cuisineLabel).join(' or ')}` : '',
+)
 
 // "Nothing nearby" with a wider search on offer; "nothing matches" after a search; "nobody yet"
 // when even the full list is empty.
@@ -73,10 +96,19 @@ const emptyState = computed(() => {
     const canWiden = radius < restaurantsApi.MAX_SEARCH_RADIUS_KM
     return {
       title: 'No restaurants nearby',
-      body: `${text ? `Nothing matches "${text}"` : 'There are no restaurants'} within ${radius} km of you.`,
+      body: `${text ? `Nothing matches "${text}"` : 'There are no restaurants'}${serving.value} within ${radius} km of you.`,
       icon: SearchXIcon,
       action: canWiden ? `Search within ${restaurantsApi.MAX_SEARCH_RADIUS_KM} km` : 'Search everywhere',
       run: canWiden ? widenSearch : searchEverywhere,
+    }
+  }
+  if (serving.value) {
+    return {
+      title: 'No restaurants found',
+      body: `${text ? `Nothing matches "${text}"` : 'There are no restaurants'}${serving.value}.`,
+      icon: SearchXIcon,
+      action: 'Search any cuisine',
+      run: () => setCuisines([]),
     }
   }
   return text
@@ -101,14 +133,16 @@ let requestSeq = 0
 async function runSearch(text: string): Promise<void> {
   const request = ++requestSeq
   const area = near.value
+  const wanted = cuisines.value
   errorMessage.value = null
   if (status.value === 'ready' || status.value === 'empty') refreshing.value = true
   else status.value = 'loading'
   try {
-    const found = await restaurantsApi.searchRestaurants(text.trim(), area)
+    const found = await restaurantsApi.searchRestaurants(text.trim(), area, wanted)
     if (request !== requestSeq) return
     results.value = found
     searched.value = text
+    searchedCuisines.value = wanted
     searchedRadiusKm.value = area?.radiusKm ?? null
     status.value = found.length === 0 ? 'empty' : 'ready'
   } catch (err) {
@@ -120,17 +154,31 @@ async function runSearch(text: string): Promise<void> {
   }
 }
 
-const debouncedSearch = useDebounceFn((text: string) => {
-  // Keep the URL in step without adding a history entry per keystroke.
-  router.replace({ query: text.trim() ? { ...route.query, q: text.trim() } : {} })
+/** Searches, keeping the URL in step without adding a history entry per keystroke. */
+function searchFor(text: string): void {
+  router.replace({
+    query: { ...route.query, q: text.trim() || undefined, cuisine: cuisines.value.join(',') || undefined },
+  })
   runSearch(text)
-}, DEBOUNCE_MS)
+}
+
+const debouncedSearch = useDebounceFn(searchFor, DEBOUNCE_MS)
 
 watch(query, (text) => debouncedSearch(text))
 onMounted(() => runSearch(query.value))
 
 function clearSearch(): void {
   query.value = ''
+}
+
+function setCuisines(wanted: Cuisine[]): void {
+  cuisines.value = wanted
+  searchFor(query.value)
+}
+
+function toggleCuisine(cuisine: Cuisine): void {
+  const chosen = cuisines.value
+  setCuisines(chosen.includes(cuisine) ? chosen.filter((c) => c !== cuisine) : [...chosen, cuisine])
 }
 
 async function searchNearMe(): Promise<void> {
@@ -164,11 +212,11 @@ function open(restaurant: Restaurant): void {
 
 <template>
   <div>
-    <PageHeader eyebrow="Order" title="Find a restaurant" description="Search by name or by address, or see what is near you." />
+    <PageHeader eyebrow="Order" title="Find a restaurant" description="Search by name, address or cuisine, or see what is near you." />
 
     <div class="mb-6 flex max-w-xl flex-col gap-2">
-      <div class="flex gap-2">
-        <div class="relative flex-1">
+      <div class="flex flex-wrap gap-2">
+        <div class="relative min-w-60 flex-1">
           <SearchIcon class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             v-model="query"
@@ -202,6 +250,31 @@ function open(restaurant: Restaurant): void {
           <LocateFixedIcon v-else data-icon="inline-start" />
           Near me
         </Toggle>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button type="button" :variant="cuisines.length ? 'default' : 'outline'" class="h-11 px-3">
+              <UtensilsIcon data-icon="inline-start" />
+              Cuisine<template v-if="cuisines.length"> ({{ cuisines.length }})</template>
+              <ChevronDownIcon data-icon="inline-end" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="max-h-80 w-48">
+            <!-- .prevent keeps the menu open, to choose several. -->
+            <DropdownMenuCheckboxItem
+              v-for="cuisine in CUISINES"
+              :key="cuisine"
+              :model-value="cuisines.includes(cuisine)"
+              @update:model-value="toggleCuisine(cuisine)"
+              @select.prevent
+            >
+              {{ cuisineLabel(cuisine) }}
+            </DropdownMenuCheckboxItem>
+            <template v-if="cuisines.length">
+              <DropdownMenuSeparator />
+              <DropdownMenuItem @select="setCuisines([])"><XIcon /> Any cuisine</DropdownMenuItem>
+            </template>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <p v-if="nearProblem" class="text-sm text-destructive" role="alert">{{ nearProblem }}</p>
     </div>
@@ -252,7 +325,8 @@ function open(restaurant: Restaurant): void {
                 />
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent class="flex flex-col gap-3">
+              <CuisineBadges :cuisines="restaurant.cuisines" />
               <ul class="flex flex-col gap-2 text-sm text-muted-foreground">
                 <li class="flex items-center gap-2">
                   <MapPinIcon class="size-4 shrink-0" aria-hidden="true" /><span class="truncate">{{ restaurant.address }}</span>

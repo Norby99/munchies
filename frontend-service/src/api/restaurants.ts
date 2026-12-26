@@ -13,6 +13,7 @@
 // forwards a body on methods it's told to (see internal-client.ts).
 
 import { ApiError, http, unwrap } from '@/api/client'
+import type { Cuisine } from '@/lib/cuisines'
 import type { DiningTable, Restaurant } from '@/types'
 
 const BASE = '/restaurants/'
@@ -35,6 +36,7 @@ export async function getRestaurant(restaurantId: string): Promise<Restaurant> {
 // Customer search by name or address, matched ignoring case; an empty query lists every
 // restaurant. Sorted by name and capped server-side at SEARCH_LIMIT results. With `near`, only the
 // restaurants within its radius (straight line), nearest first; those without a location are left out.
+// With `cuisines`, only the restaurants that have at least one of them.
 export const SEARCH_LIMIT = 50
 
 /** Largest radius restaurant-service accepts. */
@@ -44,8 +46,19 @@ export interface NearFilter extends GeoLocation {
   radiusKm: number
 }
 
-export async function searchRestaurants(query: string, near?: NearFilter | null): Promise<Restaurant[]> {
-  return unwrap(http.get(BASE, { params: { q: query, lat: near?.lat, lng: near?.lng, radiusKm: near?.radiusKm } }))
+export async function searchRestaurants(
+  query: string,
+  near: NearFilter | null,
+  cuisines: Cuisine[],
+): Promise<Restaurant[]> {
+  const params = {
+    q: query,
+    lat: near?.lat,
+    lng: near?.lng,
+    radiusKm: near?.radiusKm,
+    cuisine: cuisines.join(',') || undefined,
+  }
+  return unwrap(http.get(BASE, { params }))
 }
 
 export async function listMyRestaurants(): Promise<Restaurant[]> {
@@ -120,6 +133,12 @@ export async function getTables(restaurantId: string): Promise<DiningTable[]> {
 
 export async function updateTables(restaurantId: string, tables: DiningTable[]): Promise<DiningTable[]> {
   return unwrap(http.put(`${BASE}${restaurantId}/tables/`, { managerId: '', tables }))
+}
+
+// What the restaurant cooks. Every Restaurant carries its cuisines, so there is no separate read;
+// only the restaurant's manager may replace them, always as a whole. Answers the saved ones.
+export async function updateCuisines(restaurantId: string, cuisines: Cuisine[]): Promise<Cuisine[]> {
+  return unwrap(http.put(`${BASE}${restaurantId}/cuisines/`, { managerId: '', cuisines }))
 }
 
 // Delivery zones, read by scheduler-service to decide which deliveries may share a driver: with

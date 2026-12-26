@@ -7,6 +7,7 @@ import { ref } from 'vue'
 import { ApiError } from '@/api/client'
 import * as restaurantsApi from '@/api/restaurants'
 import type { RestaurantInput } from '@/api/restaurants'
+import type { Cuisine } from '@/lib/cuisines'
 import { useLiveStore } from '@/stores/live'
 import type { LoadStatus, Restaurant } from '@/types'
 
@@ -30,7 +31,7 @@ export const useRestaurantsStore = defineStore('restaurants', () => {
 
   async function create(input: RestaurantInput): Promise<string> {
     const id = await restaurantsApi.createRestaurant(input)
-    items.value.push({ id, ...input })
+    items.value.push({ id, ...input, cuisines: [] })
     status.value = 'ready'
     // The live connection is subscribed to the manager's restaurants when it opens.
     useLiveStore().reconnect()
@@ -39,8 +40,18 @@ export const useRestaurantsStore = defineStore('restaurants', () => {
 
   async function update(restaurantId: string, input: RestaurantInput): Promise<void> {
     await restaurantsApi.updateRestaurant(restaurantId, input)
+    // Only the details change: the cuisines have their own endpoint and must survive an edit.
+    patch(restaurantId, input)
+  }
+
+  async function updateCuisines(restaurantId: string, cuisines: Cuisine[]): Promise<void> {
+    patch(restaurantId, { cuisines: await restaurantsApi.updateCuisines(restaurantId, cuisines) })
+  }
+
+  function patch(restaurantId: string, changes: Partial<Restaurant>): void {
     const index = items.value.findIndex((r) => r.id === restaurantId)
-    if (index !== -1) items.value[index] = { id: restaurantId, ...input }
+    const current = items.value[index]
+    if (current) items.value[index] = { ...current, ...changes }
   }
 
   async function remove(restaurantId: string): Promise<void> {
@@ -80,6 +91,7 @@ export const useRestaurantsStore = defineStore('restaurants', () => {
     fetchMine,
     create,
     update,
+    updateCuisines,
     remove,
     setActive,
     cacheOne,
