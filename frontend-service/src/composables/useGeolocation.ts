@@ -10,6 +10,9 @@ export type GeolocationFailure = 'unsupported' | 'unreadable'
 
 const TIMEOUT_MS = 10_000
 
+/** About 100 m: enough to search around, without sending exactly where the customer is. */
+export const AREA_DECIMALS = 3
+
 export function useGeolocation() {
   const locating = ref(false)
 

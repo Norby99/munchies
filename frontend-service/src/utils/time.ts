@@ -18,3 +18,8 @@ export function formatEpoch(epochMs: string | undefined): string {
   if (Number.isNaN(ms)) return epochMs
   return new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'short' }).format(ms)
 }
+
+/** Local time of day ("19:45") of an ISO-8601 instant. */
+export function formatTime(instant: string): string {
+  return new Intl.DateTimeFormat('it-IT', { timeStyle: 'short' }).format(new Date(instant))
+}

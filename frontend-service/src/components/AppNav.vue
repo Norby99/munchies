@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // App header, sticky on every page: brand, the role's nav links (from md up; phones get
 // MobileTabBar instead, see AppShell), the notification bell, and the account menu with theme
-// choice and logout.
+// choice and logout. Between md and lg the links lose their icons and the account its name, so that five
+// entries fit.
 
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -60,10 +61,10 @@ async function logout(): Promise<void> {
         <template v-for="item in navItems" :key="item.label">
           <span
             v-if="item.disabled"
-            class="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground/60"
+            class="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted-foreground/60 lg:px-3"
             aria-disabled="true"
           >
-            <component :is="item.icon" class="size-4" aria-hidden="true" />
+            <component :is="item.icon" class="hidden size-4 lg:block" aria-hidden="true" />
             {{ item.label }}
           </span>
           <RouterLink
@@ -72,14 +73,14 @@ async function logout(): Promise<void> {
             :aria-current="isActive(item.matches) ? 'page' : undefined"
             :class="
               cn(
-                'inline-flex h-9 max-w-56 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                'inline-flex h-9 max-w-56 items-center gap-2 rounded-lg px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:px-3',
                 isActive(item.matches)
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )
             "
           >
-            <component :is="item.icon" class="size-4 shrink-0" aria-hidden="true" />
+            <component :is="item.icon" class="hidden size-4 shrink-0 lg:block" aria-hidden="true" />
             <span class="truncate">{{ item.label }}</span>
           </RouterLink>
         </template>
@@ -95,7 +96,7 @@ async function logout(): Promise<void> {
                   {{ initials }}
                 </AvatarFallback>
               </Avatar>
-              <span class="hidden max-w-32 truncate text-sm font-medium sm:inline">
+              <span class="hidden max-w-32 truncate text-sm font-medium sm:inline md:hidden lg:inline">
                 {{ session.user?.username }}
               </span>
             </Button>

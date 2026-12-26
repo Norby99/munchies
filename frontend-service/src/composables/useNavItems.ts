@@ -8,6 +8,7 @@ import {
   ClipboardListIcon,
   ReceiptTextIcon,
   SearchIcon,
+  SparklesIcon,
   SquareMenuIcon,
   StoreIcon,
   UserRoundIcon,
@@ -80,6 +81,7 @@ export function useNavItems() {
         to: { name: 'explore' },
         matches: ['explore', 'restaurant-detail', 'checkout'],
       },
+      { label: 'Assistant', icon: SparklesIcon, to: { name: 'assistant' }, matches: ['assistant'] },
       { label: 'My orders', icon: ReceiptTextIcon, to: { name: 'my-orders' }, matches: ['my-orders', 'order-detail'] },
       {
         label: 'Reservations',

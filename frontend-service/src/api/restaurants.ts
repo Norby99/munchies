@@ -39,6 +39,9 @@ export async function getRestaurant(restaurantId: string): Promise<Restaurant> {
 // With `cuisines`, only the restaurants that have at least one of them.
 export const SEARCH_LIMIT = 50
 
+/** Radius of a "Near me" search, until the customer widens it. */
+export const NEAR_RADIUS_KM = 1
+
 /** Largest radius restaurant-service accepts. */
 export const MAX_SEARCH_RADIUS_KM = 10
 
