@@ -12,6 +12,11 @@ micronaut:
       # Source of the menus the suggestions are made from (default: host port in config/service).
       restaurant-service:
         url: ${RESTAURANT_SERVICE_URL:http://localhost:8087}
+      # Books the slot and places the order when a customer confirms a proposal.
+      scheduler-service:
+        url: ${SCHEDULER_SERVICE_URL:http://localhost:8088}
+        # It waits up to 10s for order-service. Giving up earlier would leave more orders in doubt.
+        read-timeout: 15s
 
   serde:
     serialization:

@@ -259,4 +259,6 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-stub}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       RESTAURANT_SERVICE_URL: http://restaurant-service:8080
+      # Only called when a proposal is confirmed, so it is not a startup dependency.
+      SCHEDULER_SERVICE_URL: http://scheduler-service:8080
     healthcheck: *micronaut-healthcheck
