@@ -3,6 +3,7 @@ package com.munchies.restaurant.infrastructure.adapter.inbound.http
 import com.munchies.restaurant.domain.aggregate.Restaurant
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
@@ -90,6 +91,22 @@ class SearchRestaurantsControllerComponentTest : BaseMenuController() {
     search("/restaurants/?lat=44.1391&lng=12.2431&radiusKm=5") shouldBe
       listOf("Osteria Vicina", "Bar Lontano")
     search("/restaurants/?q=bar&lat=44.1391&lng=12.2431&radiusKm=5") shouldBe listOf("Bar Lontano")
+  }
+
+  @Test
+  fun `cuisine keeps the restaurants with any of the given ones`() {
+    listOf("Zio Pino" to Cuisine.PIZZA, "Kyoto" to Cuisine.SUSHI, "El Paso" to Cuisine.MEXICAN)
+      .forEach { (name, cuisine) ->
+        val cooking = restaurant(name, "Via Colle 2, Cesena")
+        cooking.updateCuisines(listOf(cuisine))
+        restaurantRepository.save(cooking)
+      }
+
+    search("/restaurants/?cuisine=PIZZA") shouldBe listOf("Zio Pino")
+    search("/restaurants/?cuisine=PIZZA,SUSHI") shouldBe listOf("Kyoto", "Zio Pino")
+    search("/restaurants/?q=kyo&cuisine=PIZZA%2CSUSHI") shouldBe listOf("Kyoto")
+    search("/restaurants/?q=pizz&cuisine=") shouldBe listOf("Pizzeria Bella Napoli")
+    failureOf("cuisine=PIZZA,KEBAB").status shouldBe HttpStatus.UNPROCESSABLE_ENTITY
   }
 
   private fun failureOf(query: String): HttpClientResponseException =

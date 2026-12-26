@@ -19,6 +19,12 @@ object RestaurantServiceConfig {
   const val LAT_QUERY_PARAM = "lat"
   const val LNG_QUERY_PARAM = "lng"
   const val RADIUS_KM_QUERY_PARAM = "radiusKm"
+
+  /**
+   * Search by cuisine: names from the fixed list `Cuisine` in restaurant-service, separated by
+   * commas. Restaurants with at least one of them are returned.
+   */
+  const val CUISINE_QUERY_PARAM = "cuisine"
   const val GET_RESTAURANT_PATH = "{restaurantId}/"
   const val MANAGER_RESTAURANTS_PREFIX = "manager/"
   const val GET_MANAGER_RESTAURANTS_PATH = MANAGER_RESTAURANTS_PREFIX + "{managerId}/"
