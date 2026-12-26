@@ -127,7 +127,7 @@ On the wire each rule is a flat `ValidityDto { type, value: Record<string,string
 
 | Action | Method & path | Role | Notes |
 |---|---|---|---|
-| Search restaurants | `GET /restaurants/?q=&lat=&lng=&radiusKm=` | CUSTOMER | Name or address, case-insensitive; empty `q` lists all. With `lat` and `lng`, only restaurants with a location within `radiusKm` (default 1, at most 10), nearest first. Capped server-side. |
+| Search restaurants | `GET /restaurants/?q=&lat=&lng=&radiusKm=&cuisine=` | CUSTOMER | Name or address, case-insensitive; empty `q` lists all. With `lat` and `lng`, only restaurants with a location within `radiusKm` (default 1, at most 10), nearest first. With `cuisine` (names separated by commas), only restaurants with at least one of them. Capped server-side. |
 | Get restaurant | `GET /restaurants/:restaurantId/` | CUSTOMER | |
 | List my restaurants | `GET /restaurants/manager/` | MANAGER | GET with an empty JSON body; manager id from the session. |
 | Create / update / delete | `POST /restaurants/`, `PUT` / `DELETE /restaurants/:restaurantId/` | MANAGER | Owner-only. |
