@@ -1,6 +1,16 @@
 // suggestion-modules.d.ts
 import type { com } from "./munchies-suggestion-shared";
 
+export type ConfirmedOrderDTO =
+  com.munchies.suggestion.infrastructure.adapter.dto.ConfirmedOrderDTO;
+export declare const ConfirmedOrderDTO: typeof
+  com.munchies.suggestion.infrastructure.adapter.dto.ConfirmedOrderDTO;
+
+export type ConfirmProposalDTO =
+  com.munchies.suggestion.infrastructure.adapter.dto.ConfirmProposalDTO;
+export declare const ConfirmProposalDTO: typeof
+  com.munchies.suggestion.infrastructure.adapter.dto.ConfirmProposalDTO;
+
 export type FeedbackDTO = com.munchies.suggestion.infrastructure.adapter.dto.FeedbackDTO;
 export declare const FeedbackDTO: typeof com.munchies.suggestion.infrastructure.adapter.dto.FeedbackDTO;
 
@@ -100,6 +110,11 @@ export type DiscardProposalAPI =
 export declare const DiscardProposalAPI: typeof
   com.munchies.suggestion.infrastructure.adapter.inbound.JsDiscardProposalAPI;
 
+export type ConfirmProposalAPI =
+  com.munchies.suggestion.infrastructure.adapter.inbound.JsConfirmProposalAPI;
+export declare const ConfirmProposalAPI: typeof
+  com.munchies.suggestion.infrastructure.adapter.inbound.JsConfirmProposalAPI;
+
 export type SuggestItemRequest =
   com.munchies.suggestion.infrastructure.adapter.inbound.request.SuggestItemRequest;
 export declare const SuggestItemRequest: typeof
@@ -131,6 +146,14 @@ export declare const DiscardProposalRequest: typeof
 
 export declare const discardProposalRequestFromJson: typeof
   com.munchies.suggestion.infrastructure.adapter.inbound.request.discardProposalRequestFromJson;
+
+export type ConfirmProposalRequest =
+  com.munchies.suggestion.infrastructure.adapter.inbound.request.ConfirmProposalRequest;
+export declare const ConfirmProposalRequest: typeof
+  com.munchies.suggestion.infrastructure.adapter.inbound.request.ConfirmProposalRequest;
+
+export declare const confirmProposalRequestFromJson: typeof
+  com.munchies.suggestion.infrastructure.adapter.inbound.request.confirmProposalRequestFromJson;
 
 export type SuggestItemResponse =
   com.munchies.suggestion.infrastructure.adapter.outbound.response.SuggestItemResponse;

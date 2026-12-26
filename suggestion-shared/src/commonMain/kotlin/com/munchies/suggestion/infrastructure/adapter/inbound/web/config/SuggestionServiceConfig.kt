@@ -18,13 +18,15 @@ object SuggestionServiceConfig {
    */
   const val PAST_POSITIVE_SUGGESTIONS_PATH = "/restaurant/{restaurantId}/positive"
 
-  /** Relative to [SERVICE_PATH], as the next two: `POST` a request to get a proposal of orders. */
+  /** Relative to [SERVICE_PATH], as the next three: `POST` a request to get a proposal of orders. */
   const val PROPOSE_ORDER_PATH = "/proposals"
 
   /** The proposal `{id}` of the user given by the [USER_ID_QUERY] query parameter. */
   const val GET_PROPOSAL_PATH = "/proposals/{id}"
 
   const val DISCARD_PROPOSAL_PATH = "/proposals/{id}/discard"
+
+  const val CONFIRM_PROPOSAL_PATH = "/proposals/{id}/confirm"
 
   /** Query parameter naming the user whose data is read. */
   const val USER_ID_QUERY = "userId"

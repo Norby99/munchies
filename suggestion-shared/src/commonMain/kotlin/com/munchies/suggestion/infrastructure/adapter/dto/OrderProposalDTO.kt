@@ -5,9 +5,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Orders proposed to a customer. Nothing is ordered yet.
+ * Orders proposed to a customer. Nothing is ordered until the customer confirms them.
  *
- * @property status `PROPOSED`, `DISCARDED` or `EXPIRED`.
+ * @property status `PROPOSED`, `CONFIRMED` (at least one order was sent and not refused), `DISCARDED`
+ * or `EXPIRED`.
  * @property rationale One sentence explaining the choice, written by a model.
  * @property orders One per restaurant.
  * @property budgetCents The budget the customer gave, if any.
@@ -28,7 +29,17 @@ data class OrderProposalDTO(
   val expiresAt: String,
 )
 
-/** The part of a proposal that one restaurant would prepare. */
+/**
+ * The part of a proposal that one restaurant would prepare.
+ *
+ * @property totalCents The total as proposed.
+ * @property status `PROPOSED` (not sent), `PLACING`, `PLACED`, `REFUSED` (it does not exist, and can
+ * be confirmed again) or `UNKNOWN` (it may exist: see the customer's orders).
+ * @property orderId The id of the order, once it is `PLACED`.
+ * @property placedTotalCents What the order costs, once it is `PLACED`. It differs from [totalCents]
+ * if the menu changed in the meantime.
+ * @property failure Why it was `REFUSED`.
+ */
 @JsExport
 @Serializable
 @SerialName("ProposedOrderDTO")
@@ -37,6 +48,10 @@ data class ProposedOrderDTO(
   val restaurantName: String,
   val lines: List<ProposedLineDTO>,
   val totalCents: Int,
+  val status: String = "PROPOSED",
+  val orderId: String? = null,
+  val placedTotalCents: Int? = null,
+  val failure: String? = null,
 )
 
 /**
