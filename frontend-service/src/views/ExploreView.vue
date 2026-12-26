@@ -16,29 +16,22 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDebounceFn } from '@vueuse/core'
-import { ChevronDownIcon, ChevronRightIcon, LocateFixedIcon, MapPinIcon, PhoneIcon, SearchIcon, SearchXIcon, ShoppingBagIcon, StoreIcon, UtensilsIcon, XIcon } from '@lucide/vue'
+import { ChevronRightIcon, LocateFixedIcon, MapPinIcon, PhoneIcon, SearchIcon, SearchXIcon, ShoppingBagIcon, StoreIcon, XIcon } from '@lucide/vue'
 
 import CuisineBadges from '@/components/CuisineBadges.vue'
+import CuisineMenu from '@/components/CuisineMenu.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StateBlock from '@/components/StateBlock.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Toggle } from '@/components/ui/toggle'
 import { ApiError } from '@/api/client'
 import * as restaurantsApi from '@/api/restaurants'
 import { useGeolocation } from '@/composables/useGeolocation'
-import { CUISINES, cuisineLabel, isCuisine } from '@/lib/cuisines'
+import { cuisineLabel, isCuisine } from '@/lib/cuisines'
 import type { Cuisine } from '@/lib/cuisines'
 import { useCartStore } from '@/stores/cart'
 import type { LoadStatus, Restaurant } from '@/types'
@@ -176,11 +169,6 @@ function setCuisines(wanted: Cuisine[]): void {
   searchFor(query.value)
 }
 
-function toggleCuisine(cuisine: Cuisine): void {
-  const chosen = cuisines.value
-  setCuisines(chosen.includes(cuisine) ? chosen.filter((c) => c !== cuisine) : [...chosen, cuisine])
-}
-
 async function searchNearMe(): Promise<void> {
   nearProblem.value = null
   const found = await locate(POSITION_DECIMALS)
@@ -250,31 +238,7 @@ function open(restaurant: Restaurant): void {
           <LocateFixedIcon v-else data-icon="inline-start" />
           Near me
         </Toggle>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button type="button" :variant="cuisines.length ? 'default' : 'outline'" class="h-11 px-3">
-              <UtensilsIcon data-icon="inline-start" />
-              Cuisine<template v-if="cuisines.length"> ({{ cuisines.length }})</template>
-              <ChevronDownIcon data-icon="inline-end" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="max-h-80 w-48">
-            <!-- .prevent keeps the menu open, to choose several. -->
-            <DropdownMenuCheckboxItem
-              v-for="cuisine in CUISINES"
-              :key="cuisine"
-              :model-value="cuisines.includes(cuisine)"
-              @update:model-value="toggleCuisine(cuisine)"
-              @select.prevent
-            >
-              {{ cuisineLabel(cuisine) }}
-            </DropdownMenuCheckboxItem>
-            <template v-if="cuisines.length">
-              <DropdownMenuSeparator />
-              <DropdownMenuItem @select="setCuisines([])"><XIcon /> Any cuisine</DropdownMenuItem>
-            </template>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <CuisineMenu :model-value="cuisines" @update:model-value="setCuisines" />
       </div>
       <p v-if="nearProblem" class="text-sm text-destructive" role="alert">{{ nearProblem }}</p>
     </div>
