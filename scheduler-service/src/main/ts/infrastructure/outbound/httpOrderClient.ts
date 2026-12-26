@@ -59,7 +59,7 @@ export class HttpOrderClient implements OrderClient {
     if (!order.orderId) {
       throw new OrderServiceError("order-service response had no orderId", 502);
     }
-    return { orderId: order.orderId, status: order.status };
+    return { orderId: order.orderId, status: order.status, totalCents: order.totalCents };
   }
 
   async advance(orderId: string): Promise<void> {

@@ -33,6 +33,8 @@ export interface ScheduleOrderInput {
 export interface ScheduleOrderResult {
   bookingId: string;
   orderId: string;
+  /** What the customer owes, in euro cents, as priced by order-service. */
+  totalCents: number;
   restaurantId: string;
   orderType: OrderType;
   slotStartEpochMs: number;
@@ -152,6 +154,7 @@ export class ScheduleOrder {
     return {
       bookingId,
       orderId: placed.orderId,
+      totalCents: placed.totalCents,
       restaurantId: booking.restaurantId,
       orderType: booking.orderType,
       slotStartEpochMs: booking.slotStartEpochMs,

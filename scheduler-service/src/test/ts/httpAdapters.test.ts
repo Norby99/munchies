@@ -56,7 +56,7 @@ describe("HttpOrderClient (order-shared contract)", () => {
       customerName: "Ada",
     });
 
-    expect(placed).toEqual({ orderId: "order-1", status: "PENDING" });
+    expect(placed).toEqual({ orderId: "order-1", status: "PENDING", totalCents: 900 });
     expect(calls[0].method).toBe("post");
     expect(calls[0].url).toBe("/orders/place");
     const body = JSON.parse(String(calls[0].body));
