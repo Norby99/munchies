@@ -1,9 +1,13 @@
 package com.munchies.suggestion.domain.port
 
+import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.model.SuggestionResponse
 
 interface SuggestionEngine {
+  /** The provider, model and prompt version this engine answers with; stored on every record. */
+  val descriptor: EngineDescriptor
+
   fun suggest(request: SuggestionRequest): SuggestionResult
 
   sealed interface SuggestionResult {

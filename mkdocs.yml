@@ -72,6 +72,14 @@ nav:
       - Conclusions: spe/05-conclusions.md
   - ASW:
       - Overview: asw/index.md
+      - Introduction: asw/01-introduction.md
+      - Requirements: asw/02-requirements.md
+      - Design: asw/03-design.md
+      - Technologies: asw/04-technologies.md
+      - Code: asw/05-code.md
+      - Tests: asw/06-tests.md
+      - Deployment: asw/07-deployment.md
+      - Conclusions: asw/08-conclusions.md
   - DS:
       - Overview: ds/index.md
       - Concept:

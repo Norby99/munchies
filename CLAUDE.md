@@ -52,6 +52,7 @@ microservices architecture.
 | `payment-service`           | Express.js         | Handles payment processing and integration with payment gateways.                                                                      |
 | `scheduler-service`         | Express.js         | Manages delivery scheduling and logistics. It acts as a middleware between the user and the order-service.                             |
 | `table-reservation-service` | Express.js         | Manages table reservations for restaurants.                                                                                            |
+| `suggestion-service`        | Kotlin + Micronaut | Suggests menu items from a restaurant's menu and the user's preferences through an LLM (Gemini), and records feedback on them.         |
 | `frontend-service`          | Vue.js             | Provides the user interface for customers and restaurant staff.                                                                        |
 
 Every service has both a `service` and a `shared` module. The shared module contains common code, that can be accessed
@@ -181,7 +182,11 @@ New services, and new code in existing ones, should follow this structure.
     - **Conventional Commits:** Commit messages must strictly follow the Conventional Commits specification.
 - **Local Testing:** Docker compose files are set up under `config/` (`config/kafka/docker-compose.yml`,
   `config/mongodb/docker-compose.yml`, `config/service/docker-compose.yml`) for standing up local integrations or
-  databases.
+  databases. Gradle drives them as one stack: `./gradlew composeUp` / `composeDown` (`-Preset` also wipes the data
+  volumes), `composeShowDb -Pservice=<name> [-Pcollection=<name>]` to inspect a service's database, and
+  `composeRestartFrontend` to rebuild and restart only `frontend-service` in an already running stack (the quick
+  loop for frontend changes). The tasks are defined in `build-logic/src/main/kotlin/com/munchies/tasks/compose/`;
+  see `docs/compose_structures.md`.
 
 ## Commands
 

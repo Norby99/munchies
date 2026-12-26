@@ -16,9 +16,13 @@ import java.util.*
  *   `["Vegan", "spicy "]` and `["spicy", "vegan"]` share an entry. The prompt itself keeps the
  *   user's original wording; only the key is normalised.
  *
+ * - The previously liked items, in order (id and name, as the prompt renders them). They are the
+ *   only per-user data in the prompt, so two users with the same preferences but different
+ *   histories get different keys and never share a cached answer.
+ *
  * The user id and the restaurant id are deliberately left out: the menu content already says what
- * is being asked, and nothing user-specific reaches the prompt today. Once per-user data does,
- * a hash of it must be added here.
+ * is being asked, and the liked items cover everything user-specific the prompt carries. Any other
+ * per-user data added to the prompt must be added here too.
  *
  * Every field is written as `<length>:<value>`, so no choice of values can make two different
  * requests encode to the same bytes.
@@ -46,6 +50,11 @@ object SuggestionCacheKey {
     val preferences = normalise(request.userPreferences.map { it.preference })
     field("preferences=${preferences.size}")
     preferences.forEach(::field)
+    field("liked=${request.previouslyLiked.size}")
+    request.previouslyLiked.forEach {
+      field(it.id.value)
+      field(it.name)
+    }
 
     return HexFormat.of().formatHex(digest.digest())
   }

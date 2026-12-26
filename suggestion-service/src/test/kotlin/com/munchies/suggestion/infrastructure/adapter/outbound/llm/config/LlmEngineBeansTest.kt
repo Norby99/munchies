@@ -1,11 +1,18 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 
+import com.munchies.suggestion.domain.model.EngineDescriptor
+import com.munchies.suggestion.domain.model.RestaurantId
+import com.munchies.suggestion.domain.model.SuggestionRequest
+import com.munchies.suggestion.domain.model.UserId
 import com.munchies.suggestion.domain.port.SuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.cache.SuggestionCacheProperties
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec.LLMCodec
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.CachingSuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.llm.engine.LLMSuggestionEngine
+import com.munchies.suggestion.infrastructure.adapter.outbound.stub.StubSuggestionEngine
 import dev.langchain4j.model.chat.ChatModel
+import dev.langchain4j.model.chat.request.ChatRequest
+import dev.langchain4j.model.chat.request.ResponseFormat
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel
 import dev.langchain4j.model.ollama.OllamaChatModel
 import io.kotest.assertions.throwables.shouldThrow
@@ -16,7 +23,9 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
 import java.time.Duration
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 class LlmEngineBeansTest {
   private val beans = LlmEngineBeans()
@@ -102,6 +111,14 @@ class LlmEngineBeansTest {
   }
 
   @Test
+  fun `Stub provider selects the stub engine and creates no model`() {
+    ApplicationContext.run(mapOf("suggestion.llm.provider" to "stub")).use { ctx ->
+      ctx.getBean(SuggestionEngine::class.java).shouldBeInstanceOf<StubSuggestionEngine>()
+      ctx.containsBean(ChatModel::class.java) shouldBe false
+    }
+  }
+
+  @Test
   fun `Ollama provider selects the Ollama model bean`() {
     ApplicationContext.run(mapOf("suggestion.llm.provider" to "ollama")).use { ctx ->
       ctx.getBean(ChatModel::class.java).shouldBeInstanceOf<OllamaChatModel>()
@@ -131,5 +148,55 @@ class LlmEngineBeansTest {
       bound.maxOutputTokens shouldBe 77
       bound.ollama.model shouldBe "tiny"
     }
+  }
+
+  @Test
+  fun `Engine descriptor names the active provider, its model and the prompt version`() {
+    val cached = engine(
+      props {
+        provider = LlmProperties.PROVIDER_GEMINI
+        gemini.model = "flash"
+      },
+    )
+    val bare = engine(
+      props { ollama.model = "tiny" },
+      SuggestionCacheProperties().apply { response.enabled = false },
+    )
+
+    cached.descriptor shouldBe EngineDescriptor("gemini", "flash", LLMCodec.PROMPT_VERSION)
+    bare.descriptor shouldBe EngineDescriptor("ollama", "tiny", LLMCodec.PROMPT_VERSION)
+  }
+
+  /** The response format the engine wired for [provider] sends to the model. */
+  private fun responseFormatSentTo(provider: String): ResponseFormat? {
+    val model = mock<ChatModel>()
+    val request = SuggestionRequest(
+      user = UserId("user-id"),
+      restaurantId = RestaurantId("restaurant-id"),
+      menu = emptyList(),
+      userPreferences = emptyList(),
+    )
+    beans.getLlmEngine(
+      model,
+      LLMCodec(),
+      props { this.provider = provider },
+      SuggestionCacheProperties(),
+      SimpleMeterRegistry(),
+    ).suggest(request)
+
+    val captor = argumentCaptor<ChatRequest>()
+    verify(model).chat(captor.capture())
+    return captor.firstValue.responseFormat()
+  }
+
+  @Test
+  fun `Gemini requests carry the suggestion schema`() {
+    responseFormatSentTo(LlmProperties.PROVIDER_GEMINI) shouldBe
+      SuggestionResponseSchema.responseFormat
+  }
+
+  @Test
+  fun `Ollama requests carry no schema`() {
+    responseFormatSentTo(LlmProperties.PROVIDER_OLLAMA) shouldBe null
   }
 }

@@ -28,6 +28,19 @@ To stop the running services:
 ./gradlew composeDown
 ```
 
+### Restart Only the Frontend
+
+To rebuild and restart only `frontend-service` after a frontend change, without restarting the rest of the stack:
+
+```bash
+./gradlew composeRestartFrontend
+```
+
+The rest of the stack must already be running (`./gradlew composeUp`). The task rebuilds the frontend image, which
+compiles the Vue application itself, recreates only the `munchies-frontend-service` container (other services,
+including the gateway, are left untouched) and returns once its healthcheck passes. It uses the same compose files
+and project name as `composeUp`, so a later `composeDown` stops it together with everything else.
+
 ### Delete Volumes
 
 To delete the volumes associated with the services:

@@ -1,0 +1,46 @@
+/*
+ * Preset "ocean": cool deep teal-blue on a near-white ground, a cleaner and more "app-like" look.
+ * Only the core tokens are defined here; see ../theme.css.
+ */
+:root {
+    --background: oklch(0.985 0.004 230);
+    --foreground: oklch(0.2 0.02 245);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.02 245);
+    --primary: oklch(0.5 0.12 225);
+    --primary-foreground: oklch(0.99 0.004 230);
+    --secondary: oklch(0.955 0.01 230);
+    --secondary-foreground: oklch(0.25 0.025 245);
+    --muted: oklch(0.955 0.01 230);
+    --muted-foreground: oklch(0.5 0.02 240);
+    --accent: oklch(0.945 0.03 220);
+    --accent-foreground: oklch(0.42 0.11 225);
+    --destructive: oklch(0.55 0.21 27);
+    --success: oklch(0.52 0.13 150);
+    --warning: oklch(0.55 0.12 65);
+    --info: oklch(0.5 0.14 265);
+    --border: oklch(0.91 0.01 235);
+    --input: oklch(0.88 0.012 235);
+    --radius: 0.625rem;
+}
+
+.dark {
+    --background: oklch(0.17 0.015 245);
+    --foreground: oklch(0.96 0.006 230);
+    --card: oklch(0.215 0.018 245);
+    --card-foreground: oklch(0.96 0.006 230);
+    --primary: oklch(0.74 0.12 220);
+    --primary-foreground: oklch(0.17 0.03 240);
+    --secondary: oklch(0.27 0.02 245);
+    --secondary-foreground: oklch(0.96 0.006 230);
+    --muted: oklch(0.27 0.02 245);
+    --muted-foreground: oklch(0.72 0.02 235);
+    --accent: oklch(0.3 0.05 230);
+    --accent-foreground: oklch(0.88 0.07 220);
+    --destructive: oklch(0.7 0.18 25);
+    --success: oklch(0.75 0.14 150);
+    --warning: oklch(0.8 0.13 75);
+    --info: oklch(0.76 0.11 265);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 16%);
+}

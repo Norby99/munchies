@@ -114,4 +114,28 @@ class LLMCodecTest {
     prompt shouldContain "Prompt version: ${LLMCodec.PROMPT_VERSION}"
     prompt shouldContain "likes spicy food; vegetarian"
   }
+
+  @Test
+  fun `Prompt has no previously liked section without history`() {
+    LLMCodec().encode(request) shouldNotContain "PREVIOUSLY LIKED"
+  }
+
+  @Test
+  fun `Prompt lists the previously liked items between the menu and the user context`() {
+    val prompt = LLMCodec().encode(request.copy(previouslyLiked = listOf(request.menu[1])))
+
+    prompt shouldContain "### PREVIOUSLY LIKED HERE"
+    prompt shouldContain "- item-2: Salad"
+    (prompt.indexOf("### MENU") < prompt.indexOf("### PREVIOUSLY LIKED HERE")) shouldBe true
+    (prompt.indexOf("### PREVIOUSLY LIKED HERE") < prompt.indexOf("### USER CONTEXT")) shouldBe true
+  }
+
+  @Test
+  fun `Prompt keeps the same prefix up to the menu with and without history`() {
+    val plain = LLMCodec().encode(request)
+    val withHistory = LLMCodec().encode(request.copy(previouslyLiked = listOf(request.menu[0])))
+    val prefixEnd = plain.indexOf("### USER CONTEXT")
+
+    withHistory.startsWith(plain.substring(0, prefixEnd - 1)) shouldBe true
+  }
 }

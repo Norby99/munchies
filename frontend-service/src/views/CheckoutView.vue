@@ -12,7 +12,9 @@
 // Slots come from GET /schedule/{id}/availability for the chosen day and type. Delivery slots also
 // depend on where the customer is (a trip must be able to reach them), so the customer's position
 // is asked for before delivery slots are shown; a restaurant that has not set its location and
-// capacity policy offers no delivery at all.
+// capacity policy offers no delivery at all. When the address is beyond the restaurant's delivery
+// range the scheduler says so, and the page explains it and shows the range on a map instead of
+// suggesting another day.
 //
 // On success the cart is emptied and the user lands on the order page, where they can pay.
 
@@ -24,12 +26,15 @@ import {
   CalendarXIcon,
   CircleAlertIcon,
   LocateFixedIcon,
+  MapIcon,
+  MapPinOffIcon,
   ShoppingBagIcon,
   StoreIcon,
   UtensilsIcon,
 } from '@lucide/vue'
 
 import ChoiceCard from '@/components/ChoiceCard.vue'
+import DeliveryAreaDialog from '@/components/DeliveryAreaDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StateBlock from '@/components/StateBlock.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -45,7 +50,8 @@ import { ApiError } from '@/api/client'
 import * as ordersApi from '@/api/orders'
 import * as reservationsApi from '@/api/reservations'
 import * as scheduleApi from '@/api/schedule'
-import type { AvailableSlot, GeoPoint } from '@/api/schedule'
+import type { AvailableSlot, DeliveryUnavailableReason, GeoPoint } from '@/api/schedule'
+import { useDeliveryArea } from '@/composables/useDeliveryArea'
 import { useOnline } from '@/composables/useOnline'
 import { useRestaurantCatalog } from '@/composables/useRestaurantCatalog'
 import { useCartStore } from '@/stores/cart'
@@ -104,6 +110,10 @@ const slotsLoading = ref(false)
 const slotsError = ref<string | null>(null)
 // False when the restaurant does not offer the chosen order type (delivery not set up).
 const typeOffered = ref(true)
+// Set when no day can work for this address; null when it is only this day that is full.
+const deliveryUnavailable = ref<DeliveryUnavailableReason | null>(null)
+const { area: deliveryArea } = useDeliveryArea(() => props.restaurantId)
+const deliveryAreaOpen = ref(false)
 const locating = ref(false)
 // The customer's active reservations at this restaurant, which make "At my table" available.
 const tableReservations = ref<Reservation[]>([])
@@ -159,6 +169,7 @@ let slotsRequest = 0
 async function fetchSlots(): Promise<void> {
   const request = ++slotsRequest
   slotsError.value = null
+  deliveryUnavailable.value = null
   const orderType = form.orderType
   if (orderType === 'DINE_IN') {
     slots.value = []
@@ -182,6 +193,7 @@ async function fetchSlots(): Promise<void> {
     if (request !== slotsRequest) return
     typeOffered.value = availability.slotMinutes > 0
     slots.value = availability.ranges
+    deliveryUnavailable.value = availability.unavailableReason ?? null
   } catch (err) {
     if (request !== slotsRequest) return
     slots.value = []
@@ -312,6 +324,14 @@ function backToMenu(): void {
     </Button>
     <PageHeader eyebrow="Checkout" :title="catalog.restaurant.value?.name ?? 'Your order'" />
 
+    <DeliveryAreaDialog
+      v-if="deliveryArea"
+      v-model:open="deliveryAreaOpen"
+      :restaurant-name="catalog.restaurant.value?.name ?? 'This restaurant'"
+      :area="deliveryArea"
+      :customer="position"
+    />
+
     <StateBlock
       :status="status"
       empty-title="Your bag is empty"
@@ -424,6 +444,16 @@ function backToMenu(): void {
                   <BikeIcon />
                   <AlertTitle>This restaurant does not deliver yet</AlertTitle>
                   <AlertDescription>You can still order for takeaway.</AlertDescription>
+                </Alert>
+                <Alert v-else-if="deliveryUnavailable" role="status">
+                  <MapPinOffIcon />
+                  <AlertTitle>This address is outside the restaurant's delivery range</AlertTitle>
+                  <AlertDescription class="flex flex-col items-start gap-3">
+                    <p>No day will work for this position. You can still order for takeaway.</p>
+                    <Button v-if="deliveryArea" type="button" variant="outline" size="sm" @click="deliveryAreaOpen = true">
+                      <MapIcon data-icon="inline-start" /> See the delivery area
+                    </Button>
+                  </AlertDescription>
                 </Alert>
                 <p v-else-if="slots.length === 0" class="flex items-center gap-2 text-sm text-muted-foreground">
                   <CalendarXIcon class="size-4" aria-hidden="true" /> No times left on this day: try another one.

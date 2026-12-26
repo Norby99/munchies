@@ -36,7 +36,11 @@ Features currently backed by gateway routes
       "At my table" and sends the reservation id to `POST /orders/place`, bypassing the scheduler;
     - pay an order;
     - list own orders and follow the status of each one, updated live (see below);
-    - follow the driver of a delivery that is on the way, on a map (`scheduler-service`).
+    - follow the driver of a delivery that is on the way, on a map (`scheduler-service`);
+    - see where a restaurant delivers, on a map (`components/DeliveryAreaDialog.vue`): a circle around it of
+      half its km per trip, with the manager's delivery zones dashed as preferred areas, merged where they
+      touch or overlap (they only group deliveries, they never limit the range) and a legend; the checkout opens it when the address is out
+      of range.
 - **Live notifications (both roles)**: the WebSocket described in
   [Communication with the gateway](#communication-with-the-gateway) (`api/live.ts`, `stores/live.ts`). Screens
   showing orders or reservations refresh when a notification concerns them (`composables/useLiveUpdates.ts`), and
@@ -52,7 +56,8 @@ Features currently backed by gateway routes
     - configure each restaurant's tables (number and seats), which makes it bookable;
     - see a restaurant's reservations day by day (read-only: only the customer changes or cancels them);
     - see incoming orders and advance their status through the order lifecycle;
-    - see where the driver of a delivery on the way is.
+    - see where the driver of a delivery on the way is;
+    - set each restaurant's position, drivers and delivery zones on a map (`views/ManagerDeliveryView.vue`).
 
 Delivery scheduling (`scheduler-service`) is used by the checkout (time slots) and the manager's order board
 (kitchen load, advancing orders). Do not add polling loops: data refreshes on navigation, on user action, and on
@@ -112,7 +117,8 @@ src/
   api/               the only place that performs HTTP calls; one module per backend area
                      (user, restaurant, order, ...) plus a shared client
   types/             TypeScript types for API payloads and view models
-  assets/index.css   Tailwind entry point and theme tokens (see "Styling")
+  assets/index.css   Tailwind entry point, maps theme tokens to utilities (see "Styling")
+  assets/theme.css   selects the active color preset from assets/themes/ (see "Styling")
 scripts/shadcn-vue.sh  runs the shadcn-vue CLI in Docker (see "UI components")
 ```
 
@@ -205,8 +211,11 @@ theming and the MCP server: follow it whenever adding or changing UI.
 Styling uses **Tailwind CSS only**, as required by shadcn-vue. SCSS and Bootstrap are not used.
 
 - **Theme tokens are CSS variables** (shadcn-vue theming: `--background`, `--foreground`, `--primary`,
-  `--muted-foreground`, `--radius`, ...) defined in the Tailwind entry stylesheet, with a light and a dark theme.
-  Change the look of the app by changing these tokens, not by overriding colors per component.
+  `--muted-foreground`, `--radius`, ...), with a light (`:root`) and a dark (`.dark`) value each. The core tokens
+  live in a preset under `src/assets/themes/` (`tomato`, `basil`, `ocean`, `mono`); `src/assets/theme.css` picks
+  the active one with a single `@import` and documents what each token paints. Secondary tokens (ring, popover,
+  sidebar, chart) are derived from the core ones in `index.css`. Change the look of the app by switching or
+  editing a preset, not by overriding colors per component.
 - **Use semantic utility classes** (`bg-primary`, `text-muted-foreground`, `border-border`), never raw palette
   values (`bg-blue-500`) or hard-coded colors; no manual `dark:` color overrides.
 - **Layout with Tailwind utilities**: `flex`/`grid` with `gap-*` (not `space-x-*`/`space-y-*`), `size-*` for equal
@@ -250,6 +259,10 @@ discussed at the oral exam.
 - The service is started by `config/service/docker-compose.yml` as `munchies-frontend-service`: built from this
   directory, it listens on port `8080` inside the container (mapped to `5173` on the host), reads `GATEWAY_URL` from
   the environment, depends on `gateway-service` being healthy, and must answer `GET /health` for its healthcheck.
+- To try a frontend change in the full stack, run `./gradlew composeRestartFrontend` with the stack already up
+  (`./gradlew composeUp`): it rebuilds this image and recreates only this container, leaving the gateway and the
+  other services running. For fast iteration on the UI alone, `npm run dev` (hot reload on `localhost:5173`, API
+  proxied to the gateway on `localhost:8086`) is quicker still.
 - The production image serves the static `dist/` bundle produced by `vite build` and proxies API calls to
   `GATEWAY_URL`. Unknown paths must fall back to `index.html` so that history-mode routes survive a page reload.
 

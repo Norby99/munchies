@@ -1,0 +1,36 @@
+/*
+ * Active color theme of the frontend: THE file to edit to try a different look.
+ *
+ * How to switch preset: change the single @import below to another file in ./themes/
+ * (tomato, basil, ocean, mono). With `npm run dev` running, Vite hot-reloads the change instantly.
+ *
+ * How to create a new preset: copy one of the files in ./themes/ (e.g. themes/mono.css -> themes/mine.css),
+ * edit its values, then point the @import at it. Each preset defines the same core tokens twice:
+ *   - in `:root`  for the light mode,
+ *   - in `.dark`  for the dark mode (the `dark` class is set on <html> by composables/useTheme.ts).
+ *
+ * What each token paints:
+ *   --background / --foreground                 page ground and default text
+ *   --card / --card-foreground                  cards, dialogs, dropdowns (popover follows card)
+ *   --primary / --primary-foreground            main buttons, links, focus ring, active nav items
+ *   --secondary / --secondary-foreground        secondary buttons
+ *   --muted / --muted-foreground                subtle surfaces and hint/secondary text
+ *   --accent / --accent-foreground              hover and selected states (menus, list items)
+ *   --destructive, --success, --warning, --info status colors (order states, errors); used as text
+ *                                               on a light tint of themselves, so they must read on --background
+ *   --border / --input                          dividers, outlines, form field borders
+ *   --radius                                    base corner radius (all other radii scale from it)
+ *
+ * Any CSS color syntax works (#e4572e, rgb(...), hsl(...), oklch(...)). oklch(L C H) is recommended because
+ * it is easy to tune by hand: L = lightness 0..1, C = colorfulness 0..~0.3, H = hue angle 0..360
+ * (about 30 red, 70 orange, 100 yellow, 150 green, 220 cyan, 260 blue, 300 purple, 350 pink).
+ * Keeping the same L when changing H keeps the contrast roughly the same.
+ *
+ * Accessibility: every foreground/background pair should keep a WCAG AA contrast of at least 4.5:1, in both
+ * modes. A light theme wants a darker --primary (L around 0.5-0.57) with light text on it; a dark theme wants
+ * a lighter --primary (L around 0.7-0.75) with dark text on it.
+ *
+ * Tip: to tune values live, open the browser devtools, select <html> and edit the variables in the
+ * `:root` / `.dark` rule; copy the values you like back into the preset file.
+ */
+@import "./themes/tomato.css";

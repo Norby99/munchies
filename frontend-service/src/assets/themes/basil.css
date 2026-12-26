@@ -1,0 +1,46 @@
+/*
+ * Preset "basil": fresh herb green on a soft cream ground, with a calmer, more "organic" feel.
+ * Only the core tokens are defined here; see ../theme.css.
+ */
+:root {
+    --background: oklch(0.985 0.008 100);
+    --foreground: oklch(0.21 0.02 140);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.21 0.02 140);
+    --primary: oklch(0.5 0.12 150);
+    --primary-foreground: oklch(0.99 0.005 120);
+    --secondary: oklch(0.955 0.012 120);
+    --secondary-foreground: oklch(0.26 0.025 140);
+    --muted: oklch(0.955 0.012 120);
+    --muted-foreground: oklch(0.5 0.02 130);
+    --accent: oklch(0.945 0.035 140);
+    --accent-foreground: oklch(0.4 0.1 150);
+    --destructive: oklch(0.55 0.21 27);
+    --success: oklch(0.5 0.12 160);
+    --warning: oklch(0.55 0.12 65);
+    --info: oklch(0.52 0.14 250);
+    --border: oklch(0.91 0.014 120);
+    --input: oklch(0.88 0.016 120);
+    --radius: 0.75rem;
+}
+
+.dark {
+    --background: oklch(0.17 0.012 150);
+    --foreground: oklch(0.96 0.01 120);
+    --card: oklch(0.215 0.014 150);
+    --card-foreground: oklch(0.96 0.01 120);
+    --primary: oklch(0.74 0.14 150);
+    --primary-foreground: oklch(0.17 0.03 150);
+    --secondary: oklch(0.27 0.016 150);
+    --secondary-foreground: oklch(0.96 0.01 120);
+    --muted: oklch(0.27 0.016 150);
+    --muted-foreground: oklch(0.72 0.018 130);
+    --accent: oklch(0.3 0.045 150);
+    --accent-foreground: oklch(0.88 0.08 140);
+    --destructive: oklch(0.7 0.18 25);
+    --success: oklch(0.76 0.13 160);
+    --warning: oklch(0.8 0.13 75);
+    --info: oklch(0.75 0.12 250);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 16%);
+}
