@@ -14,10 +14,11 @@ import { request } from "../internal-client";
 import { SimpleRoute } from "../simple-route";
 
 /**
- * GET /restaurants/?q=<text>&lat=<n>&lng=<n>&radiusKm=<n>: customer search of restaurants by name
- * or address, optionally near a point. Only these query parameters are forwarded (anything else
- * the client adds is dropped); a missing or blank `q` matches every restaurant. The point and the
- * radius are forwarded as they are: restaurant-service validates them.
+ * GET /restaurants/?q=<text>&lat=<n>&lng=<n>&radiusKm=<n>&cuisine=<names>: customer search of
+ * restaurants by name or address, optionally near a point and by cuisine (names separated by
+ * commas). Only these query parameters are forwarded (anything else the client adds is dropped); a
+ * missing or blank `q` matches every restaurant. The others are forwarded as they are:
+ * restaurant-service validates them.
  */
 export class SearchRestaurantsRoute
   extends SearchRestaurantsAPI<SearchRestaurantsResponse | ErrorResponse>
@@ -41,6 +42,7 @@ export class SearchRestaurantsRoute
     lat?: string | null,
     lng?: string | null,
     radiusKm?: string | null,
+    cuisine?: string | null,
   ): Promise<SearchRestaurantsResponse | ErrorResponse> {
     const uri = process.env.RESTAURANT_SERVICE_URL;
     if (!uri)
@@ -51,12 +53,13 @@ export class SearchRestaurantsRoute
     const params = new URLSearchParams({
       [RestaurantServiceConfig.SEARCH_QUERY_PARAM]: query,
     });
-    const area = {
+    const filters = {
       [RestaurantServiceConfig.LAT_QUERY_PARAM]: lat,
       [RestaurantServiceConfig.LNG_QUERY_PARAM]: lng,
       [RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM]: radiusKm,
+      [RestaurantServiceConfig.CUISINE_QUERY_PARAM]: cuisine,
     };
-    for (const [name, value] of Object.entries(area)) {
+    for (const [name, value] of Object.entries(filters)) {
       if (value != null) params.set(name, value);
     }
     return request<SearchRestaurantsResponse>(
@@ -87,6 +90,7 @@ export class SearchRestaurantsRoute
           param(RestaurantServiceConfig.LAT_QUERY_PARAM),
           param(RestaurantServiceConfig.LNG_QUERY_PARAM),
           param(RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM),
+          param(RestaurantServiceConfig.CUISINE_QUERY_PARAM),
         );
       } catch (err: any) {
         return new ErrorResponse(

@@ -84,12 +84,32 @@ describe("SearchRestaurantsRoute", () => {
     );
   });
 
+  it("forwards the cuisines, alone or together with the text and the point", async () => {
+    process.env.RESTAURANT_SERVICE_URL = "http://restaurant-service";
+    const spy = vi.spyOn(internalClient, "request").mockResolvedValue(ok);
+    const route = new SearchRestaurantsRoute();
+
+    await route.forward({ query: { cuisine: "PIZZA,SUSHI" }, user: customer } as any);
+    await route.forward({
+      query: { cuisine: "PIZZA", q: "bella", lat: "44.139", lng: "12.243", radiusKm: "5" },
+      user: customer,
+    } as any);
+
+    // The comma is encoded; restaurant-service decodes it before splitting the names.
+    expect(spy.mock.calls[0][0]).toBe(
+      "http://restaurant-service/restaurants/?q=&cuisine=PIZZA%2CSUSHI",
+    );
+    expect(spy.mock.calls[1][0]).toBe(
+      "http://restaurant-service/restaurants/?q=bella&lat=44.139&lng=12.243&radiusKm=5&cuisine=PIZZA",
+    );
+  });
+
   it("leaves null and missing values out of the URL, never writing them as text", async () => {
     process.env.RESTAURANT_SERVICE_URL = "http://restaurant-service";
     const spy = vi.spyOn(internalClient, "request").mockResolvedValue(ok);
     const route = new SearchRestaurantsRoute();
 
-    await route.searchRestaurants("pizza", null, null, null);
+    await route.searchRestaurants("pizza", null, null, null, null);
     await route.searchRestaurants("pizza");
 
     for (const call of spy.mock.calls) {
