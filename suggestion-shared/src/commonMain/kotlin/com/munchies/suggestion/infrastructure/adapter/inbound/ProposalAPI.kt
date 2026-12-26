@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound
 
+import com.munchies.suggestion.infrastructure.adapter.inbound.request.ConfirmProposalRequest
 import com.munchies.suggestion.infrastructure.adapter.inbound.request.DiscardProposalRequest
 import com.munchies.suggestion.infrastructure.adapter.inbound.request.ProposeOrderRequest
 import kotlin.js.JsExport
@@ -26,5 +27,16 @@ object ProposalAPI {
      * @param request The id of the customer discarding it.
      */
     fun discardProposal(id: String, request: DiscardProposalRequest): Response
+  }
+
+  interface ConfirmProposalAPI<Response> {
+    /**
+     * Places orders of the proposal. A success only means that they were sent: each order in the
+     * answer tells what became of it.
+     *
+     * @param id The proposal id.
+     * @param request The orders to place, and how to receive them.
+     */
+    fun confirmProposal(id: String, request: ConfirmProposalRequest): Response
   }
 }

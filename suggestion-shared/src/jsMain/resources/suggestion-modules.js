@@ -7,6 +7,8 @@ const _dto = _suggestion.infrastructure.adapter.dto;
 
 module.exports = {
   // DTOs
+  ConfirmedOrderDTO: _dto.ConfirmedOrderDTO,
+  ConfirmProposalDTO: _dto.ConfirmProposalDTO,
   FeedbackDTO: _dto.FeedbackDTO,
   MenuItemDTO: _dto.MenuItemDTO,
   OrderProposalDTO: _dto.OrderProposalDTO,
@@ -32,6 +34,7 @@ module.exports = {
   ProposeOrderAPI: _inbound.JsProposeOrderAPI,
   GetProposalAPI: _inbound.JsGetProposalAPI,
   DiscardProposalAPI: _inbound.JsDiscardProposalAPI,
+  ConfirmProposalAPI: _inbound.JsConfirmProposalAPI,
 
   // Request & Deserializer
   SuggestItemRequest: _inbound.request.SuggestItemRequest,
@@ -42,6 +45,8 @@ module.exports = {
   proposeOrderRequestFromJson: _inbound.request.proposeOrderRequestFromJson,
   DiscardProposalRequest: _inbound.request.DiscardProposalRequest,
   discardProposalRequestFromJson: _inbound.request.discardProposalRequestFromJson,
+  ConfirmProposalRequest: _inbound.request.ConfirmProposalRequest,
+  confirmProposalRequestFromJson: _inbound.request.confirmProposalRequestFromJson,
 
   // Response & Deserializer
   SuggestItemResponse: _outbound.response.SuggestItemResponse,
