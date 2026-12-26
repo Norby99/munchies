@@ -131,16 +131,18 @@ class RestaurantControllerTest {
   // --- Search ---
 
   @Test
-  fun `should search with the text, the point and the radius it was given`() = runBlocking {
+  fun `should search with the text, the area and the cuisines it was given`() = runBlocking {
     coEvery { restaurantService.searchRestaurants(any()) } returns
       SearchRestaurantsResult.Success(listOf(sampleRestaurant()))
 
-    val response = controller.searchRestaurants("roma", "44.14", "12.24", "5")
+    val response = controller.searchRestaurants("roma", "44.14", "12.24", "5", "PIZZA, SUSHI")
 
     assertEquals(HttpStatus.OK, response.status)
     assertEquals(listOf("Trattoria Roma"), response.body().result.map { it.name })
     coVerify {
-      restaurantService.searchRestaurants(SearchRestaurantsCommand("roma", 44.14, 12.24, 5.0))
+      restaurantService.searchRestaurants(
+        SearchRestaurantsCommand("roma", 44.14, 12.24, 5.0, listOf("PIZZA", "SUSHI")),
+      )
     }
   }
 
@@ -149,9 +151,10 @@ class RestaurantControllerTest {
     coEvery { restaurantService.searchRestaurants(any()) } returns
       SearchRestaurantsResult.Success(emptyList())
 
-    controller.searchRestaurants(null, null, null, null)
+    controller.searchRestaurants(null, null, null, null, null)
+    controller.searchRestaurants("", null, null, null, " ")
 
-    coVerify { restaurantService.searchRestaurants(SearchRestaurantsCommand("")) }
+    coVerify(exactly = 2) { restaurantService.searchRestaurants(SearchRestaurantsCommand("")) }
   }
 
   @Test
@@ -160,7 +163,7 @@ class RestaurantControllerTest {
       SearchRestaurantsResult.ValidationError("lat and lng must be given together")
 
     val exception = assertThrows<ValidationException> {
-      controller.searchRestaurants(null, "44.14", null, null)
+      controller.searchRestaurants(null, "44.14", null, null, null)
     }
 
     assertEquals("lat and lng must be given together", exception.message)

@@ -3,6 +3,7 @@ package com.munchies.restaurant.application.usecase.restaurant
 import com.munchies.restaurant.domain.aggregate.Restaurant
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
@@ -164,6 +165,60 @@ class SearchRestaurantsTest {
 
     listOf(0.0, -1.0, 10.1, Double.NaN).forEach { assertInvalid(near(radiusKm = it)) }
     assertEquals(listOf("Here"), names(near(radiusKm = 10.0)))
+  }
+
+  // --- By cuisine ---
+
+  private fun saveCooking(name: String, vararg cuisines: Cuisine) {
+    repository.save(restaurant(name).apply { updateCuisines(cuisines.toList()) })
+  }
+
+  private fun cooking(vararg cuisines: String, query: String = "") =
+    SearchRestaurantsCommand(query, cuisines = cuisines.toList())
+
+  @Test
+  fun `by cuisine, keeps the restaurants with any of them, sorted by name`() = runBlocking {
+    saveCooking("Zio Pino", Cuisine.ITALIAN, Cuisine.PIZZA)
+    saveCooking("Kyoto", Cuisine.JAPANESE, Cuisine.SUSHI)
+    saveCooking("El Paso", Cuisine.MEXICAN)
+
+    // The restaurants of setUp have no cuisines: they are left out, whatever their name says.
+    assertEquals(listOf("Zio Pino"), names(cooking("PIZZA")))
+    assertEquals(listOf("Kyoto", "Zio Pino"), names(cooking("PIZZA", "SUSHI", "JAPANESE")))
+    assertEquals(emptyList<String>(), names(cooking("VEGAN")))
+  }
+
+  @Test
+  fun `by cuisine, the text and the area still filter`() = runBlocking {
+    saveAt(0.5, "Pizza Near")
+    saveAt(5.0, "Pizza Far")
+    saveAt(0.2, "Sushi Near")
+    repository.search("").filter { it.location != null }.forEach {
+      it.updateCuisines(listOf(if ("Pizza" in it.name.value) Cuisine.PIZZA else Cuisine.SUSHI))
+      repository.update(it)
+    }
+
+    assertEquals(listOf("Pizza Near"), names(near().copy(cuisines = listOf("PIZZA"))))
+    assertEquals(
+      listOf("Sushi Near", "Pizza Near"),
+      names(near().copy(cuisines = listOf("PIZZA", "SUSHI"))),
+    )
+    assertEquals(listOf("Pizza Far"), names(cooking("PIZZA", query = "far")))
+  }
+
+  @Test
+  fun `by cuisine, a match is found however many other restaurants there are`() = runBlocking {
+    repeat(SearchRestaurantsUseCase.MAX_RESULTS + 5) { saveCooking("Bar $it", Cuisine.BURGER) }
+    saveCooking("Zeta", Cuisine.THAI)
+
+    assertEquals(listOf("Zeta"), names(cooking("THAI")))
+  }
+
+  @Test
+  fun `a cuisine outside the list is a validation error`() = runBlocking {
+    assertInvalid(cooking("PIZZA", "KEBAB"))
+    assertInvalid(cooking("pizza"))
+    assertInvalid(cooking(""))
   }
 
   private companion object {

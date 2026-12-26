@@ -7,6 +7,7 @@ import com.munchies.restaurant.domain.repository.RestaurantRepository
 import com.munchies.restaurant.domain.valueobject.RestaurantId
 import com.munchies.restaurant.domain.valueobject.UserId
 import com.munchies.restaurant.domain.valueobject.restaurant.Address
+import com.munchies.restaurant.domain.valueobject.restaurant.Cuisine
 import com.munchies.restaurant.domain.valueobject.restaurant.Email
 import com.munchies.restaurant.domain.valueobject.restaurant.GeoPoint
 import com.munchies.restaurant.domain.valueobject.restaurant.Phone
@@ -96,12 +97,16 @@ class GetManagerRestaurantsUseCase(
  * With a point ([lat] and [lng], always together), only the restaurants within [radiusKm] of it are
  * returned, nearest first. Restaurants whose location is not set are then left out. The distance is
  * a straight line: whether an address can be delivered to is scheduler-service's decision.
+ *
+ * With [cuisines], names not checked yet, only the restaurants with at least one of them are
+ * returned; those whose manager has not chosen any are then left out.
  */
 data class SearchRestaurantsCommand(
   val query: String,
   val lat: Double? = null,
   val lng: Double? = null,
   val radiusKm: Double? = null,
+  val cuisines: List<String> = emptyList(),
 )
 
 sealed interface SearchRestaurantsResult {
@@ -120,20 +125,25 @@ class SearchRestaurantsUseCase(
 
   private data class Area(val centre: GeoPoint, val radiusKm: Double)
 
+  /** What to keep of the restaurants matching the text; null or empty means no filter. */
+  private data class Filters(val area: Area?, val cuisines: Set<Cuisine>)
+
   override suspend operator fun invoke(command: SearchRestaurantsCommand): SearchRestaurantsResult {
     val query = command.query.trim()
-    val area = runCatching {
+    val filters = runCatching {
       require(query.length <= MAX_QUERY_LENGTH) {
         "The search text cannot exceed $MAX_QUERY_LENGTH characters"
       }
-      areaOf(command)
+      Filters(areaOf(command), command.cuisines.map { Cuisine.of(it) }.toSet())
     }.getOrElse { return SearchRestaurantsResult.ValidationError(it.message.orEmpty()) }
 
     // Sorted by name for a stable, readable list, and capped so that a blank or very short
     // query cannot return the whole collection in one response. The cap comes last: applied
-    // earlier, it could drop the nearest restaurants.
-    val byName = repository.search(query).sortedBy { it.name.value.lowercase() }
-    val restaurants = if (area == null) byName else byName.nearestIn(area)
+    // earlier, it could drop the nearest restaurants, or the only ones with the right cuisine.
+    val byName = repository.search(query)
+      .filter { filters.cuisines.isEmpty() || it.cuisines.any(filters.cuisines::contains) }
+      .sortedBy { it.name.value.lowercase() }
+    val restaurants = if (filters.area == null) byName else byName.nearestIn(filters.area)
     return SearchRestaurantsResult.Success(restaurants.take(MAX_RESULTS))
   }
 

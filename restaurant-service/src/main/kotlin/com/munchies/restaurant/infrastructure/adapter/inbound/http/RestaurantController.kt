@@ -65,7 +65,8 @@ class RestaurantController(private val restaurantService: RestaurantService) {
 
   /**
    * Customer search by name or address; `q` missing or blank lists every restaurant. With `lat` and
-   * `lng`, only those within `radiusKm`, nearest first (see [SearchRestaurantsCommand]).
+   * `lng`, only those within `radiusKm`, nearest first. With `cuisine` (names separated by commas),
+   * only those with at least one of them. See [SearchRestaurantsCommand].
    *
    * The numbers are read as text because Micronaut turns an unreadable optional number into a
    * missing one, which would silently search everywhere.
@@ -76,12 +77,14 @@ class RestaurantController(private val restaurantService: RestaurantService) {
     @QueryValue(RestaurantServiceConfig.LAT_QUERY_PARAM) lat: String?,
     @QueryValue(RestaurantServiceConfig.LNG_QUERY_PARAM) lng: String?,
     @QueryValue(RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM) radiusKm: String?,
+    @QueryValue(RestaurantServiceConfig.CUISINE_QUERY_PARAM) cuisine: String?,
   ): HttpResponse<SearchRestaurantsResponse> {
     val command = SearchRestaurantsCommand(
       query = q.orEmpty(),
       lat = numberOrNull(RestaurantServiceConfig.LAT_QUERY_PARAM, lat),
       lng = numberOrNull(RestaurantServiceConfig.LNG_QUERY_PARAM, lng),
       radiusKm = numberOrNull(RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM, radiusKm),
+      cuisines = cuisine?.takeIf { it.isNotBlank() }?.split(',')?.map { it.trim() }.orEmpty(),
     )
     return when (val result = restaurantService.searchRestaurants(command)) {
       is SearchRestaurantsResult.Success -> HttpResponse.ok(result.toResponse())
