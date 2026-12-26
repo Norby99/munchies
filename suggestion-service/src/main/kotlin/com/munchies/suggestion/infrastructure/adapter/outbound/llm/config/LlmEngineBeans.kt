@@ -2,6 +2,7 @@ package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 
 import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.SuggestionRequest
+import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.SuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CacheCounters
@@ -61,7 +62,7 @@ class LlmEngineBeans {
     .build()
 
   @Singleton
-  fun suggestionCodec(): Codec<SuggestionRequest> = LLMCodec()
+  fun suggestionCodec(): Codec<SuggestionRequest, SuggestionResponse> = LLMCodec()
 
   /** Created at startup, so that the warning is seen before the first suggestion. */
   @Context
@@ -76,7 +77,7 @@ class LlmEngineBeans {
   @Requires(property = "suggestion.llm.provider", notEquals = LlmProperties.PROVIDER_STUB)
   fun getLlmEngine(
     model: ChatModel,
-    codec: Codec<SuggestionRequest>,
+    codec: Codec<SuggestionRequest, SuggestionResponse>,
     llmProperties: LlmProperties,
     cacheProperties: SuggestionCacheProperties,
     meterRegistry: MeterRegistry,

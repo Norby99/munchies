@@ -1,11 +1,12 @@
 package com.munchies.suggestion.domain.port
-import com.munchies.suggestion.domain.model.SuggestionResponse
+
 import com.munchies.suggestion.domain.port.JsonParser.JsonParserResult.Companion.JsonParserSuccess
 
-interface Codec<Input> {
-  val parser: JsonParser
+/** Turns an [Input] into the text a model is asked, and the model's raw text into an [Output]. */
+interface Codec<Input, out Output : Any> {
+  val parser: JsonParser<Output>
 
-  fun decode(raw: String): CodecResult = when (val res = parser.parse(raw)) {
+  fun decode(raw: String): CodecResult<Output> = when (val res = parser.parse(raw)) {
     is JsonParserSuccess -> CodecResult.Companion.CodecSuccess(res.result)
     else -> CodecResult.Companion.MalformedCodecResult
   }
@@ -14,10 +15,10 @@ interface Codec<Input> {
 
   fun Input.render(): String
 
-  sealed interface CodecResult {
+  sealed interface CodecResult<out Output> {
     companion object {
-      data class CodecSuccess(val result: SuggestionResponse) : CodecResult
-      data object MalformedCodecResult : CodecResult
+      data class CodecSuccess<out Output>(val result: Output) : CodecResult<Output>
+      data object MalformedCodecResult : CodecResult<Nothing>
     }
   }
 }
