@@ -4,12 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthRole, ErrorResponse } from "munchies-commons/kotlin/commons-modules";
 import {
   getPastPositiveSuggestionsResponseFromJson,
+  orderProposalResponseFromJson,
   submitFeedbackResponseFromJson,
   suggestItemResponseFromJson,
 } from "munchies-suggestion-service-shared/kotlin/suggestion-modules";
 import { applyRoutes } from "../../main/ts/infrastructure/adapter/middleware/routes/routes";
 import * as internalClient from "../../main/ts/infrastructure/adapter/middleware/routes/internal-client";
+import { DiscardProposalRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/discard-proposal.route";
 import { GetPastPositiveSuggestionsRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/get-past-positive-suggestions.route";
+import { GetProposalRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/get-proposal.route";
+import { ProposeOrderRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/propose-order.route";
 import { SubmitFeedbackRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/submit-feedback.route";
 import { SuggestMenuItemRoute } from "../../main/ts/infrastructure/adapter/middleware/routes/suggestion/suggest-menu-item.route";
 
@@ -38,6 +42,29 @@ const POSITIVES_JSON = JSON.stringify({
   ],
 });
 
+const PROPOSAL_JSON = JSON.stringify({
+  code: 200,
+  result: {
+    id: "prop-1",
+    status: "PROPOSED",
+    rationale: "A bit of both",
+    orders: [
+      {
+        restaurantId: "rest-1",
+        restaurantName: "Da Mario",
+        lines: [
+          { itemId: "item-1", name: "Diavola", quantity: 2, unitPriceCents: 950, reason: "Spicy" },
+        ],
+        totalCents: 1900,
+      },
+    ],
+    totalCents: 1900,
+    budgetCents: null,
+    overBudgetCents: 0,
+    expiresAt: "2026-12-26T12:30:00Z",
+  },
+});
+
 const customer = { id: "cust-1", role: AuthRole.CUSTOMER };
 
 const suggestRequest = () =>
@@ -60,6 +87,17 @@ const feedbackRequest = () =>
     body: Buffer.from(
       JSON.stringify({ dto: { userId: "someone-else", signal: "ACCEPTED", itemId: "item-1" } }),
     ),
+    user: customer,
+  }) as any;
+
+const proposeRequest = (dto: object = { userId: "someone-else", request: "pizza for two" }) =>
+  ({ body: Buffer.from(JSON.stringify({ dto })), user: customer }) as any;
+
+const proposalRequest = () =>
+  ({
+    params: { id: "prop-1" },
+    query: { userId: "someone-else" },
+    body: Buffer.from(JSON.stringify({ userId: "someone-else" })),
     user: customer,
   }) as any;
 
@@ -117,12 +155,18 @@ describe("suggestion routes", () => {
         "POST /suggestion",
         "POST /suggestion/:id/feedback",
         "GET /suggestion/restaurant/:restaurantId/positive",
+        "POST /suggestion/proposals",
+        "GET /suggestion/proposals/:id",
+        "POST /suggestion/proposals/:id/discard",
       ]),
     );
     for (const route of [
       new SuggestMenuItemRoute(),
       new SubmitFeedbackRoute(),
       new GetPastPositiveSuggestionsRoute(),
+      new ProposeOrderRoute(),
+      new GetProposalRoute(),
+      new DiscardProposalRoute(),
     ]) {
       expect(route.authRole?.name).toBe(AuthRole.CUSTOMER.name);
     }
@@ -132,6 +176,9 @@ describe("suggestion routes", () => {
     ["suggest", () => new SuggestMenuItemRoute().forward(suggestRequest())],
     ["feedback", () => new SubmitFeedbackRoute().forward(feedbackRequest())],
     ["past positives", () => new GetPastPositiveSuggestionsRoute().forward(positivesRequest())],
+    ["propose", () => new ProposeOrderRoute().forward(proposeRequest())],
+    ["get proposal", () => new GetProposalRoute().forward(proposalRequest())],
+    ["discard proposal", () => new DiscardProposalRoute().forward(proposalRequest())],
   ])("%s answers 500 when SUGGESTION_SERVICE_URL is missing", async (_name, forward) => {
     delete process.env.SUGGESTION_SERVICE_URL;
     const spy = vi.spyOn(internalClient, "request");
@@ -191,6 +238,50 @@ describe("suggestion routes", () => {
     expect((spy.mock.calls[0][1] as any).name).toBe("GET");
   });
 
+  it("propose stamps the caller's id and waits up to 45 s for the model", async () => {
+    const spy = vi
+      .spyOn(internalClient, "request")
+      .mockResolvedValue(orderProposalResponseFromJson(PROPOSAL_JSON));
+    const wanted = { request: "pizza", cuisines: ["PIZZA"], lat: 44.1, lng: 12.2, budgetCents: 2500 };
+
+    await new ProposeOrderRoute().forward(proposeRequest({ userId: "someone-else", ...wanted }));
+
+    const [uri, method, body, , , timeoutMs] = spy.mock.calls[0];
+    expect(uri).toBe("http://suggestion-service/suggestion/proposals");
+    expect((method as any).name).toBe("POST");
+    expect(JSON.parse(body).dto).toMatchObject({ userId: "cust-1", ...wanted });
+    expect(timeoutMs).toBe(45_000);
+  });
+
+  it("reading a proposal uses the caller's id, whatever the query string says", async () => {
+    const spy = vi
+      .spyOn(internalClient, "request")
+      .mockResolvedValue(orderProposalResponseFromJson(PROPOSAL_JSON));
+
+    await new GetProposalRoute().forward(proposalRequest());
+
+    expect(spy.mock.calls[0][0]).toBe(
+      "http://suggestion-service/suggestion/proposals/prop-1?userId=cust-1",
+    );
+    expect((spy.mock.calls[0][1] as any).name).toBe("GET");
+  });
+
+  it("discarding a proposal uses the caller's id, with any body or none", async () => {
+    const spy = vi
+      .spyOn(internalClient, "request")
+      .mockResolvedValue(orderProposalResponseFromJson(PROPOSAL_JSON));
+
+    await new DiscardProposalRoute().forward(proposalRequest());
+    await new DiscardProposalRoute().forward({ ...proposalRequest(), body: undefined });
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    for (const [uri, method, body] of spy.mock.calls) {
+      expect(uri).toBe("http://suggestion-service/suggestion/proposals/prop-1/discard");
+      expect((method as any).name).toBe("POST");
+      expect(JSON.parse(body)).toEqual({ userId: "cust-1" });
+    }
+  });
+
   it("passes upstream refusals through", async () => {
     vi.spyOn(internalClient, "request").mockResolvedValue(
       new ErrorResponse("Restaurant not found or it has no menu", 404),
@@ -228,6 +319,19 @@ describe("suggestion routes", () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(JSON.parse(res.body)).toEqual(JSON.parse(FEEDBACK_JSON));
+    });
+
+    it("for a proposal", async () => {
+      vi.spyOn(internalClient.axiosClient, "post").mockResolvedValue({
+        status: 200,
+        data: PROPOSAL_JSON,
+      });
+
+      const res = mockResponse();
+      await new ProposeOrderRoute().respond(proposeRequest(), res, () => {});
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(JSON.parse(res.body)).toEqual(JSON.parse(PROPOSAL_JSON));
     });
 
     it("for past positives", async () => {

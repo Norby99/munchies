@@ -15,7 +15,7 @@ import { SimpleRoute } from "../simple-route";
 
 // The suggestion-service calls an LLM: allow more than the gateway's default upstream timeout.
 // Keep it above the service's own `suggestion.llm.timeout-seconds` (30s by default).
-const SUGGESTION_TIMEOUT_MS = 45_000;
+export const SUGGESTION_TIMEOUT_MS = 45_000;
 
 export class SuggestMenuItemRoute
   extends SuggestMenuItemAPI<SuggestItemResponse | ErrorResponse>
