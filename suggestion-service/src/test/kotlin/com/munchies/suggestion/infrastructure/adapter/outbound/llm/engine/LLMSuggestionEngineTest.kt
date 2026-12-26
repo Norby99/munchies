@@ -23,6 +23,7 @@ import dev.langchain4j.model.chat.request.ChatRequest
 import dev.langchain4j.model.chat.request.ResponseFormat
 import dev.langchain4j.model.chat.request.ResponseFormatType
 import dev.langchain4j.model.chat.response.ChatResponse
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -222,5 +223,24 @@ class LLMSuggestionEngineTest {
     val result = suggestFromAnswerWith()
 
     result shouldBe successSuggesting()
+  }
+
+  @Test
+  fun `Engine returns malformed suggestion when the answer is incomplete`() {
+    listOf(
+      "null",
+      "{}",
+      """{"rationale": "why", "confidence": "HIGH"}""",
+      """{"rationale": "why", "confidence": "HIGH", "suggestedMenuItems": [{}]}""",
+      """{"rationale": "why", "confidence": "HIGH", "suggestedMenuItems": [null]}""",
+    ).forEach { text ->
+      val model = mock<ChatModel> {
+        on { chat(any<ChatRequest>()) } doReturn answer(text)
+      }
+
+      val result = LLMSuggestionEngine(codec, model, descriptor, null).suggest(fakeRequest)
+
+      withClue(text) { result shouldBe MalformedSuggestion }
+    }
   }
 }

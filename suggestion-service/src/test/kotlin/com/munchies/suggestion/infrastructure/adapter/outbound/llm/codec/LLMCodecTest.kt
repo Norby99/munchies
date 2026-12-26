@@ -27,7 +27,7 @@ class LLMCodecTest {
 
   @Test
   fun `Codec invokes parser when decoding raw`() {
-    val parser = mock<JsonParser> {
+    val parser = mock<JsonParser<SuggestionResponse>> {
       on { parse(any()) } doReturn MalformedJsonParserResult
     }
 
@@ -45,7 +45,7 @@ class LLMCodecTest {
       suggestedMenuItems = listOf(),
     )
 
-    val parser = mock<JsonParser> {
+    val parser = mock<JsonParser<SuggestionResponse>> {
       on { parse(any()) } doReturn JsonParserSuccess(response)
     }
 
@@ -57,7 +57,7 @@ class LLMCodecTest {
 
   @Test
   fun `Codec returns failure when raw is malformed`() {
-    val parser = mock<JsonParser> {
+    val parser = mock<JsonParser<SuggestionResponse>> {
       on { parse(any()) } doReturn MalformedJsonParserResult
     }
 
