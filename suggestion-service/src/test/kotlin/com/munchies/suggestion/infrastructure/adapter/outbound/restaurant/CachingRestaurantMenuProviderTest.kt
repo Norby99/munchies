@@ -3,6 +3,7 @@ package com.munchies.suggestion.infrastructure.adapter.outbound.restaurant
 import com.munchies.suggestion.application.port.inbound.command.SuggestMenuItemCommand
 import com.munchies.suggestion.application.usecase.MultipleAttemptSuggestMenuItemUseCase
 import com.munchies.suggestion.application.usecase.SuggestMenuItemUseCase
+import com.munchies.suggestion.domain.model.Availability
 import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
@@ -26,6 +27,8 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import java.time.Duration
+import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -63,6 +66,26 @@ class CachingRestaurantMenuProviderTest {
     verify(delegate, times(1)).getMenu(restaurant)
     registry.count("menu", "miss") shouldBe 1.0
     registry.count("menu", "hit") shouldBe 1.0
+  }
+
+  @Test
+  fun `a cached menu still opens and closes on time`() {
+    val lunch = Availability.Hours(LocalTime.of(12, 0), LocalTime.of(14, 0))
+    val delegate: RestaurantMenuProvider = mock {
+      on {
+        getMenu(
+          restaurant,
+        )
+      } doReturn Success(menu.map { it.copy(availability = listOf(lunch)) })
+    }
+    val provider = caching(delegate)
+    fun availableAt(time: String) = (provider.getMenu(restaurant) as Success).items.single()
+      .isAvailableAt(LocalDateTime.parse("2026-12-26T$time"))
+
+    availableAt("13:59") shouldBe true
+    availableAt("14:01") shouldBe false
+
+    verify(delegate, times(1)).getMenu(restaurant)
   }
 
   @Test

@@ -1,6 +1,7 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.restaurant
 
 import com.munchies.restaurant.infrastructure.adapter.dto.MenuDto
+import com.munchies.suggestion.domain.model.Availability
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
@@ -21,6 +22,9 @@ import org.slf4j.LoggerFactory
  * restaurant-service answers the menu listing with an empty list (not a 404) for an unknown
  * restaurant, so "no menus" is reported as [RestaurantNotFound], as is a 404 on any call.
  * Any other failure, including an unparseable price, is reported as [Unavailable].
+ *
+ * Items of menus that are closed now are included: each item carries the rules of its menu, so that
+ * they can be checked at the time of use, however long the menu has been cached.
  */
 class RestaurantMenuProviderAdapter(
   private val client: RestaurantMenuClient,
@@ -52,14 +56,29 @@ class RestaurantMenuProviderAdapter(
     Unavailable
   }
 
-  private fun MenuDto.toMenuItems(): List<MenuItem> = categories.flatMap { category ->
-    category.items.map { item ->
-      MenuItem(
-        id = MenuItemId(item.id),
-        name = item.name,
-        description = item.description,
-        price = item.price.toDouble(),
+  private fun MenuDto.toMenuItems(): List<MenuItem> {
+    val availability = availability()
+    return categories.flatMap { category ->
+      category.items.map { item ->
+        MenuItem(
+          id = MenuItemId(item.id),
+          name = item.name,
+          description = item.description,
+          price = item.price.toDouble(),
+          availability = availability,
+        )
+      }
+    }
+  }
+
+  private fun MenuDto.availability(): List<Availability> = validity.mapNotNull { rule ->
+    runCatching { rule.toAvailability() }.getOrElse {
+      logger.warn(
+        "Menu {} has a {} rule that cannot be read: its items are unavailable",
+        id,
+        rule.type,
       )
+      Availability.Never
     }
   }
 
