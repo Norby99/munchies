@@ -9,7 +9,11 @@ module.exports = {
   // DTOs
   FeedbackDTO: _dto.FeedbackDTO,
   MenuItemDTO: _dto.MenuItemDTO,
+  OrderProposalDTO: _dto.OrderProposalDTO,
   PastPositiveSuggestionDTO: _dto.PastPositiveSuggestionDTO,
+  ProposedLineDTO: _dto.ProposedLineDTO,
+  ProposedOrderDTO: _dto.ProposedOrderDTO,
+  ProposeOrderDTO: _dto.ProposeOrderDTO,
   SuggestedMenuItemDTO: _dto.SuggestedMenuItemDTO,
   SuggestionConfidenceDTO: _dto.SuggestionConfidenceDTO,
   SuggestionRequestDTO: _dto.SuggestionRequestDTO,
@@ -24,12 +28,20 @@ module.exports = {
   SuggestMenuItemAPI: _inbound.JsSuggestMenuItemAPI,
   SubmitFeedbackAPI: _inbound.JsSubmitFeedbackAPI,
   GetPastPositiveSuggestionsAPI: _inbound.JsGetPastPositiveSuggestionsAPI,
+  ProposalAPI: _inbound.ProposalAPI,
+  ProposeOrderAPI: _inbound.JsProposeOrderAPI,
+  GetProposalAPI: _inbound.JsGetProposalAPI,
+  DiscardProposalAPI: _inbound.JsDiscardProposalAPI,
 
   // Request & Deserializer
   SuggestItemRequest: _inbound.request.SuggestItemRequest,
   suggestItemRequestFromJson: _inbound.request.suggestItemRequestFromJson,
   SubmitFeedbackRequest: _inbound.request.SubmitFeedbackRequest,
   submitFeedbackRequestFromJson: _inbound.request.submitFeedbackRequestFromJson,
+  ProposeOrderRequest: _inbound.request.ProposeOrderRequest,
+  proposeOrderRequestFromJson: _inbound.request.proposeOrderRequestFromJson,
+  DiscardProposalRequest: _inbound.request.DiscardProposalRequest,
+  discardProposalRequestFromJson: _inbound.request.discardProposalRequestFromJson,
 
   // Response & Deserializer
   SuggestItemResponse: _outbound.response.SuggestItemResponse,
@@ -40,4 +52,6 @@ module.exports = {
   GetPastPositiveSuggestionsResponse: _outbound.response.GetPastPositiveSuggestionsResponse,
   getPastPositiveSuggestionsResponseFromJson:
     _outbound.response.getPastPositiveSuggestionsResponseFromJson,
+  OrderProposalResponse: _outbound.response.OrderProposalResponse,
+  orderProposalResponseFromJson: _outbound.response.orderProposalResponseFromJson,
 };
