@@ -276,7 +276,7 @@ Availability { restaurantId, date, orderType, slotMinutes /* 0 = type not offere
 |---|---|---|---|
 | Availability | `GET /schedule/:restaurantId/availability?date=YYYY-MM-DD&orderType=&lat=&lng=` | CUSTOMER | `lat`/`lng` required for `DELIVERY`: a slot is offered only if a delivery trip can still reach the address. `unavailableReason` (`TOO_FAR` / `null`) tells when the address is beyond the delivery range, so no day will work. |
 | Kitchen load | `GET /schedule/:restaurantId/load?date=` | MANAGER | Units booked against the admission quota, per slot. |
-| Schedule + place | `POST /schedule/:restaurantId/orders` | CUSTOMER | `{ items, orderType, slotStartEpochMs, ...type fields }`. `409` = slot just taken: re-fetch availability. |
+| Schedule + place | `POST /schedule/:restaurantId/orders` | CUSTOMER | `{ items, orderType, slotStartEpochMs, ...type fields }` → `{ bookingId, orderId, totalCents, restaurantId, orderType, slotStartEpochMs, prepareAtEpochMs, status, tripId }`. `409` = slot just taken: re-fetch availability. |
 | Advance | `POST /schedule/orders/:orderId/advance` | MANAGER | Advances in order-service and keeps the booking in step. |
 
 Gaps:
