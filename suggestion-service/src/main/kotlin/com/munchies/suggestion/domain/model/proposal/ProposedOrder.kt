@@ -8,6 +8,7 @@ data class ProposedOrder(
   val restaurantId: RestaurantId,
   val restaurantName: String,
   val lines: List<ProposedLine>,
+  val placement: Placement = Placement.Proposed,
 ) {
   init {
     require(lines.size in 1..MAX_LINES) { "An order needs between 1 and $MAX_LINES lines" }

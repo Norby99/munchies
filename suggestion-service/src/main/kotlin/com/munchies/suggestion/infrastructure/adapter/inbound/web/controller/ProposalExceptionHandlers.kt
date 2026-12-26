@@ -1,7 +1,7 @@
 package com.munchies.suggestion.infrastructure.adapter.inbound.web.controller
 
 import com.munchies.commons.infrastructure.adapter.ErrorResponse
-import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.ProposalExpiredException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.ProposalConflictException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.ProposalNotFoundException
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
@@ -20,11 +20,16 @@ class ProposalNotFoundExceptionHandler :
 }
 
 @Singleton
-class ProposalExpiredExceptionHandler :
-  ExceptionHandler<ProposalExpiredException, HttpResponse<ErrorResponse>> {
+class ProposalConflictExceptionHandler :
+  ExceptionHandler<ProposalConflictException, HttpResponse<ErrorResponse>> {
   override fun handle(
     request: HttpRequest<*>,
-    exception: ProposalExpiredException,
+    exception: ProposalConflictException,
   ): HttpResponse<ErrorResponse> = HttpResponse.status<ErrorResponse>(HttpStatus.CONFLICT)
-    .body(ErrorResponse(exception.message ?: "Proposal expired", HttpStatus.CONFLICT.code))
+    .body(
+      ErrorResponse(
+        exception.message ?: "Not possible for this proposal any more",
+        HttpStatus.CONFLICT.code,
+      ),
+    )
 }

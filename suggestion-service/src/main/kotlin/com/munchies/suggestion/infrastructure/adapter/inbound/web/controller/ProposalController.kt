@@ -18,7 +18,7 @@ import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exc
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MalformedResponseException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.MenuUnavailableException
-import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.ProposalExpiredException
+import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.ProposalConflictException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.ProposalNotFoundException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.RestaurantNotFoundException
 import com.munchies.suggestion.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
@@ -108,7 +108,7 @@ class ProposalController(
   )
   @ApiResponse(responseCode = "200", description = "The discarded proposal")
   @ApiResponse(responseCode = "404", description = "No proposal with this id for this user")
-  @ApiResponse(responseCode = "409", description = "The proposal has expired")
+  @ApiResponse(responseCode = "409", description = "The proposal has expired, or is confirmed")
   override fun discardProposal(
     @PathVariable id: String,
     @Body request: DiscardProposalRequest,
@@ -117,7 +117,9 @@ class ProposalController(
       is DiscardProposal.Result.Discarded -> result.proposal.toResponse()
       DiscardProposal.Result.ProposalNotFound -> throw notFound(id)
       DiscardProposal.Result.ProposalExpired ->
-        throw ProposalExpiredException("Proposal $id has expired")
+        throw ProposalConflictException("Proposal $id has expired")
+      DiscardProposal.Result.ProposalConfirmed ->
+        throw ProposalConflictException("Proposal $id is confirmed: cancel its orders instead")
     }
 
   private fun OrderProposal.toResponse(): HttpResponse<OrderProposalResponse> =

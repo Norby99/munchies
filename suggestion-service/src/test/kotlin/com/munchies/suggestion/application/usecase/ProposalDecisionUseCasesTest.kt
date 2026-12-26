@@ -6,6 +6,7 @@ import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.UserId
 import com.munchies.suggestion.domain.model.proposal.OrderProposal
+import com.munchies.suggestion.domain.model.proposal.Placement
 import com.munchies.suggestion.domain.model.proposal.ProposalStatus
 import com.munchies.suggestion.domain.model.proposal.ProposedLine
 import com.munchies.suggestion.domain.model.proposal.ProposedOrder
@@ -78,6 +79,16 @@ class ProposalDecisionUseCasesTest {
     val repository = repositoryWith(discarded)
 
     discardWith(repository) shouldBe Result.Discarded(discarded)
+    verify(repository, never()).update(any())
+  }
+
+  @Test
+  fun `a proposal with a placed order is not discarded`() {
+    val placed = Placement.Placed("order-1", totalCents = 850)
+    val confirmed = proposal.copy(orders = proposal.orders.map { it.copy(placement = placed) })
+    val repository = repositoryWith(confirmed)
+
+    discardWith(repository) shouldBe Result.ProposalConfirmed
     verify(repository, never()).update(any())
   }
 
