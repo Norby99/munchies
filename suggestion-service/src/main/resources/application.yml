@@ -29,6 +29,8 @@ suggestion:
     provider: ${LLM_PROVIDER:ollama}
     temperature: ${LLM_TEMPERATURE:0.3}
     max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:512}
+    # Order proposals can list dishes of several restaurants: an answer cut off cannot be read.
+    proposal-max-output-tokens: ${LLM_PROPOSAL_MAX_OUTPUT_TOKENS:2048}
     timeout-seconds: ${LLM_TIMEOUT_SECONDS:30}
     gemini:
       api-key: ${GEMINI_API_KEY:}

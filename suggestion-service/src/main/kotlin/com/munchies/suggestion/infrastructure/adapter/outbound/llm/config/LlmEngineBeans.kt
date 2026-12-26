@@ -1,6 +1,5 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 
-import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.SuggestionRequest
 import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.port.Codec
@@ -82,11 +81,7 @@ class LlmEngineBeans {
     cacheProperties: SuggestionCacheProperties,
     meterRegistry: MeterRegistry,
   ): SuggestionEngine {
-    val descriptor = EngineDescriptor(
-      provider = llmProperties.provider,
-      model = activeModel(llmProperties),
-      promptVersion = LLMCodec.PROMPT_VERSION,
-    )
+    val descriptor = llmProperties.descriptorFor(LLMCodec.PROMPT_VERSION)
     val engine = LLMSuggestionEngine(codec, model, descriptor, responseFormat(llmProperties))
     val settings = cacheProperties.response
     if (!settings.enabled) return engine
@@ -100,12 +95,6 @@ class LlmEngineBeans {
       cache = CaffeineCaches.build(settings),
       counters = CacheCounters(meterRegistry, CachingSuggestionEngine.CACHE_NAME),
     )
-  }
-
-  /** The model name of the provider selected by `suggestion.llm.provider`. */
-  private fun activeModel(props: LlmProperties): String = when (props.provider) {
-    LlmProperties.PROVIDER_GEMINI -> props.gemini.model
-    else -> props.ollama.model
   }
 
   /** The suggestion schema, or null for Ollama: see [SuggestionResponseSchema]. */
