@@ -4,8 +4,11 @@ import com.munchies.restaurant.infrastructure.adapter.dto.CategoryDto
 import com.munchies.restaurant.infrastructure.adapter.dto.MenuDto
 import com.munchies.restaurant.infrastructure.adapter.dto.MenuItemDto
 import com.munchies.restaurant.infrastructure.adapter.dto.MenuSummaryDto
+import com.munchies.restaurant.infrastructure.adapter.dto.ValidityDto
+import com.munchies.restaurant.infrastructure.adapter.dto.ValidityType
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.menu.GetMenuResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.menu.GetRestaurantMenusResponse
+import com.munchies.suggestion.domain.model.Availability
 import com.munchies.suggestion.domain.model.MenuItem
 import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
@@ -17,6 +20,10 @@ import io.kotest.matchers.shouldBe
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.exceptions.HttpClientResponseException
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.MonthDay
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
@@ -123,5 +130,60 @@ class RestaurantMenuProviderAdapterTest {
     }
 
     RestaurantMenuProviderAdapter(client).getMenu(restaurantId) shouldBe Unavailable
+  }
+
+  // --- Availability ---
+
+  /** The rules of the only item of a menu valid as [validity] says. */
+  private fun availabilityWith(vararg validity: ValidityDto): List<Availability> {
+    val menu = MenuDto(
+      id = "lunch",
+      name = "Lunch",
+      categories = arrayOf(CategoryDto("c1", "Mains", arrayOf(item("1", "4.50")))),
+      validity = arrayOf(*validity),
+    )
+    val client: RestaurantMenuClient = mock {
+      on { getRestaurantMenus("restaurant-1") } doReturn summaries("lunch")
+      on { getMenu("restaurant-1", "lunch") } doReturn GetMenuResponse(menu)
+    }
+    val result = RestaurantMenuProviderAdapter(client).getMenu(restaurantId)
+    return (result as Success).items.single().availability
+  }
+
+  @Test
+  fun `items carry every rule of their menu`() {
+    availabilityWith(
+      ValidityDto(ValidityType.HOURS, mapOf("start" to "12:00", "end" to "14:30")),
+      ValidityDto(ValidityType.WEEKLY, mapOf("days" to "6,7")),
+      ValidityDto(ValidityType.PERIOD, mapOf("start" to "2026-01-01", "end" to "2026-12-31")),
+      ValidityDto(ValidityType.FROM, mapOf("start" to "2026-01-01")),
+      ValidityDto(ValidityType.UNTIL, mapOf("end" to "2026-12-31")),
+      ValidityDto(
+        ValidityType.YEARLY,
+        mapOf("startMonth" to "6", "startDay" to "1", "endMonth" to "8", "endDay" to "31"),
+      ),
+    ) shouldBe listOf(
+      Availability.Hours(LocalTime.of(12, 0), LocalTime.of(14, 30)),
+      Availability.Weekly(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)),
+      Availability.Period(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31)),
+      Availability.Period(LocalDate.of(2026, 1, 1), LocalDate.MAX),
+      Availability.Period(LocalDate.MIN, LocalDate.of(2026, 12, 31)),
+      Availability.Yearly(MonthDay.of(6, 1), MonthDay.of(8, 31)),
+    )
+  }
+
+  @Test
+  fun `items of a menu that is always valid carry no rule`() {
+    availabilityWith(ValidityDto(ValidityType.ALWAYS)) shouldBe emptyList()
+    availabilityWith() shouldBe emptyList()
+  }
+
+  @Test
+  fun `a rule that cannot be read makes the items unavailable, not the menu`() {
+    listOf(
+      ValidityDto(ValidityType.HOURS, mapOf("start" to "noon", "end" to "14:30")),
+      ValidityDto(ValidityType.FROM),
+      ValidityDto(ValidityType.WEEKLY, mapOf("days" to "8")),
+    ).forEach { availabilityWith(it) shouldBe listOf(Availability.Never) }
   }
 }
