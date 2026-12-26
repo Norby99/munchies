@@ -5,6 +5,7 @@
 // restaurant has configured its dining room tables, lets a customer book a table
 // (table-reservation-service): the booking dialog offers arrival times within those hours. When the
 // restaurant delivers, a "Delivery area" button shows on a map where (DeliveryAreaDialog).
+// Customers can also ask for dish suggestions (SuggestionDialog).
 // Every menu is fetched in full up front, since each tab shows its availability.
 //
 // The cart sits in a sticky side panel from the lg breakpoint; on smaller screens a floating
@@ -12,7 +13,7 @@
 
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { CalendarPlusIcon, ClockIcon, MapIcon, MapPinIcon, PhoneIcon, ShoppingBagIcon, SquareMenuIcon } from '@lucide/vue'
+import { CalendarPlusIcon, ClockIcon, MapIcon, MapPinIcon, PhoneIcon, ShoppingBagIcon, SparklesIcon, SquareMenuIcon } from '@lucide/vue'
 
 import DeliveryAreaDialog from '@/components/DeliveryAreaDialog.vue'
 import MenuItemRow from '@/components/MenuItemRow.vue'
@@ -20,6 +21,7 @@ import MenuTabs from '@/components/MenuTabs.vue'
 import OrderDraft from '@/components/OrderDraft.vue'
 import ReservationDialog from '@/components/ReservationDialog.vue'
 import StateBlock from '@/components/StateBlock.vue'
+import SuggestionDialog from '@/components/SuggestionDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -70,8 +72,10 @@ const booking = ref({ open: false, submitting: false, error: null as string | nu
 // simply not shown.
 const { area: deliveryArea } = useDeliveryArea(() => props.restaurantId)
 const deliveryAreaOpen = ref(false)
+const suggestionOpen = ref(false)
 
 const canBook = computed(() => session.role === 'CUSTOMER' && tables.value.length > 0)
+const canSuggest = computed(() => session.role === 'CUSTOMER' && status.value === 'ready')
 const maxGuests = computed(() => Math.max(1, ...tables.value.map((t) => t.seats)))
 
 const activeMenu = computed(() => loadedMenus.value.find((m) => m.id === menus.activeMenuId) ?? null)
@@ -192,7 +196,10 @@ function checkout(): void {
           </Badge>
         </li>
       </ul>
-      <div v-if="canBook || deliveryArea" class="flex flex-wrap gap-2">
+      <div v-if="canSuggest || canBook || deliveryArea" class="flex flex-wrap gap-2">
+        <Button v-if="canSuggest" @click="suggestionOpen = true">
+          <SparklesIcon data-icon="inline-start" /> Suggest a dish
+        </Button>
         <Button v-if="canBook" variant="outline" class="bg-card" @click="openBooking">
           <CalendarPlusIcon data-icon="inline-start" /> Book a table
         </Button>
@@ -207,6 +214,17 @@ function checkout(): void {
       v-model:open="deliveryAreaOpen"
       :restaurant-name="restaurant.name"
       :area="deliveryArea"
+    />
+
+    <!-- Adding a dish shows its menu, because the bag on this page lists the dishes of one menu. -->
+    <SuggestionDialog
+      v-if="restaurant"
+      v-model:open="suggestionOpen"
+      :restaurant-id="restaurantId"
+      :restaurant-name="restaurant.name"
+      :menus="loadedMenus"
+      :can-order="isOnline"
+      @added="menus.setActiveMenu"
     />
 
     <ReservationDialog
