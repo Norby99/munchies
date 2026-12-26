@@ -25,3 +25,12 @@ export async function suggestDishes(restaurantId: string, wishes: string): Promi
   const dto = { userId: '', restaurantId, userPreferences: preference ? [{ preference }] : [] }
   return unwrap(http.post('/suggestion', { dto }))
 }
+
+export type FeedbackSignal = 'ACCEPTED' | 'REJECTED'
+
+// What the customer thinks of one suggested dish. The latest feedback on a dish is the one that
+// counts; there is no way to withdraw it. Dishes liked here are given to the model as a hint of the
+// customer's taste in their next suggestions at this restaurant.
+export async function sendFeedback(suggestionId: string, itemId: string, signal: FeedbackSignal): Promise<string> {
+  return unwrap(http.post(`/suggestion/${suggestionId}/feedback`, { dto: { userId: '', signal, itemId } }))
+}

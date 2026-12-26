@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Suggest a dish" on the restaurant page: the customer says what they feel like, and
 // suggestion-service answers with dishes of this restaurant and a reason for each. They are shown as
-// on the menu, ready to add to the bag.
+// on the menu, ready to add to the bag, with a thumbs up or down that improves later suggestions.
 //
 // The answer is kept when the dialog closes, so reopening it does not ask (and pay for) the model
 // again; another restaurant starts afresh. An answer that arrives after that is dropped.
@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { CircleAlertIcon, SparklesIcon } from '@lucide/vue'
 
 import MenuItemRow from '@/components/MenuItemRow.vue'
+import SuggestionFeedback from '@/components/SuggestionFeedback.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -18,7 +19,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@/api/client'
 import * as suggestionsApi from '@/api/suggestions'
-import type { Suggestion } from '@/api/suggestions'
+import type { FeedbackSignal, Suggestion } from '@/api/suggestions'
 import { useCartStore } from '@/stores/cart'
 import { isValid } from '@/utils/validity'
 import type { Menu, MenuItem } from '@/types'
@@ -40,6 +41,9 @@ const wishes = ref('')
 const asking = ref(false)
 const error = ref<string | null>(null)
 const suggestion = ref<Suggestion | null>(null)
+// The feedback given on the current answer, by dish. Kept here because closing the dialog removes its
+// content.
+const feedback = ref<Record<string, FeedbackSignal | null>>({})
 
 interface SuggestedDish {
   item: MenuItem
@@ -97,7 +101,9 @@ async function ask(): Promise<void> {
   suggestion.value = null
   try {
     const answer = await suggestionsApi.suggestDishes(props.restaurantId, wishes.value)
-    if (request === requestSeq) suggestion.value = answer
+    if (request !== requestSeq) return
+    suggestion.value = answer
+    feedback.value = {}
   } catch (err) {
     if (request === requestSeq) error.value = messageFor(err)
   } finally {
@@ -162,10 +168,20 @@ function add(dish: SuggestedDish): void {
                   @add="add(dish)"
                   @remove="cart.decrement(dish.item.id)"
                 />
-                <p class="px-1 text-sm text-pretty text-muted-foreground">
-                  {{ dish.reason }}
-                  <span v-if="!dish.available" class="font-medium text-foreground">Its menu is not available right now.</span>
-                </p>
+                <div class="flex items-start justify-between gap-3 px-1">
+                  <p class="text-sm text-pretty text-muted-foreground">
+                    {{ dish.reason }}
+                    <span v-if="!dish.available" class="font-medium text-foreground">Its menu is not available right now.</span>
+                  </p>
+                  <SuggestionFeedback
+                    v-if="suggestion.suggestionId"
+                    :suggestion-id="suggestion.suggestionId"
+                    :item-id="dish.item.id"
+                    :item-name="dish.item.name"
+                    :model-value="feedback[dish.item.id] ?? null"
+                    @update:model-value="feedback[dish.item.id] = $event"
+                  />
+                </div>
               </li>
             </ul>
           </template>
