@@ -23,6 +23,8 @@ endpoints:
     sensitive: false
 
 suggestion:
+  # Where the restaurants are: the opening hours of their menus are in this time zone.
+  time-zone: ${SUGGESTION_TIME_ZONE:Europe/Rome}
   llm:
     # gemini (real suggestions, needs GEMINI_API_KEY) | ollama (a local model) | stub (canned answers,
     # no model: tests and offline work).
@@ -52,7 +54,8 @@ suggestion:
       ttl: ${SUGGESTION_RESPONSE_CACHE_TTL:10m}
       max-size: ${SUGGESTION_RESPONSE_CACHE_MAX_SIZE:1000}
 
-# The service's own database, holding the history of every suggestion request (prod environment only).
+# The service's own database: the history of every suggestion request, and the order proposals (prod
+# environment only).
 mongodb:
   uri: ${MONGODB_URI:mongodb://localhost:27017/suggestion-service}
 
