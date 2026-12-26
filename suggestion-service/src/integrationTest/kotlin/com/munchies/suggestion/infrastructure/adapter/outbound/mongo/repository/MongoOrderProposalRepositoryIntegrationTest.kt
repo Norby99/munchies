@@ -1,6 +1,7 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.mongo.repository
 
 import com.mongodb.client.MongoClient
+import com.munchies.suggestion.application.port.inbound.ConfirmProposal
 import com.munchies.suggestion.application.port.inbound.DiscardProposal
 import com.munchies.suggestion.application.port.inbound.GetProposal
 import com.munchies.suggestion.application.port.inbound.ProposeOrder
@@ -199,5 +200,6 @@ class MongoOrderProposalRepositoryIntegrationTest {
       .shouldNotBeNull().status shouldBe ProposalStatus.DISCARDED
     documents.count() shouldBe 1L
     context.getBean(ProposeOrder::class.java).shouldNotBeNull()
+    context.getBean(ConfirmProposal::class.java).shouldNotBeNull()
   }
 }
