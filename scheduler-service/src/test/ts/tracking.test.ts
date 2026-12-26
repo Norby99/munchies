@@ -230,7 +230,7 @@ describe("tracking use cases", () => {
 
   const orders: OrderClient = {
     async place(): Promise<PlacedOrder> {
-      return { orderId: "o", status: "PENDING" };
+      return { orderId: "o", status: "PENDING", totalCents: 0 };
     },
     async advance() {},
     async getStatus() {

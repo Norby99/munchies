@@ -39,7 +39,7 @@ class FakeOrders implements OrderClient {
   async place(input: PlaceOrderInput): Promise<PlacedOrder> {
     if (this.placeError) throw this.placeError;
     this.placed.push(input);
-    return { orderId: `order-${++this.seq}`, status: "PENDING" };
+    return { orderId: `order-${++this.seq}`, status: "PENDING", totalCents: 900 };
   }
 
   async advance(orderId: string): Promise<void> {
@@ -101,6 +101,10 @@ describe("ScheduleOrder: kitchen capacity", () => {
     expect(orders.placed[0].pickupTime).toBe(String(SLOT));
     expect((await repo.findById(result.bookingId))?.weight).toBe(2);
     expect(result.tripId).toBeNull();
+  });
+
+  it("returns the total set by order-service", async () => {
+    await expect(schedule.execute(takeaway(2))).resolves.toMatchObject({ orderId: "order-1", totalCents: 900 });
   });
 
   it("rejects with 409 when the summed weight would exceed maxCapacityUnits", async () => {
