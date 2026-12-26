@@ -1,5 +1,6 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.mongo.repository
 
+import com.mongodb.client.MongoClient
 import com.munchies.suggestion.application.port.inbound.DiscardProposal
 import com.munchies.suggestion.application.port.inbound.GetProposal
 import com.munchies.suggestion.application.port.inbound.ProposeOrder
@@ -8,17 +9,21 @@ import com.munchies.suggestion.domain.model.MenuItemId
 import com.munchies.suggestion.domain.model.RestaurantId
 import com.munchies.suggestion.domain.model.UserId
 import com.munchies.suggestion.domain.model.proposal.OrderProposal
+import com.munchies.suggestion.domain.model.proposal.Placement
 import com.munchies.suggestion.domain.model.proposal.ProposalId
 import com.munchies.suggestion.domain.model.proposal.ProposalStatus
 import com.munchies.suggestion.domain.model.proposal.ProposedLine
 import com.munchies.suggestion.domain.model.proposal.ProposedOrder
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.factory.OrderProposalDocumentFactory.toDocument
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.micronaut.context.ApplicationContext
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Optional
+import org.bson.Document
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeAll
@@ -105,6 +110,74 @@ class MongoOrderProposalRepositoryIntegrationTest {
   }
 
   @Test
+  fun `keeps what became of every order`() {
+    listOf(
+      Placement.Placing(proposal.createdAt),
+      Placement.Placed("order-1", totalCents = 1700),
+      Placement.Refused("That time slot is full"),
+      Placement.Unknown,
+    ).forEachIndexed { index, placement ->
+      val changed = proposal.copy(
+        id = ProposalId("proposal-of-$index"),
+        orders = listOf(proposal.orders[0].copy(placement = placement), proposal.orders[1]),
+      )
+
+      repository.save(changed)
+
+      repository.findById(changed.id) shouldBe changed
+    }
+  }
+
+  @Test
+  fun `of two changes to the same version, only the first is stored`() {
+    repository.save(proposal)
+    val placing = proposal.orders.map { it.copy(placement = Placement.Placing(proposal.createdAt)) }
+
+    val first = repository.replace(proposal.copy(orders = placing))
+    val second = repository.replace(proposal.copy(status = ProposalStatus.DISCARDED))
+
+    first shouldBe proposal.copy(orders = placing, version = 1)
+    second.shouldBeNull()
+    repository.findById(proposal.id) shouldBe first
+    shouldThrow<IllegalStateException> { repository.update(proposal) }
+  }
+
+  @Test
+  fun `of many changes at once, exactly one is stored`() {
+    repository.save(proposal)
+    val discarded = proposal.copy(status = ProposalStatus.DISCARDED)
+
+    val stored = (1..20).toList().parallelStream()
+      .map { Optional.ofNullable(repository.replace(discarded)) }
+      .filter { it.isPresent }
+      .count()
+
+    stored shouldBe 1L
+  }
+
+  @Test
+  fun `each change can follow the previous one`() {
+    repository.save(proposal)
+
+    val twice = repository.replace(proposal).shouldNotBeNull().let { repository.replace(it) }
+
+    twice shouldBe proposal.copy(version = 2)
+  }
+
+  @Test
+  fun `a proposal stored before versions and placements existed is not found`() {
+    val collection = context.getBean(MongoClient::class.java)
+      .getDatabase("suggestion-service").getCollection("order_proposals")
+    repository.save(proposal)
+    collection.updateMany(
+      Document(),
+      Document("\$unset", Document("version", "").append("orders.\$[].placement", "")),
+    )
+
+    repository.findById(proposal.id).shouldBeNull()
+  }
+
+  @Test
   fun `delete removes the proposal`() {
     repository.save(proposal)
 
@@ -118,7 +191,9 @@ class MongoOrderProposalRepositoryIntegrationTest {
     repository.save(proposal)
 
     context.getBean(DiscardProposal::class.java).execute("user-1", "proposal-1") shouldBe
-      DiscardProposal.Result.Discarded(proposal.copy(status = ProposalStatus.DISCARDED))
+      DiscardProposal.Result.Discarded(
+        proposal.copy(status = ProposalStatus.DISCARDED, version = 1),
+      )
 
     context.getBean(GetProposal::class.java).execute("user-1", "proposal-1")
       .shouldNotBeNull().status shouldBe ProposalStatus.DISCARDED

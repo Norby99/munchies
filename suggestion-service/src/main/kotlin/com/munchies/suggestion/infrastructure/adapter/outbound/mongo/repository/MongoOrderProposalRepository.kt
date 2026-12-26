@@ -7,6 +7,7 @@ import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.document.Or
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.factory.OrderProposalDocumentFactory.toDocument
 import com.munchies.suggestion.infrastructure.adapter.outbound.mongo.factory.OrderProposalDocumentFactory.toNullableDomain
 import io.micronaut.context.annotation.Requires
+import io.micronaut.data.exceptions.OptimisticLockException
 import io.micronaut.data.mongodb.annotation.MongoRepository
 import io.micronaut.data.repository.CrudRepository
 import jakarta.inject.Singleton
@@ -32,8 +33,14 @@ class MongoOrderProposalRepository(
     repository.save(entity.toDocument())
   }
 
+  override fun replace(proposal: OrderProposal): OrderProposal? = try {
+    repository.update(proposal.toDocument()).toNullableDomain()
+  } catch (_: OptimisticLockException) {
+    null
+  }
+
   override fun update(entity: OrderProposal) {
-    repository.update(entity.toDocument())
+    checkNotNull(replace(entity)) { "Proposal ${entity.id.value} was changed after it was read" }
   }
 
   override fun delete(entity: OrderProposal) {
