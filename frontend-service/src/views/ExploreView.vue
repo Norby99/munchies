@@ -30,16 +30,13 @@ import { Spinner } from '@/components/ui/spinner'
 import { Toggle } from '@/components/ui/toggle'
 import { ApiError } from '@/api/client'
 import * as restaurantsApi from '@/api/restaurants'
-import { useGeolocation } from '@/composables/useGeolocation'
+import { AREA_DECIMALS, useGeolocation } from '@/composables/useGeolocation'
 import { cuisineLabel, isCuisine } from '@/lib/cuisines'
 import type { Cuisine } from '@/lib/cuisines'
 import { useCartStore } from '@/stores/cart'
 import type { LoadStatus, Restaurant } from '@/types'
 
 const DEBOUNCE_MS = 300
-const NEAR_RADIUS_KM = 1
-/** About 100 m: enough to search around, without sending exactly where the customer is. */
-const POSITION_DECIMALS = 3
 
 const route = useRoute()
 const router = useRouter()
@@ -171,13 +168,13 @@ function setCuisines(wanted: Cuisine[]): void {
 
 async function searchNearMe(): Promise<void> {
   nearProblem.value = null
-  const found = await locate(POSITION_DECIMALS)
+  const found = await locate(AREA_DECIMALS)
   if (found === 'unsupported') {
     nearProblem.value = 'This browser cannot share your position: search by name or address instead.'
   } else if (found === 'unreadable') {
     nearProblem.value = 'Your position could not be read: allow it in the browser, or search by name or address.'
   } else {
-    near.value = { ...found, radiusKm: NEAR_RADIUS_KM }
+    near.value = { ...found, radiusKm: restaurantsApi.NEAR_RADIUS_KM }
     await runSearch(query.value)
   }
 }
