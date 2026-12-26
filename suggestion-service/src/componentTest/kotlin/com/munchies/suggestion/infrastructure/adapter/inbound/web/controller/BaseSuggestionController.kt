@@ -2,6 +2,7 @@ package com.munchies.suggestion.infrastructure.adapter.inbound.web.controller
 
 import com.munchies.suggestion.domain.port.SuggestionRepository
 import com.munchies.suggestion.fixtures.FakeRestaurantService
+import com.munchies.suggestion.fixtures.FakeSchedulerService
 import com.munchies.suggestion.infrastructure.adapter.dto.FeedbackDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionRequestDTO
 import com.munchies.suggestion.infrastructure.adapter.dto.SuggestionResponseDTO
@@ -24,7 +25,7 @@ import org.junit.jupiter.api.TestInstance
 import org.testcontainers.mongodb.MongoDBContainer
 
 /**
- * Runs the whole service over HTTP, with a real MongoDB. Only restaurant-service is mocked, and
+ * Runs the whole service over HTTP, with a real MongoDB. Only the other services are mocked, and
  * the `stub` engine answers instead of a model.
  *
  * Tests share the database and the menu cache, so each one uses its own [newRestaurant] and [newUser].
@@ -36,6 +37,8 @@ abstract class BaseSuggestionController : TestPropertyProvider {
     private val mongo: MongoDBContainer by lazy { MongoDBContainer("mongo:7.0").apply { start() } }
 
     val restaurantService: FakeRestaurantService by lazy { FakeRestaurantService() }
+
+    val schedulerService: FakeSchedulerService by lazy { FakeSchedulerService() }
   }
 
   override fun getProperties(): MutableMap<String, String> = mutableMapOf(
@@ -43,6 +46,7 @@ abstract class BaseSuggestionController : TestPropertyProvider {
     "mongodb.package-names[0]" to
       "com.munchies.suggestion.infrastructure.adapter.outbound.mongo.document",
     "micronaut.http.services.restaurant-service.url" to restaurantService.url,
+    "micronaut.http.services.scheduler-service.url" to schedulerService.url,
     "suggestion.llm.provider" to "stub",
   )
 
@@ -54,8 +58,9 @@ abstract class BaseSuggestionController : TestPropertyProvider {
   lateinit var repository: SuggestionRepository
 
   @AfterEach
-  fun restoreRestaurantService() {
+  fun restoreOtherServices() {
     restaurantService.failing = false
+    schedulerService.reset()
   }
 
   fun newRestaurant(): String = "restaurant-${UUID.randomUUID()}"
