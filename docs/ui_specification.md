@@ -169,7 +169,8 @@ There is no `GET` for a single category or item: both come with the full menu.
 ### 5.6 Screens
 
 - **Customer:** Explore (search by text, position and cuisine), Assistant (`/assistant`: request, cuisines or position,
-  budget; `/assistant/:proposalId`: the proposal, discard), Restaurant detail (menus, variation picker, dish suggestions, order draft, table booking).
+  budget; `/assistant/:proposalId`: the proposal, a time and type per restaurant, contact details, confirm,
+  what became of each order, discard), Restaurant detail (menus, variation picker, dish suggestions, order draft, table booking).
 - **Manager:** My restaurants (CRUD, scheduling settings, cuisines, tables), Menu builder (menus → categories → items →
   variations, validity editor on menus).
 

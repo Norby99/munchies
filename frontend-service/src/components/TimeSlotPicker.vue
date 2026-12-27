@@ -27,8 +27,12 @@ const props = defineProps<{
 const date = defineModel<string>('date', { required: true })
 /** Start of the slot, in epoch ms as a string; '' = none. */
 const slot = defineModel<string>('slot', { required: true })
-/** What to offer when the address is out of the delivery range, e.g. a map of it. */
-defineSlots<{ 'out-of-range'?: () => unknown }>()
+defineSlots<{
+  /** What to offer when the address is out of the delivery range, e.g. a map of it. */
+  'out-of-range'?: () => unknown
+  /** How to share the position, when it is not asked for above the times. */
+  'needs-position'?: () => unknown
+}>()
 
 const days = bookableDays()
 const legend = computed(() => (props.orderType === 'DELIVERY' ? 'Delivery time' : 'Pickup time'))
@@ -62,9 +66,9 @@ function chooseDay(day: unknown): void {
     <div v-if="times.loading" class="flex items-center gap-2 py-2 text-sm text-muted-foreground" role="status">
       <Spinner /> Looking for available times...
     </div>
-    <p v-else-if="needsPosition" class="text-sm text-muted-foreground">
-      Share your position above to see the delivery times.
-    </p>
+    <slot v-else-if="needsPosition" name="needs-position">
+      <p class="text-sm text-muted-foreground">Share your position above to see the delivery times.</p>
+    </slot>
     <Alert v-else-if="times.error" variant="destructive">
       <CircleAlertIcon />
       <AlertDescription>{{ times.error }}</AlertDescription>
@@ -83,7 +87,12 @@ function chooseDay(day: unknown): void {
       </AlertDescription>
     </Alert>
     <p v-else-if="times.slots.length === 0" class="flex items-center gap-2 text-sm text-muted-foreground">
-      <CalendarXIcon class="size-4" aria-hidden="true" /> No times left on this day: try another one.
+      <CalendarXIcon class="size-4" aria-hidden="true" />
+      {{
+        times.tooSmall
+          ? 'No time on this day has room for all these dishes: try another one.'
+          : 'No times left on this day: try another one.'
+      }}
     </p>
     <ToggleGroup
       v-else

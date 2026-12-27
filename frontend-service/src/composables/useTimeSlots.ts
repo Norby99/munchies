@@ -21,6 +21,8 @@ export interface SlotQuery {
   orderType: 'DELIVERY' | 'TAKEAWAY'
   /** Required for DELIVERY: a trip must be able to reach it. */
   location?: GeoPoint
+  /** Leaves out the slots without room for this many dishes. */
+  dishes?: number
 }
 
 export interface TimeSlots {
@@ -31,6 +33,8 @@ export interface TimeSlots {
   offered: boolean
   /** Set when no day can work for this address; null when it is only this day that is full. */
   unavailable: DeliveryUnavailableReason | null
+  /** True when there are free slots, but none with room for all the dishes. */
+  tooSmall: boolean
 }
 
 /** The days to choose from, starting today. */
@@ -48,7 +52,14 @@ export function bookableDays(): { value: string; label: string }[] {
  * @param chosen Start of the chosen slot, in epoch ms as a string (toggle values are strings); '' = none.
  */
 export function useTimeSlots(query: () => SlotQuery | null, chosen: Ref<string>) {
-  const times = reactive<TimeSlots>({ slots: [], loading: false, error: null, offered: true, unavailable: null })
+  const times = reactive<TimeSlots>({
+    slots: [],
+    loading: false,
+    error: null,
+    offered: true,
+    unavailable: null,
+    tooSmall: false,
+  })
   let lastRequest = 0
 
   async function refresh(): Promise<void> {
@@ -56,6 +67,7 @@ export function useTimeSlots(query: () => SlotQuery | null, chosen: Ref<string>)
     const asked = query()
     times.error = null
     times.unavailable = null
+    times.tooSmall = false
     if (!asked) {
       times.slots = []
       times.offered = true
@@ -64,16 +76,19 @@ export function useTimeSlots(query: () => SlotQuery | null, chosen: Ref<string>)
     }
     times.loading = true
     try {
-      const { restaurantId, date, orderType, location } = asked
+      const { restaurantId, date, orderType, location, dishes = 0 } = asked
       const availability = await scheduleApi.getAvailability(restaurantId, date, orderType, location)
       if (request !== lastRequest) return
       times.offered = availability.slotMinutes > 0
-      times.slots = availability.ranges
+      times.slots = availability.ranges.filter((slot) => slot.remaining >= dishes)
+      times.tooSmall = availability.ranges.length > 0 && times.slots.length === 0
       times.unavailable = availability.unavailableReason ?? null
     } catch (err) {
       if (request !== lastRequest) return
       times.slots = []
-      times.error = err instanceof ApiError ? err.message : 'The available times could not be loaded.'
+      // Only a refused question has a message meant for people: a failure carries internal details.
+      const refused = err instanceof ApiError && err.code >= 400 && err.code < 500
+      times.error = refused ? err.message : 'The available times could not be loaded. Try again in a moment.'
     } finally {
       if (request === lastRequest) {
         times.loading = false
