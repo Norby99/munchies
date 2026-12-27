@@ -107,10 +107,11 @@ class ConfirmProposalComponentTest : BaseProposalController() {
   fun `of simultaneous confirmations, only one sends the orders`() {
     val user = newUser()
     val id = proposalOf(user)
-    val request = confirmRequest(user, id, "pizzeria-1", "pizzeria-2")
 
+    // A request each: the client changes the one it sends, so threads cannot share it.
     val sent = (1..8).toList().parallelStream()
-      .filter { runCatching { proposalFrom(request) }.isSuccess }
+      .map { confirmRequest(user, id, "pizzeria-1", "pizzeria-2") }
+      .filter { runCatching { proposalFrom(it) }.isSuccess }
       .count()
 
     sent shouldBe 1L
