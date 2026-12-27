@@ -55,7 +55,14 @@ const props = defineProps<{ proposalId?: string }>()
 const router = useRouter()
 const { isOnline } = useOnline()
 
-const draft = ref<ProposalDraft>({ request: '', cuisines: [], near: null, budget: '' })
+const draft = ref<ProposalDraft>({
+  request: '',
+  by: 'AREA',
+  cuisines: [],
+  near: null,
+  restaurants: [],
+  budget: '',
+})
 const asking = ref(false)
 const askError = ref<string | null>(null)
 // Set when nothing was found close by: the request to repeat over a larger area.
@@ -150,10 +157,14 @@ onBeforeUnmount(() => {
   clearTimeout(expiryTimer)
 })
 
-function askMessage(err: unknown): string {
+function askMessage(err: unknown, chosen: boolean): string {
   const code = err instanceof ApiError ? err.code : 0
   if (code === 400) return (err as ApiError).message
-  if (code === 404) return 'No restaurant there can take an order right now.'
+  if (code === 404) {
+    return chosen
+      ? 'None of these restaurants can take an order right now.'
+      : 'No restaurant there can take an order right now.'
+  }
   if (code === 422) return 'Nothing on the menus fits. Try describing it in another way.'
   return 'The assistant is not available right now. Try again in a moment.'
 }
@@ -171,7 +182,7 @@ async function ask(request: ProposalRequest): Promise<void> {
     await router.push({ name: 'assistant', params: { proposalId: answer.id } })
   } catch (err) {
     if (current !== requestSeq) return
-    askError.value = askMessage(err)
+    askError.value = askMessage(err, request.restaurantIds.length > 0)
     const { near } = request
     if (err instanceof ApiError && err.code === 404 && near && near.radiusKm < MAX_SEARCH_RADIUS_KM) {
       widerRequest.value = { ...request, near: { ...near, radiusKm: MAX_SEARCH_RADIUS_KM } }
