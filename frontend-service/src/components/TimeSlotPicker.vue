@@ -32,12 +32,25 @@ defineSlots<{ 'out-of-range'?: () => unknown }>()
 
 const days = bookableDays()
 const legend = computed(() => (props.orderType === 'DELIVERY' ? 'Delivery time' : 'Pickup time'))
+
+// Clicking the chosen day would unselect it, but there is always a day: the times depend on it.
+function chooseDay(day: unknown): void {
+  if (typeof day === 'string' && day) date.value = day
+}
 </script>
 
 <template>
   <FieldSet>
     <FieldLegend variant="label">Day</FieldLegend>
-    <ToggleGroup v-model="date" type="single" variant="outline" :spacing="2" class="flex-wrap" aria-label="Day">
+    <ToggleGroup
+      :model-value="date"
+      type="single"
+      variant="outline"
+      :spacing="2"
+      class="flex-wrap"
+      aria-label="Day"
+      @update:model-value="chooseDay"
+    >
       <ToggleGroupItem v-for="day in days" :key="day.value" :value="day.value" :class="['h-9 px-3', TOGGLE_ON]">
         {{ day.label }}
       </ToggleGroupItem>
