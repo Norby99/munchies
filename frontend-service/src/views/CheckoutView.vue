@@ -48,7 +48,6 @@ import { ApiError } from '@/api/client'
 import * as ordersApi from '@/api/orders'
 import * as reservationsApi from '@/api/reservations'
 import * as scheduleApi from '@/api/schedule'
-import type { GeoPoint } from '@/api/schedule'
 import { useDeliveryArea } from '@/composables/useDeliveryArea'
 import { useGeolocation } from '@/composables/useGeolocation'
 import { useOnline } from '@/composables/useOnline'
@@ -56,6 +55,7 @@ import { useRestaurantCatalog } from '@/composables/useRestaurantCatalog'
 import { useTimeSlots } from '@/composables/useTimeSlots'
 import { useCartStore } from '@/stores/cart'
 import { useSessionStore } from '@/stores/session'
+import { deliveryErrors, positionOf, takeawayErrors } from '@/utils/contact'
 import { formatDay, formatTimeRange, isActive } from '@/utils/reservations'
 import { toDateInput } from '@/utils/time'
 import type { LoadStatus, Reservation } from '@/types'
@@ -102,13 +102,7 @@ const lines = computed(() => cart.lines(catalog.mergedMenu.value))
 const totalLabel = computed(() => cart.totalLabel(catalog.mergedMenu.value))
 
 // The customer's position, once both coordinates are valid; required for delivery slots.
-const position = computed<GeoPoint | null>(() => {
-  if (form.lat.trim() === '' || form.lng.trim() === '') return null
-  const lat = Number(form.lat)
-  const lng = Number(form.lng)
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
-  return { lat, lng }
-})
+const position = computed(() => positionOf(form))
 const needsPosition = computed(() => form.orderType === 'DELIVERY' && position.value === null)
 
 // Nothing to ask while the page loads, for an order at the table, and for a delivery to nowhere yet.
@@ -172,16 +166,7 @@ function validate(): boolean {
     return Object.keys(fieldErrors).length === 0
   }
 
-  if (form.orderType === 'DELIVERY') {
-    if (!position.value) fieldErrors.lat = 'Share your position or enter valid coordinates.'
-    if (!form.deliveryAddress.trim()) fieldErrors.deliveryAddress = 'Enter the delivery address.'
-    if (!form.bellName.trim()) fieldErrors.bellName = 'Enter the name on the doorbell.'
-    if (!/^\+?[0-9 ]{6,20}$/.test(form.customerPhone.trim())) {
-      fieldErrors.customerPhone = 'Enter a valid phone number (digits, optional leading +).'
-    }
-  } else if (!form.customerName.trim()) {
-    fieldErrors.customerName = 'Enter the name to give at pickup.'
-  }
+  Object.assign(fieldErrors, form.orderType === 'DELIVERY' ? deliveryErrors(form) : takeawayErrors(form))
   if (!form.slot) fieldErrors.slot = 'Choose a time.'
 
   return Object.keys(fieldErrors).length === 0

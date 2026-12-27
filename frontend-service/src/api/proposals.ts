@@ -2,7 +2,8 @@
 // and gets orders from one or more restaurants. Nothing is ordered until they confirm. The user id
 // is set by the gateway from the session.
 //
-// Mirrors ProposeOrderRequest, DiscardProposalRequest and OrderProposalDTO in suggestion-shared.
+// Mirrors ProposeOrderRequest, ConfirmProposalRequest, DiscardProposalRequest and OrderProposalDTO in
+// suggestion-shared.
 // An answer usually takes a few seconds; the gateway gives up after 45.
 
 import { http, unwrap } from '@/api/client'
@@ -31,12 +32,26 @@ export interface ProposedLine {
   reason: string
 }
 
+/**
+ * `PROPOSED`: not sent. `PLACING`: being sent. `PLACED`: it exists, unpaid. `REFUSED`: it does not exist,
+ * and can be sent again. `UNKNOWN`: it may exist, and must never be sent again.
+ */
+export type ProposedOrderStatus = 'PROPOSED' | 'PLACING' | 'PLACED' | 'REFUSED' | 'UNKNOWN'
+
 /** The part of a proposal that one restaurant would prepare. */
 export interface ProposedOrder {
   restaurantId: string
   restaurantName: string
   lines: ProposedLine[]
+  /** The total as proposed. */
   totalCents: number
+  status: ProposedOrderStatus
+  /** Once `PLACED`. */
+  orderId: string | null
+  /** Once `PLACED`: it differs from `totalCents` if the menu changed in the meantime. */
+  placedTotalCents: number | null
+  /** Why it was `REFUSED`. */
+  failure: string | null
 }
 
 /** `CONFIRMED`: at least one of its orders was sent. `EXPIRED`: 30 minutes went by. */
@@ -56,6 +71,17 @@ export interface OrderProposal {
   expiresAt: string
 }
 
+/** The orders to place. The contact details are shared, and only those that their types need are sent. */
+export interface ConfirmationInput {
+  orders: { restaurantId: string; orderType: 'DELIVERY' | 'TAKEAWAY'; slotStartEpochMs: string }[]
+  customerName?: string
+  customerPhone?: string
+  deliveryAddress?: string
+  bellName?: string
+  lat?: number
+  lng?: number
+}
+
 const BASE = '/suggestion/proposals'
 
 export async function proposeOrders({ request, cuisines, near, budgetCents }: ProposalRequest): Promise<OrderProposal> {
@@ -67,6 +93,15 @@ export async function proposeOrders({ request, cuisines, near, budgetCents }: Pr
 /** 404 also when the proposal belongs to somebody else. */
 export async function getProposal(proposalId: string): Promise<OrderProposal> {
   return unwrap(http.get(`${BASE}/${encodeURIComponent(proposalId)}`))
+}
+
+/**
+ * Places orders. A success only means that they were sent: each order of the answer tells what became
+ * of it. A 4xx means that nothing was sent; anything else that orders may exist, so read the proposal
+ * again instead of repeating the call.
+ */
+export async function confirmProposal(proposalId: string, input: ConfirmationInput): Promise<OrderProposal> {
+  return unwrap(http.post(`${BASE}/${encodeURIComponent(proposalId)}/confirm`, { dto: input }))
 }
 
 /** 409 when it has expired or was confirmed in the meantime. */
