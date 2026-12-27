@@ -12,10 +12,14 @@ import type { Cuisine } from '@/lib/cuisines'
 
 /** Longest request text the service accepts. */
 export const MAX_REQUEST_LENGTH = 500
+/** Most restaurants one proposal can be asked from. */
+export const MAX_RESTAURANTS = 5
 
 export interface ProposalRequest {
   /** What the customer wants, in their own words. It does not choose the restaurants. */
   request: string
+  /** They replace the search: with any, `cuisines` must be empty and `near` null. */
+  restaurantIds: string[]
   cuisines: Cuisine[]
   near: NearFilter | null
   /** A proposal can still exceed it: see `overBudgetCents`. */
@@ -84,9 +88,10 @@ export interface ConfirmationInput {
 
 const BASE = '/suggestion/proposals'
 
-export async function proposeOrders({ request, cuisines, near, budgetCents }: ProposalRequest): Promise<OrderProposal> {
+export async function proposeOrders(input: ProposalRequest): Promise<OrderProposal> {
+  const { request, restaurantIds, cuisines, near, budgetCents } = input
   // An empty position or budget is left out, not sent as null.
-  const dto = { request, cuisines, ...near, budgetCents: budgetCents ?? undefined }
+  const dto = { request, restaurantIds, cuisines, ...near, budgetCents: budgetCents ?? undefined }
   return unwrap(http.post(BASE, { dto }))
 }
 
