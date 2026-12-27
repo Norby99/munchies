@@ -17,7 +17,7 @@ gateway-service (Express/TS, port 8086 external / 8080 internal)
    ├── order-service              (Micronaut/Kotlin, Mongo)        event-sourced Order aggregate
    ├── payment-service            (Express/TS, Mongo)
    ├── table-reservation-service  (Express/TS, Mongo)
-   ├── suggestion-service         (Micronaut/Kotlin, Mongo) ──▶ restaurant-service + LLM (Gemini)
+   ├── suggestion-service         (Micronaut/Kotlin, Mongo) ──▶ restaurant-service + scheduler-service + LLM (Gemini)
    ├── scheduler-service          (Express/TS, in-memory) ──▶ order-service + restaurant-service
    └── notification-service       (Express/TS, Kafka consumer) ◀── Kafka ◀── order / payment / reservation / user
           ▲ WebSocket (Socket.io) proxied by the gateway: live notifications to the browser
@@ -173,6 +173,31 @@ There is no `GET` for a single category or item: both come with the full menu.
   what became of each order, discard), Restaurant detail (menus, variation picker, dish suggestions, order draft, table booking).
 - **Manager:** My restaurants (CRUD, scheduling settings, cuisines, tables), Menu builder (menus → categories → items →
   variations, validity editor on menus).
+
+### 5.7 Assistant flow
+
+1. **Ask** (`/assistant`). The text does not choose the restaurants, so the customer must: by cuisine, "Near me" or both,
+   or by picking up to 5 by name. "Near me" sends the position rounded to about 100 m.
+2. **Proposal** (`/assistant/:proposalId`). The id in the URL lets a reload or the back button find it again. The request
+   text, position and contact details are never put in the page's URL or in browser storage. Dishes and quantities cannot
+   be edited: the customer discards the proposal and asks again.
+3. **Confirm.** Each restaurant gets delivery, takeaway or "Not now", and a time with room for all its dishes. Contact details
+   are entered once. Delivery asks for the exact position.
+4. **Result.** Each order is paid on its own page (§7).
+
+| State | What the page shows |
+|---|---|
+| Over budget | By how much. The customer still chooses to confirm or discard. |
+| `EXPIRED`, `DISCARDED` | The proposal, read-only, and a way to ask again. |
+| Order `PLACED` | "View and pay", and the new total if the menu changed in the meantime. |
+| Order `REFUSED` | The reason, and the form to pick another time. |
+| Order `UNKNOWN` | It may have been placed: a link to My orders, and **no way to send it again**. |
+| Order `PLACING` | It is being sent: "Check again" reads the proposal. |
+
+- **No answer to a confirmation** (timeout, network, `5xx`) does not mean that nothing was ordered. The page reads the
+  proposal again and never resends it; if that fails too, it only offers "Check again" and My orders.
+- The model's text can be wrong, even about the budget or whether something was ordered. The page states the facts itself
+  and tells customers with allergies to ask the restaurant.
 
 ---
 

@@ -34,6 +34,8 @@ Features currently backed by gateway routes
       reservations, change or cancel one until it starts;
     - order to the table (dine-in) while holding an active reservation at that restaurant: checkout offers
       "At my table" and sends the reservation id to `POST /orders/place`, bypassing the scheduler;
+    - ask the AI assistant for an order over one or more restaurants, then confirm or discard its proposal (see
+      [The assistant](#the-assistant));
     - pay an order;
     - list own orders and follow the status of each one, updated live (see below);
     - follow the driver of a delivery that is on the way, on a map (`scheduler-service`);
@@ -69,6 +71,18 @@ area, so the UI asks for it: `composables/useDeliveryTracking.ts` re-reads
 `GET /schedule/orders/{orderId}/tracking` every few seconds, only for a delivery that is `ON_THE_WAY`, only while
 the page is visible, and stops once the driver has arrived. Do not copy this for anything that is an event (status
 changes, payments): those wait for the WebSocket.
+
+### The assistant
+
+`views/AssistantView.vue` serves both `/assistant` (ask) and `/assistant/:proposalId` (the proposal and its confirmation).
+The flow and what each state shows are in `docs/ui_specification.md` §5.7. Rules to keep when changing it:
+
+- **Never resend a confirmation by itself, and never offer to resend an `UNKNOWN` order**: it may exist, and the customer
+  would order twice. After an unclear answer, read the proposal again (`getProposal`).
+- **Do not trust the model's text** for the status, the total or the budget: show the fields of the proposal.
+- The request text, position and contact details stay out of the page's URL and of browser storage.
+- `composables/useTimeSlots.ts` with `components/TimeSlotPicker.vue`, and the contact rules in `utils/contact.ts`, are
+  shared with the checkout: a change there affects both.
 
 When a feature needs data the gateway does not expose yet, the fix belongs in `gateway-service` (and the owning
 service), not in a workaround in the frontend.
