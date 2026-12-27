@@ -18,16 +18,14 @@
 //
 // On success the cart is emptied and the user lands on the order page, where they can pay.
 
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, toRef } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ArrowLeftIcon,
   BikeIcon,
-  CalendarXIcon,
   CircleAlertIcon,
   LocateFixedIcon,
   MapIcon,
-  MapPinOffIcon,
   ShoppingBagIcon,
   StoreIcon,
   UtensilsIcon,
@@ -37,7 +35,8 @@ import ChoiceCard from '@/components/ChoiceCard.vue'
 import DeliveryAreaDialog from '@/components/DeliveryAreaDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StateBlock from '@/components/StateBlock.vue'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import TimeSlotPicker from '@/components/TimeSlotPicker.vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
@@ -45,16 +44,16 @@ import { Input } from '@/components/ui/input'
 import { RadioGroup } from '@/components/ui/radio-group'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ApiError } from '@/api/client'
 import * as ordersApi from '@/api/orders'
 import * as reservationsApi from '@/api/reservations'
 import * as scheduleApi from '@/api/schedule'
-import type { AvailableSlot, DeliveryUnavailableReason, GeoPoint } from '@/api/schedule'
+import type { GeoPoint } from '@/api/schedule'
 import { useDeliveryArea } from '@/composables/useDeliveryArea'
 import { useGeolocation } from '@/composables/useGeolocation'
 import { useOnline } from '@/composables/useOnline'
 import { useRestaurantCatalog } from '@/composables/useRestaurantCatalog'
+import { useTimeSlots } from '@/composables/useTimeSlots'
 import { useCartStore } from '@/stores/cart'
 import { useSessionStore } from '@/stores/session'
 import { formatDay, formatTimeRange, isActive } from '@/utils/reservations'
@@ -64,13 +63,6 @@ import type { LoadStatus, Reservation } from '@/types'
 const props = defineProps<{ restaurantId: string }>()
 
 type CheckoutType = 'DELIVERY' | 'TAKEAWAY' | 'DINE_IN'
-
-// Days offered at checkout. The restaurant may allow fewer (its maxAdvanceDays): those days then
-// simply come back with no slots.
-const DAYS_AHEAD = 7
-
-// Shared look of a selected day/slot toggle.
-const TOGGLE_ON = 'data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'
 
 const router = useRouter()
 const cart = useCartStore()
@@ -82,16 +74,9 @@ const status = ref<LoadStatus>('loading')
 const submitting = ref(false)
 const formError = ref<string | null>(null)
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric' })
-const days = Array.from({ length: DAYS_AHEAD }, (_, i) => {
-  const d = new Date()
-  d.setDate(d.getDate() + i)
-  return { value: toDateInput(d), label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayFormat.format(d) }
-})
-
 const form = reactive({
   orderType: 'DELIVERY' as CheckoutType,
-  date: days[0].value,
+  date: toDateInput(new Date()),
   // Epoch ms of the chosen slot start, as a string (ToggleGroup values are strings); '' = none.
   slot: '',
   // DINE_IN: the reservation the order is for.
@@ -106,13 +91,6 @@ const form = reactive({
 })
 const fieldErrors = reactive<Partial<Record<keyof typeof form, string>>>({})
 
-const slots = ref<AvailableSlot[]>([])
-const slotsLoading = ref(false)
-const slotsError = ref<string | null>(null)
-// False when the restaurant does not offer the chosen order type (delivery not set up).
-const typeOffered = ref(true)
-// Set when no day can work for this address; null when it is only this day that is full.
-const deliveryUnavailable = ref<DeliveryUnavailableReason | null>(null)
 const { area: deliveryArea } = useDeliveryArea(() => props.restaurantId)
 const deliveryAreaOpen = ref(false)
 const { locating, locate } = useGeolocation()
@@ -122,7 +100,6 @@ const isDineIn = computed(() => form.orderType === 'DINE_IN')
 
 const lines = computed(() => cart.lines(catalog.mergedMenu.value))
 const totalLabel = computed(() => cart.totalLabel(catalog.mergedMenu.value))
-const slotLegend = computed(() => (form.orderType === 'DELIVERY' ? 'Delivery time' : 'Pickup time'))
 
 // The customer's position, once both coordinates are valid; required for delivery slots.
 const position = computed<GeoPoint | null>(() => {
@@ -133,6 +110,14 @@ const position = computed<GeoPoint | null>(() => {
   return { lat, lng }
 })
 const needsPosition = computed(() => form.orderType === 'DELIVERY' && position.value === null)
+
+// Nothing to ask while the page loads, for an order at the table, and for a delivery to nowhere yet.
+const { times, refresh: refreshSlots } = useTimeSlots(() => {
+  const { orderType, date } = form
+  if (status.value !== 'ready' || orderType === 'DINE_IN' || needsPosition.value) return null
+  const location = orderType === 'DELIVERY' ? (position.value ?? undefined) : undefined
+  return { restaurantId: props.restaurantId, date, orderType, location }
+}, toRef(form, 'slot'))
 
 async function load(): Promise<void> {
   status.value = 'loading'
@@ -164,59 +149,7 @@ async function loadTableReservations(): Promise<void> {
   }
 }
 
-// Every call gets a sequence number, so a slow, stale answer never overwrites a newer one.
-let slotsRequest = 0
-
-async function fetchSlots(): Promise<void> {
-  const request = ++slotsRequest
-  slotsError.value = null
-  deliveryUnavailable.value = null
-  const orderType = form.orderType
-  if (orderType === 'DINE_IN') {
-    slots.value = []
-    slotsLoading.value = false
-    return
-  }
-  if (needsPosition.value) {
-    slots.value = []
-    typeOffered.value = true
-    slotsLoading.value = false
-    return
-  }
-  slotsLoading.value = true
-  try {
-    const availability = await scheduleApi.getAvailability(
-      props.restaurantId,
-      form.date,
-      orderType,
-      orderType === 'DELIVERY' ? (position.value ?? undefined) : undefined,
-    )
-    if (request !== slotsRequest) return
-    typeOffered.value = availability.slotMinutes > 0
-    slots.value = availability.ranges
-    deliveryUnavailable.value = availability.unavailableReason ?? null
-  } catch (err) {
-    if (request !== slotsRequest) return
-    slots.value = []
-    slotsError.value = err instanceof ApiError ? err.message : 'The available times could not be loaded.'
-  } finally {
-    if (request === slotsRequest) {
-      slotsLoading.value = false
-      if (!slots.value.some((s) => String(s.startEpochMs) === form.slot)) form.slot = ''
-    }
-  }
-}
-
-onMounted(async () => {
-  await load()
-  if (status.value === 'ready') await fetchSlots()
-})
-watch(
-  () => [form.orderType, form.date, position.value?.lat, position.value?.lng],
-  () => {
-    if (status.value === 'ready') fetchSlots()
-  },
-)
+onMounted(load)
 
 async function useCurrentPosition(): Promise<void> {
   delete fieldErrors.lat
@@ -299,7 +232,7 @@ async function submit(): Promise<void> {
   } catch (err) {
     formError.value = err instanceof ApiError ? err.message : 'The order could not be placed.'
     // The slot (or its last delivery trip) may have just been taken: show what is left.
-    if (err instanceof ApiError && err.code === 409) await fetchSlots()
+    if (err instanceof ApiError && err.code === 409) await refreshSlots()
   } finally {
     submitting.value = false
   }
@@ -379,7 +312,7 @@ function backToMenu(): void {
                 <FieldError v-if="fieldErrors.reservationId">{{ fieldErrors.reservationId }}</FieldError>
               </FieldSet>
 
-              <template v-if="!isDineIn">
+              <template v-if="form.orderType !== 'DINE_IN'">
 
               <Field v-if="form.orderType === 'DELIVERY'" :data-invalid="!!fieldErrors.lat || undefined">
                 <FieldLabel for="checkout-lat">Your position</FieldLabel>
@@ -412,65 +345,20 @@ function backToMenu(): void {
                 <FieldError v-if="fieldErrors.lat">{{ fieldErrors.lat }}</FieldError>
               </Field>
 
-              <FieldSet>
-                <FieldLegend variant="label">Day</FieldLegend>
-                <ToggleGroup v-model="form.date" type="single" variant="outline" :spacing="2" class="flex-wrap" aria-label="Day">
-                  <ToggleGroupItem v-for="day in days" :key="day.value" :value="day.value" :class="['h-9 px-3', TOGGLE_ON]">
-                    {{ day.label }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </FieldSet>
-
-              <FieldSet :data-invalid="!!fieldErrors.slot || undefined">
-                <FieldLegend variant="label">{{ slotLegend }}</FieldLegend>
-                <div v-if="slotsLoading" class="flex items-center gap-2 py-2 text-sm text-muted-foreground" role="status">
-                  <Spinner /> Looking for available times...
-                </div>
-                <p v-else-if="needsPosition" class="text-sm text-muted-foreground">
-                  Share your position above to see the delivery times.
-                </p>
-                <Alert v-else-if="slotsError" variant="destructive">
-                  <CircleAlertIcon />
-                  <AlertDescription>{{ slotsError }}</AlertDescription>
-                </Alert>
-                <Alert v-else-if="!typeOffered">
-                  <BikeIcon />
-                  <AlertTitle>This restaurant does not deliver yet</AlertTitle>
-                  <AlertDescription>You can still order for takeaway.</AlertDescription>
-                </Alert>
-                <Alert v-else-if="deliveryUnavailable" role="status">
-                  <MapPinOffIcon />
-                  <AlertTitle>This address is outside the restaurant's delivery range</AlertTitle>
-                  <AlertDescription class="flex flex-col items-start gap-3">
-                    <p>No day will work for this position. You can still order for takeaway.</p>
-                    <Button v-if="deliveryArea" type="button" variant="outline" size="sm" @click="deliveryAreaOpen = true">
-                      <MapIcon data-icon="inline-start" /> See the delivery area
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-                <p v-else-if="slots.length === 0" class="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CalendarXIcon class="size-4" aria-hidden="true" /> No times left on this day: try another one.
-                </p>
-                <ToggleGroup
-                  v-else
-                  v-model="form.slot"
-                  type="single"
-                  variant="outline"
-                  :spacing="2"
-                  class="flex-wrap"
-                  :aria-label="slotLegend"
-                >
-                  <ToggleGroupItem
-                    v-for="slot in slots"
-                    :key="slot.startEpochMs"
-                    :value="String(slot.startEpochMs)"
-                    :class="['h-9 px-3 tabular-nums', TOGGLE_ON]"
-                  >
-                    {{ slot.start }}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-                <FieldError v-if="fieldErrors.slot">{{ fieldErrors.slot }}</FieldError>
-              </FieldSet>
+              <TimeSlotPicker
+                v-model:date="form.date"
+                v-model:slot="form.slot"
+                :times="times"
+                :order-type="form.orderType"
+                :needs-position="needsPosition"
+                :error="fieldErrors.slot"
+              >
+                <template v-if="deliveryArea" #out-of-range>
+                  <Button type="button" variant="outline" size="sm" @click="deliveryAreaOpen = true">
+                    <MapIcon data-icon="inline-start" /> See the delivery area
+                  </Button>
+                </template>
+              </TimeSlotPicker>
 
               <template v-if="form.orderType === 'DELIVERY'">
                 <Field :data-invalid="!!fieldErrors.deliveryAddress || undefined">
