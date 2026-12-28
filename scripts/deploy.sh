@@ -58,7 +58,7 @@ check_service_health "Order Service" "http://localhost:8081/health" "200"
 check_service_health "User Service" "http://localhost:8082/health" "200"
 check_service_health "Payment Service" "http://localhost:8083/health" "200"
 check_service_health "Restaurant Service" "http://localhost:8087/health" "200"
-check_service_health "Gateway Service" "http://localhost:8086/health" "200"
+check_service_health "Gateway Service" "https://localhost:8086/health" "200"
 check_service_health "Frontend Service" "https://localhost:5173/health" "200"
 
 echo ""
