@@ -14,6 +14,7 @@ configure<ComposeExtension> {
   useComposeFiles.set(
     listOf(
       "$rootDir/config/kafka/docker-compose.yml",
+      "$rootDir/config/mailpit/docker-compose.yml",
       "$rootDir/config/mongodb/docker-compose.yml",
       "$rootDir/config/service/docker-compose.yml",
     ),
@@ -23,6 +24,8 @@ configure<ComposeExtension> {
   buildBeforeUp.set(true)
   // waiting for all ports to be open
   waitForTcpPorts.set(true)
+  // the inbox of Mailpit is only published on the loopback interface, where the plugin does not look
+  tcpPortsToIgnoreWhenWaiting.set(listOf(8025))
   // true -> prints the output of the containers to the console [for debugging]
   captureContainersOutput.set(false)
   // false -> wipes all the data volumes on composeDown
