@@ -11,6 +11,7 @@ import com.munchies.user.infrastructure.adapter.dto.UserDTO
 import com.munchies.user.infrastructure.adapter.dto.factory.UserDTOFactory.toDTO
 import com.munchies.user.infrastructure.adapter.inbound.request.*
 import com.munchies.user.infrastructure.adapter.inbound.web.config.UserServices
+import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.ConflictException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.NotFoundException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnauthorizedException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
@@ -126,7 +127,7 @@ class MicronautUserControllerTest {
   }
 
   @Test
-  fun `controller should return bad request when registerUser reports user already registered`() {
+  fun `controller should return conflict when registerUser reports user already registered`() {
     val userDTO = validUserDto
     val registerUseCase = mock<RegisterUser> {
       on {
@@ -135,7 +136,7 @@ class MicronautUserControllerTest {
     }
     val controller = getController(fakeServices.copy(registerUser = registerUseCase))
 
-    shouldThrow<UnauthorizedException> {
+    shouldThrow<ConflictException> {
       val response = controller.registerUser(
 
         RegisterUserRequest(
@@ -147,7 +148,7 @@ class MicronautUserControllerTest {
         ),
       )
 
-      response.status shouldBe HttpStatus.UNAUTHORIZED
+      response.status shouldBe HttpStatus.CONFLICT
     }
   }
 
@@ -305,6 +306,18 @@ class MicronautUserControllerTest {
 
     response.status shouldBe HttpStatus.OK
     verify(updateInfoUseCase).execute(validUser)
+  }
+
+  @Test
+  fun `controller should return conflict when updateUserInfo reports a taken email or username`() {
+    val updateInfoUseCase = mock<UpdateUserInfo> {
+      on { execute(any()) } doReturn UpdateUserInfo.Companion.UpdateUserInfoResult.AlreadyInUse
+    }
+    val controller = getController(fakeServices.copy(updateUserInfo = updateInfoUseCase))
+
+    shouldThrow<ConflictException> {
+      controller.updateUserInfo(UpdateUserInfoRequest(validUserDto))
+    }
   }
 
   @Test

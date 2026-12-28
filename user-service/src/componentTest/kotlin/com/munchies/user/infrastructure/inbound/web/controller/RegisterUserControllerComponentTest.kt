@@ -65,11 +65,11 @@ class RegisterUserControllerComponentTest : BaseUserController() {
   }
 
   @Test
-  fun `register user should return unauthorized when already present`() {
+  fun `register user should return conflict when the username is taken`() {
     val user = UserFixtures.exampleUser.toDTO()
     val request = RegisterUserRequest(
       username = user.username,
-      email = user.email,
+      email = "another-" + user.email,
       role = user.role,
       hashedPassword = "password",
       saltValue = "saltvalue",
@@ -80,7 +80,7 @@ class RegisterUserControllerComponentTest : BaseUserController() {
     val response = assertThrows(HttpClientResponseException::class.java) {
       httpCalls.post(mapper.writeValueAsString(request), UserServiceConfig.REGISTER_USER_PATH)
     }
-    response.status shouldBe HttpStatus.UNAUTHORIZED
+    response.status shouldBe HttpStatus.CONFLICT
   }
 
   @Test

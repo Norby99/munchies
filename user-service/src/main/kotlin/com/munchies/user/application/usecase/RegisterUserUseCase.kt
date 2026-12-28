@@ -25,32 +25,24 @@ class RegisterUserUseCase(
   private val generateKey: VerificationKeyGenerator,
 ) : RegisterUser {
 
-  private fun findUser(user: User): User? = if (user.profile.email.address.isNotEmpty()) {
-    userRepository.findByEmail(user.profile.email.address)
-  } else if (user.profile.username.isNotEmpty()) {
-    userRepository.findByUsername(user.profile.username)
-  } else {
-    null
-  }
-
   /**
    * Executes the user registration process.
    *
-   * This method checks if a user with the given ID already exists. If the user is not registered,
+   * This method checks that no user has the same email or username. If so,
    * it saves the user and their credentials into the respective repositories. If an error occurs
    * during the process, it returns a failure result.
    *
    * @param user The user entity to be registered.
    * @param credentials The credentials associated with the user.
    * @return A `RegisterUserResult` indicating the outcome of the registration process:
-   * - `UserIsAlreadyRegistered` if the user already exists.
+   * - `UserIsAlreadyRegistered` if the email or the username is already in use.
    * - `Success` if the user and credentials are successfully saved.
    * - `Failure` if an error occurs during the process.
    */
   override fun execute(user: User, credentials: UserCredentials): RegisterUserResult {
-    return findUser(user)
+    return userRepository.findHoldersOf(user.profile).firstOrNull()
       ?.let {
-        logger.warn("Registration rejected: user {} is already registered", it.id.value)
+        logger.warn("Registration rejected: email or username already used by user {}", it.id.value)
         RegisterUserResult.UserIsAlreadyRegistered
       }
       ?: try {
