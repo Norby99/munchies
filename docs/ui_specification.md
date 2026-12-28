@@ -37,7 +37,7 @@ gateway-service (Express/TS, port 8086 external / 8080 internal)
 - The gateway injects the caller's id (and, where relevant, `customerId` / `managerId`) from the cookie: request
   bodies still carry those fields because the shared DTOs declare them, but they are sent empty and ignored.
 - Two roles, hierarchical: `CUSTOMER`, `MANAGER` (a manager also satisfies customer-gated routes). No admin role.
-- **Logout** is `POST /users/logout/`, handled by the gateway, which clears the httpOnly cookie.
+- **Logout** is `POST /users/logout/`, handled by the gateway, which closes the session and clears the httpOnly cookie.
 - A `401` anywhere means "session expired": the client clears its session state and returns to login.
 - **No password reset by email.** Only email verification (one-time key sent after registration) exists.
 - Register sends a **client-computed password hash** (`SHA-256(password + salt)`, salt = 16 random bytes,
@@ -73,7 +73,7 @@ User { id, username, email, role: "CUSTOMER" | "MANAGER", isEmailVerified: boole
 |---|---|---|---|
 | Register | `POST /users/register/` | `{ username, email, role, hashedPassword, saltValue }` | Sets the session cookie; the email is verified afterwards. |
 | Login | `POST /users/login/` | `{ email? , username?, password }` | Sets the session cookie. |
-| Logout | `POST /users/logout/` | `{ userId: "" }` | Gateway clears the cookie. |
+| Logout | `POST /users/logout/` | `{ userId: "" }` | Gateway closes the session and clears the cookie. |
 | Verify email | `POST /users/verify-email/` | `{ id: "", otk }` | |
 | Get own profile | `GET /users/` | — | id from the session. |
 | Update profile | `PATCH /users/update-info/` | `{ user: { id: "", username, email, role } }` | Role is technically editable: the UI locks it. |

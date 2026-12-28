@@ -2,6 +2,7 @@ import "./setup-env";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createServer, type IncomingHttpHeaders, type Server as HttpServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { Server as SocketIoServer } from "socket.io";
 import { io as connect, type Socket as ClientSocket } from "socket.io-client";
@@ -11,6 +12,7 @@ import {
   attachLiveNotifications,
   type ManagerRestaurants,
 } from "../../main/ts/infrastructure/adapter/middleware/live-notifications";
+import { AuthTokenProvider } from "../../main/ts/infrastructure/adapter/middleware/token";
 
 const listen = (server: HttpServer) =>
   new Promise<string>((resolve) =>
@@ -18,7 +20,7 @@ const listen = (server: HttpServer) =>
   );
 
 const cookieFor = (id: string, role: string) =>
-  `authToken=${jwt.sign({ sub: id, [ID_CLAIM]: id, [ROLE_CLAIM]: role }, process.env.JWT_SECRET!)}`;
+  `authToken=${jwt.sign({ sub: id, [ID_CLAIM]: id, [ROLE_CLAIM]: role, jti: randomUUID() }, process.env.JWT_SECRET!)}`;
 
 /**
  * The gateway's WebSocket proxy, between a real Socket.io client and a stand-in for
@@ -72,6 +74,14 @@ describe("live notifications proxy", () => {
 
   it("refuses a connection without the session cookie", async () => {
     await expect(connected(client())).rejects.toThrow();
+    expect(handshakes).toHaveLength(0);
+  });
+
+  it("refuses a connection with the token of a closed session", async () => {
+    const cookie = cookieFor("customer-1", "CUSTOMER");
+    new AuthTokenProvider().revokeToken(cookie.slice("authToken=".length));
+
+    await expect(connected(client({ cookie }))).rejects.toThrow();
     expect(handshakes).toHaveLength(0);
   });
 

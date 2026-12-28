@@ -18,17 +18,17 @@ interface TokenClaims {
   [ID_CLAIM]: string;
   [ROLE_CLAIM]: string;
   exp: number;
+  /** Identifies this session, so that logging out can revoke it. */
+  jti: string;
   iat?: number;
 }
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
-import {
-  getTokenRepository,
-  TokenRepository,
-} from "../outbound/token-repository";
+import { getTokenRepository } from "../outbound/token-repository";
 import { parseAuthRoleString } from "./auth";
+
 export class AuthTokenProvider extends TokenProvider {
   private readonly secret: string | undefined = process.env.JWT_SECRET;
-  private readonly repository: TokenRepository<string> = getTokenRepository();
   generateToken(id: UUIDEntityId, role: AuthRole): GenerateTokenResult {
     if (!this.secret) return new GenerateTokenFailure("Secret is missing");
     const nowSeconds = Math.floor(Date.now() / 1000);
@@ -40,17 +40,17 @@ export class AuthTokenProvider extends TokenProvider {
       [ROLE_CLAIM]: role.name,
       exp: expSeconds,
       iat: nowSeconds,
+      jti: randomUUID(),
     };
 
-    const token = jwt.sign(payload, this.secret);
-    if (this.repository.isRevoked(token))
-      return new GenerateTokenFailure("Token is revoked");
-    this.repository.add(token);
-    return new GenerateTokenSuccess(token);
+    return new GenerateTokenSuccess(jwt.sign(payload, this.secret));
   }
 
+  /** Closes the session of a token. Throws if the token is not valid. */
   revokeToken(token: string): void {
-    this.repository.revoke(token);
+    if (!this.secret) throw new Error("Secret is missing");
+    const { jti, exp } = jwt.verify(token, this.secret) as TokenClaims;
+    getTokenRepository().revoke(jti, new Date(exp * 1000));
   }
 }
 
@@ -62,11 +62,13 @@ export class AuthTokenDecoder extends TokenDecoder {
     try {
       const decoded = jwt.verify(token, this.secret) as TokenClaims;
 
-      for (const claim of [ID_CLAIM, ROLE_CLAIM]) {
+      for (const claim of [ID_CLAIM, ROLE_CLAIM, "jti"]) {
         if (!(claim in decoded)) {
           return new DecodedTokenFailure("Not all claims are present");
         }
       }
+      if (getTokenRepository().isRevoked(decoded.jti))
+        return new DecodedTokenFailure("Session closed");
       return new DecodedTokenSuccess(
         decoded[ID_CLAIM]!!?.toString(),
         parseAuthRoleString(decoded[ROLE_CLAIM]!!.toString())

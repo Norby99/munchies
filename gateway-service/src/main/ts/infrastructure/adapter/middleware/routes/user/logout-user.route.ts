@@ -9,7 +9,7 @@ import {
   LogoutUserAPI,
   LogoutUserResponse,
 } from "munchies-gateway-service-shared/kotlin/gateway-modules";
-import { AuthedRequest, clearCookie } from "../../auth";
+import { AuthedRequest, clearCookie, revokeSession } from "../../auth";
 import { SimpleRoute } from "../simple-route";
 
 export class LogoutUserRoute
@@ -55,13 +55,14 @@ export class LogoutUserRoute
       const response = await this.forward(req as AuthedRequest);
       try {
         clearCookie(res);
+        revokeSession(req);
       } catch (err: any) {
         res
           .status(500)
           .type("json")
           .send(
             new ErrorResponse(
-              "Something went wrong during cookie clearing: " + String(err),
+              "Something went wrong while closing the session: " + String(err),
               500,
             ).toJson(),
           );
