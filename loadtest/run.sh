@@ -23,7 +23,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KUBECTL=${KUBECTL:-"minikube kubectl --"}
 WATCH_NS=${WATCH_NS:-gateway-service}
-TARGET_URL=${TARGET_URL:-"http://gateway-service.gateway-service.svc.cluster.local.:8080/auth/verify"}
+TARGET_URL=${TARGET_URL:-"https://gateway-service.gateway-service.svc.cluster.local.:8080/auth/verify"}
 PEAK_RATE=${PEAK_RATE:-1000}
 SCALE_IN_TIMEOUT=${SCALE_IN_TIMEOUT:-600}
 
@@ -78,6 +78,11 @@ echo ">> Target: $TARGET_URL (peak $PEAK_RATE req/s, watching: $WATCH_NS)"
 # Apply namespace and script ConfigMap
 $KUBECTL apply -f "$HERE/namespace.yml"
 $KUBECTL apply -f "$HERE/k6-script.configmap.yml"
+
+# The CA k6 has to trust, taken from the gateway so that it always matches its certificate
+CA_CERT=$($KUBECTL -n gateway-service get secret gateway-service-tls -o jsonpath='{.data.ca\.crt}' | base64 -d)
+$KUBECTL -n loadtest create configmap munchies-ca --from-literal=ca.crt="$CA_CERT" --dry-run=client -o yaml \
+  | $KUBECTL apply -f -
 
 # Remove any old job cleanly before applying the new one
 echo ">> Cleaning up previous k6-load job..."

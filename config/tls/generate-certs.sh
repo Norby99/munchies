@@ -3,7 +3,8 @@
 # Creates a local certificate authority (CA) and one certificate per service given as argument:
 #
 #   $CERTS_DIR/ca.crt              CA certificate, what clients have to trust
-#   $CERTS_DIR/<service>/tls.crt   certificate, valid for the service name and for localhost
+#   $CERTS_DIR/<service>/tls.crt   certificate, valid for the service name (in Compose and in
+#                                  Kubernetes) and for localhost
 #   $CERTS_DIR/<service>/tls.key   private key
 #
 # Existing certificates are kept, so a CA imported in a browser stays valid across restarts. The
@@ -56,7 +57,7 @@ for service in "$@"; do
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:$service,DNS:localhost,IP:127.0.0.1,IP:::1
+subjectAltName=DNS:$service,DNS:$service.$service.svc.cluster.local,DNS:localhost,IP:127.0.0.1,IP:::1
 EOF
   openssl req -newkey rsa:2048 -nodes -subj "/CN=$service" \
     -keyout "$dir/tls.key" -out "$work/service.csr" 2>/dev/null

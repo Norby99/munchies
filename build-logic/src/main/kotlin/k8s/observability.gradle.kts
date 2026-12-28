@@ -7,6 +7,8 @@ tasks.register<DeployObservabilityTask>("deployObservability") {
   group = "munchies"
   description = "Installs the observability stack (Prometheus, Loki, Alloy, Tempo, Grafana)" +
     "into Minikube."
+  // Prometheus mounts the certificate of the local CA (see k8s.deploy).
+  dependsOn("createTlsSecrets")
   valuesDir.set(rootProject.layout.projectDirectory.dir("observability/values"))
 }
 

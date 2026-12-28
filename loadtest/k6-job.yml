@@ -25,12 +25,17 @@ spec:
           env:
             # Set by run.sh; see the script for the load profile.
             - name: TARGET_URL
-              value: "http://gateway-service.gateway-service.svc.cluster.local.:8080/auth/verify"
+              value: "https://gateway-service.gateway-service.svc.cluster.local.:8080/auth/verify"
             - name: PEAK_RATE
               value: "1000"
+            # Trusts the local CA that signed the certificate of the gateway.
+            - name: SSL_CERT_FILE
+              value: "/certs/ca.crt"
           volumeMounts:
             - name: script
               mountPath: /scripts
+            - name: ca
+              mountPath: /certs
           resources:
             requests:
               cpu: "1"
@@ -42,3 +47,6 @@ spec:
         - name: script
           configMap:
             name: k6-script
+        - name: ca
+          configMap:
+            name: munchies-ca # copied from the gateway by run.sh

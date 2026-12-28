@@ -5,9 +5,14 @@ namespace: frontend-service
 image:
   repository: frontend-service
 
+tls:
+  enabled: true
+
 env:
+  - name: LISTEN_SCHEME
+    value: "https"
   - name: GATEWAY_URL
-    value: "http://gateway-service.gateway-service.svc.cluster.local:8080"
+    value: "https://gateway-service.gateway-service.svc.cluster.local:8080"
 
 readinessProbe:
   initialDelaySeconds: 2

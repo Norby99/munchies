@@ -10,7 +10,7 @@ data:
 
     // Set through the Job's env by run.sh.
     const URL = __ENV.TARGET_URL
-      || 'http://gateway-service.gateway-service.svc.cluster.local.:8080/auth/verify';
+      || 'https://gateway-service.gateway-service.svc.cluster.local.:8080/auth/verify';
     const PEAK_RATE = Number(__ENV.PEAK_RATE || 1000);
 
     // The load, in requests per second: a baseline below the HPA target, a peak that drives the

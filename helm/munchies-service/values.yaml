@@ -38,6 +38,13 @@ readinessProbe:
   initialDelaySeconds: 10
   periodSeconds: 5
 
+# Serves HTTPS instead of HTTP on the same port. The certificate comes from the Secret
+# `<serviceName>-tls` (created by scripts/k8s/create-tls-secrets.sh) and is mounted as in the compose
+# stack: /certs/ca.crt, /certs/<serviceName>/tls.crt and tls.key. This switches the volume, the
+# readiness probe and the metrics scrape; the service itself is told to use them through `env`.
+tls:
+  enabled: false
+
 metrics:
   enabled: true
   path: /metrics

@@ -8,7 +8,14 @@ image:
 service:
   type: NodePort
 
+tls:
+  enabled: true
+
 env:
+  - name: TLS_CERT_FILE
+    value: "/certs/gateway-service/tls.crt"
+  - name: TLS_KEY_FILE
+    value: "/certs/gateway-service/tls.key"
   - name: PORT
     value: "8080"
   - name: JWT_SECRET
