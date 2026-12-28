@@ -1,6 +1,7 @@
 // Must stay first: it patches http, express and pino as they are loaded (see tracing.ts).
 import "./infrastructure/adapter/middleware/tracing";
 import type { Server } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import express from "express";
 import expressListEndpoints from "express-list-endpoints";
 import cookieParser from "cookie-parser";
@@ -12,6 +13,7 @@ import {
 } from "./infrastructure/adapter/middleware/metrics";
 import { httpLogger, logger } from "./infrastructure/adapter/middleware/logger";
 import { attachLiveNotifications } from "./infrastructure/adapter/middleware/live-notifications";
+import { readTlsOptions } from "./infrastructure/adapter/middleware/tls";
 async function main(): Promise<void> {
   const app = express();
   app.use(express.raw({ type: "application/json", limit: '1mb'}));
@@ -56,13 +58,17 @@ async function main(): Promise<void> {
   applyRoutes(app);
 
   const PORT = process.env.PORT ?? 8080;
-  const server = app.listen(PORT, () => {
-    logger.info({ port: PORT }, "Gateway server online");
+  const tls = readTlsOptions();
+  const onListening = () => {
+    logger.info({ port: PORT, tls: tls !== undefined }, "Gateway server online");
 
     expressListEndpoints(app).forEach(({ methods, path }) => {
       logger.debug({ methods, path }, "Route registered");
     });
-  });
+  };
+  const server = tls
+    ? createHttpsServer(tls, app).listen(PORT, onListening)
+    : app.listen(PORT, onListening);
 
   // Kubernetes balances per connection, not per request: a keep-alive connection stays on the
   // pod it was opened to, so replicas added by the autoscaler get no share of the traffic from

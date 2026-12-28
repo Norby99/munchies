@@ -74,7 +74,7 @@ services:
     environment:
       <<: [ *kafka-env, *service-env ]
       JWT_SECRET: blastimus_prime
-      GATEWAY_SERVICE_URL: http://gateway-service:8080
+      GATEWAY_SERVICE_URL: https://gateway-service:8080
       PAYMENT_SERVICE_URL: http://payment-service:8080
       MONGODB_URI: mongodb://munchies-user-mongo:27017/user-service
     healthcheck: *micronaut-healthcheck
@@ -170,7 +170,7 @@ services:
         condition: service_healthy
     environment:
       LISTEN_SCHEME: https
-      GATEWAY_URL: http://gateway-service:8080
+      GATEWAY_URL: https://gateway-service:8080
     volumes: [ "tls_certs:/certs:ro" ]
     healthcheck:
       test: [ "CMD", "curl", "--fail", "--silent", "--cacert", "/certs/ca.crt", "https://127.0.0.1:8080/health" ]
@@ -220,6 +220,8 @@ services:
     image: munchies-gateway-service:latest
     ports: [ "8086:8080" ]
     depends_on:
+      tls-certs:
+        condition: service_completed_successfully
       user-service:
         condition: service_healthy
       restaurant-service:
@@ -246,9 +248,18 @@ services:
       TABLE_RESERVATION_SERVICE_URL: http://table-reservation-service:8080
       NOTIFICATION_SERVICE_URL: http://notification-service:8080
       SUGGESTION_SERVICE_URL: http://suggestion-service:8080
+      TLS_CERT_FILE: /certs/gateway-service/tls.crt
+      TLS_KEY_FILE: /certs/gateway-service/tls.key
+      # Lets Node.js, and so the healthcheck below, trust the local CA too.
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes: [ "tls_certs:/certs:ro" ]
     healthcheck:
-      # node:*-alpine base image ships busybox wget, not curl
-      test: [ "CMD", "wget", "--quiet", "--output-document=/dev/null", "http://localhost:8080/health" ]
+      # The image ships no curl, and its busybox wget cannot verify certificates.
+      test:
+        - CMD
+        - node
+        - --eval
+        - "fetch('https://localhost:8080/health').then((res) => process.exit(res.ok ? 0 : 1), () => process.exit(1))"
       interval: 10s
       timeout: 5s
       retries: 12
@@ -269,7 +280,7 @@ services:
     environment:
       <<: [ *service-env ]
       MONGODB_URI: mongodb://munchies-suggestion-mongo:27017/suggestion-service
-      GATEWAY_SERVICE_URL: http://gateway-service:8080
+      GATEWAY_SERVICE_URL: https://gateway-service:8080
       # Real suggestions: start the stack with scripts/compose-up-gemini.sh, which asks for the key.
       # A plain composeUp gives canned ones (stub), as no model runs in this stack.
       LLM_PROVIDER: ${LLM_PROVIDER:-stub}

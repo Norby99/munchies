@@ -4,7 +4,7 @@ object ServiceUrls {
   val order = System.getProperty("order.service.url", "http://localhost:8081")
   val user = System.getProperty("user.service.url", "http://localhost:8082")
   val payment = System.getProperty("payment.service.url", "http://localhost:8083")
-  val gateway = System.getProperty("gateway.service.url", "http://localhost:8086")
+  val gateway = System.getProperty("gateway.service.url", "https://localhost:8086")
 }
 
 object MongoUrls {

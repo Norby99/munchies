@@ -4,6 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
+// Gateway of the local compose stack. Its certificate is signed by a CA created on this machine (see
+// config/tls), which Node.js does not know: the check is skipped, only here and only for localhost.
+const gateway = { target: 'https://localhost:8086', changeOrigin: true, secure: false }
+
 export default defineConfig({
   // Tailwind CSS v4 (required by shadcn-vue): the plugin scans the sources for used classes.
   plugins: [vue(), tailwindcss()],
@@ -15,16 +19,16 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/users': 'http://localhost:8086',
-      '/restaurants': 'http://localhost:8086',
-      '/restaurant': 'http://localhost:8086',
-      '/orders': 'http://localhost:8086',
-      '/reservations': 'http://localhost:8086',
-      '/payments': 'http://localhost:8086',
-      '/schedule': 'http://localhost:8086',
-      '/suggestion': 'http://localhost:8086',
+      '/users': gateway,
+      '/restaurants': gateway,
+      '/restaurant': gateway,
+      '/orders': gateway,
+      '/reservations': gateway,
+      '/payments': gateway,
+      '/schedule': gateway,
+      '/suggestion': gateway,
       // Live notifications (WebSocket, see src/api/live.ts).
-      '/notifications': { target: 'http://localhost:8086', ws: true },
+      '/notifications': { ...gateway, ws: true },
     },
   },
 })
