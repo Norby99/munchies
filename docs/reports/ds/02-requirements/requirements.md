@@ -218,7 +218,7 @@ The table below explains every requirement that is not _Done_ yet.
 | `FR-O5`                 | Advancing an order only requires the customer role, so it is not limited to the staff of the restaurant                                               |
 | `FR-O7`                 | Orders can be read and listed, but the frontend has no order list, and no customer order tracking view                                                |
 | `FR-P1`, `FR-P2`        | Payment and marking an order as paid are separate paths: the public "pay order" route marks it as paid with no payment, and the payment service is not exposed through the gateway. The amount of a payment comes from the request, and is not checked against the order |
-| `FR-N1`                 | The key is handed to a simulated mailer, so no message reaches the user. The related event is published after verification, not at registration       |
+| `FR-N1`                 | The key is emailed, but by default the email stays in a local inbox (Mailpit): reaching the user takes the account of a real email provider           |
 | `FR-N2`, `FR-N3`        | Events reach the notification service, but they are only logged: no message reaches the user                                                         |
 | `FR-T1`, `FR-T2`        | The table reservation service is an empty skeleton                                                                                                   |
 | `NFR1`, `NFR2`          | Load tests only cover the health endpoint of the gateway: there, p95 latency stayed below 80 ms with no failed request, and the service scaled out. Business endpoints and the other services are untested |

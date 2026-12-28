@@ -140,7 +140,7 @@ Two families of events exist, and they have different purposes.
 
 | Event                               | Producer          | Raised when                 | Payload                                          |
 |-------------------------------------|-------------------|-----------------------------|--------------------------------------------------|
-| `UserEmailConfirmationNotification` | `user-service`    | An email has been verified  | User id, confirmation key                        |
+| `UserEmailConfirmationNotification` | `user-service`    | A verification key is issued | User id, confirmation key, email address        |
 | `PaymentSuccessNotification`        | `payment-service` | A payment has completed     | Payment id, order id, amount, currency           |
 | `OrderStatusChangedNotification`    | `order-service`   | An order has changed status | Order id, restaurant id, customer id, new status |
 

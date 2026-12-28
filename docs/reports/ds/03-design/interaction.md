@@ -7,7 +7,7 @@
 | Web client        | `gateway-service`                                     | REST         | Request-response  | On every user action             | Commands and queries                                  |
 | `gateway-service` | `user-service`, `restaurant-service`, `order-service` | REST         | Request-response  | On every authorized request      | The same command or query, plus the caller's identity |
 | `payment-service` | `order-service`                                       | REST         | Request-response  | After a completed payment        | Mark the order as paid                                |
-| `user-service`    | Broker                                                | Asynchronous | Publish-subscribe | After an email is verified       | `UserEmailConfirmationNotification`                   |
+| `user-service`    | Broker                                                | Asynchronous | Publish-subscribe | When a verification key is issued | `UserEmailConfirmationNotification`                   |
 | `payment-service` | Broker                                                | Asynchronous | Publish-subscribe | After a completed payment        | `PaymentSuccessNotification`                          |
 | `order-service`   | Broker                                                | Asynchronous | Publish-subscribe | After a status change            | `OrderStatusChangedNotification`                      |
 | Broker            | `notification-service`                                | Asynchronous | Publish-subscribe | As soon as an event is available | All the events above                                  |
