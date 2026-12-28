@@ -79,10 +79,12 @@ echo ">> Target: $TARGET_URL (peak $PEAK_RATE req/s, watching: $WATCH_NS)"
 $KUBECTL apply -f "$HERE/namespace.yml"
 $KUBECTL apply -f "$HERE/k6-script.configmap.yml"
 
-# The CA k6 has to trust, taken from the gateway so that it always matches its certificate
-CA_CERT=$($KUBECTL -n gateway-service get secret gateway-service-tls -o jsonpath='{.data.ca\.crt}' | base64 -d)
-$KUBECTL -n loadtest create configmap munchies-ca --from-literal=ca.crt="$CA_CERT" --dry-run=client -o yaml \
-  | $KUBECTL apply -f -
+# The CA k6 has to trust, taken from the gateway so that it always matches its certificate. Without a
+# gateway in the cluster it is skipped: the other services are loaded over HTTP.
+if CA_CERT=$($KUBECTL -n gateway-service get secret gateway-service-tls -o jsonpath='{.data.ca\.crt}' 2>/dev/null | base64 -d); then
+  $KUBECTL -n loadtest create configmap munchies-ca --from-literal=ca.crt="$CA_CERT" --dry-run=client -o yaml \
+    | $KUBECTL apply -f -
+fi
 
 # Remove any old job cleanly before applying the new one
 echo ">> Cleaning up previous k6-load job..."

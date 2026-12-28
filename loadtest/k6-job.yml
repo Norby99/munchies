@@ -50,3 +50,4 @@ spec:
         - name: ca
           configMap:
             name: munchies-ca # copied from the gateway by run.sh
+            optional: true # not needed to load a service over HTTP
