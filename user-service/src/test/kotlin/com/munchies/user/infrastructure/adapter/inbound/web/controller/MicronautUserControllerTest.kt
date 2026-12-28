@@ -15,7 +15,6 @@ import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.NotFoundException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnauthorizedException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
-import com.munchies.user.infrastructure.adapter.outbound.kafka.EmailConfirmationClient
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
@@ -40,12 +39,8 @@ class MicronautUserControllerTest {
     verifyUserEmail = mock(),
   )
 
-  private fun getController(
-    services: UserServices = fakeServices,
-    emailConfirmationKafkaClient: EmailConfirmationClient = mock(),
-  ) = MicronautUserController(
+  private fun getController(services: UserServices = fakeServices) = MicronautUserController(
     services = services,
-    emailConfirmationKafkaClient = emailConfirmationKafkaClient,
   )
 
   private val validUser = exampleUser
@@ -417,15 +412,12 @@ class MicronautUserControllerTest {
     }
   }
 
-  private fun controllerVerifying(
-    result: VerifyUserEmail.Companion.VerifyUserEmailResult,
-    client: EmailConfirmationClient = mock(),
-  ) = getController(
-    fakeServices.copy(
-      verifyUserEmail = mock { on { execute("user-id", "otk") } doReturn result },
-    ),
-    emailConfirmationKafkaClient = client,
-  )
+  private fun controllerVerifying(result: VerifyUserEmail.Companion.VerifyUserEmailResult) =
+    getController(
+      fakeServices.copy(
+        verifyUserEmail = mock { on { execute("user-id", "otk") } doReturn result },
+      ),
+    )
 
   @Test
   fun `controller should return not found when verify-email is invalid`() {
@@ -450,16 +442,13 @@ class MicronautUserControllerTest {
   }
 
   @Test
-  fun `controller should notify when the email is confirmed`() {
-    val client = mock<EmailConfirmationClient>()
+  fun `controller should return ok when the email is confirmed`() {
     val controller = controllerVerifying(
       VerifyUserEmail.Companion.VerifyUserEmailResult.ConfirmedEmail,
-      client,
     )
 
     val response = controller.verifyEmail(VerifyEmailRequest("user-id", "otk"))
 
     response.status shouldBe HttpStatus.OK
-    verify(client).confirmEmail(any())
   }
 }

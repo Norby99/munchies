@@ -21,9 +21,6 @@ import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.NotFoundException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnauthorizedException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnexpectedException
-import com.munchies.user.infrastructure.adapter.outbound.kafka.EmailConfirmationClient
-import com.munchies.user.infrastructure.adapter.outbound.notification.UserEmailConfirmationNotification
-import com.munchies.user.infrastructure.adapter.outbound.notification.UserEmailConfirmationNotificationInfo.USER_CONFIRMATION_KEY
 import com.munchies.user.infrastructure.adapter.outbound.response.*
 import com.munchies.user.infrastructure.adapter.validator.*
 import io.micronaut.http.HttpResponse
@@ -84,12 +81,6 @@ class MicronautUserController(
   @Inject
   private val services: UserServices,
 
-  /**
-   * Kafka producer/client used to emit email confirmation events after a user
-   * successfully verifies their email address.
-   */
-  @Inject
-  private val emailConfirmationKafkaClient: EmailConfirmationClient,
 ) :
   UserAPI.GetUserAPI<HttpResponse<GetUserResponse>>,
   UserAPI.RegisterUserAPI<HttpResponse<RegisterUserResponse>>,
@@ -483,12 +474,6 @@ class MicronautUserController(
       else -> {
         when (verifyUserEmail.execute(request.id, request.otk)) {
           is VerifyUserEmail.Companion.VerifyUserEmailResult.ConfirmedEmail -> {
-            emailConfirmationKafkaClient.confirmEmail(
-              UserEmailConfirmationNotification(
-                request.id,
-                USER_CONFIRMATION_KEY,
-              ).toJson(),
-            )
             HttpResponse.ok(
               VerifyEmailResponse(
                 "Confirmed email successfully",

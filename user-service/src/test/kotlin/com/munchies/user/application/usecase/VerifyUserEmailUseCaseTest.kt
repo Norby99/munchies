@@ -5,7 +5,6 @@ import com.munchies.user.application.port.inbound.VerifyUserEmail.Companion.Veri
 import com.munchies.user.application.port.inbound.VerifyUserEmail.Companion.VerifyUserEmailResult.KeyReissued
 import com.munchies.user.domain.model.*
 import com.munchies.user.domain.port.Mailer
-import com.munchies.user.domain.port.Mailer.Companion.MailerResult.MailSent
 import com.munchies.user.infrastructure.adapter.outbound.memory.MemoryUserCredentialsRepositoryImpl
 import com.munchies.user.infrastructure.adapter.outbound.memory.MemoryUserRepositoryImpl
 import io.kotest.matchers.shouldBe
@@ -20,7 +19,7 @@ class VerifyUserEmailUseCaseTest {
 
   private val users = MemoryUserRepositoryImpl().apply { save(userWith(Email(address))) }
   private val credentials = MemoryUserCredentialsRepositoryImpl()
-  private val mailer = mock<Mailer> { on { sendMail(any(), any()) } doReturn MailSent }
+  private val mailer = mock<Mailer>()
   private val useCase = VerifyUserEmailUseCase(users, credentials, mailer, { now }, { "newKey" })
 
   private fun userWith(email: Email) =
@@ -69,7 +68,10 @@ class VerifyUserEmailUseCaseTest {
     useCase.execute(userId.value, "key") shouldBe KeyReissued
 
     isVerified() shouldBe false
-    verify(mailer).sendMail(eq(address), argThat { contains("newKey") })
+    verify(mailer).sendVerificationKey(
+      eq(userId),
+      argThat { this.address == this@VerifyUserEmailUseCaseTest.address && value == "newKey" },
+    )
     useCase.execute(userId.value, "newKey") shouldBe ConfirmedEmail
   }
 
@@ -81,7 +83,7 @@ class VerifyUserEmailUseCaseTest {
     useCase.execute(userId.value, "key") shouldBe KeyReissued
 
     isVerified() shouldBe false
-    verify(mailer).sendMail(eq("other"), any())
+    verify(mailer).sendVerificationKey(eq(userId), argThat { address == "other" })
   }
 
   @Test
