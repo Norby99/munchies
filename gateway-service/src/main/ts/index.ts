@@ -75,7 +75,7 @@ async function main(): Promise<void> {
   // clients that are already connected. Closing each connection after a fixed number of
   // requests (with `Connection: close` on the last response) makes clients reconnect, and the
   // new connection goes to any ready pod. A low value rebalances within seconds under load;
-  // the cost is one TCP handshake per that many requests, negligible inside the cluster.
+  // the cost is one TCP and TLS handshake per that many requests.
   server.maxRequestsPerSocket = MAX_REQUESTS_PER_SOCKET;
 
   // The live-notification WebSocket is an HTTP upgrade, which Express does not see: it is

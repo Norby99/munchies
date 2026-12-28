@@ -26,7 +26,22 @@ kube-state-metrics:
       cpu: 200m
       memory: 128Mi
 
+scrapeConfigs:
+  # The chart's job for annotated pods: only the TLS settings are added, used for the pods with
+  # `prometheus.io/scheme: "https"`. Pods are scraped by IP address, which no certificate contains:
+  # `localhost` is the one name that every certificate made by config/tls has in common.
+  kubernetes-pods:
+    tls_config:
+      ca_file: /etc/munchies-ca/ca.crt
+      server_name: localhost
+
 server:
+  extraConfigmapMounts:
+    # Created by scripts/k8s/create-tls-secrets.sh.
+    - name: munchies-ca
+      configMap: munchies-ca
+      mountPath: /etc/munchies-ca
+      readOnly: true
   global:
     # Decreasing the interval default (1m) for load testing.
     scrape_interval: 15s

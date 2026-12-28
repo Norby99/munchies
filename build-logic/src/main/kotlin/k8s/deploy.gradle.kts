@@ -3,8 +3,17 @@ package k8s
 import utils.k8s.DeployServicesTask
 import utils.k8s.discoverServices
 
+val createTlsSecrets = tasks.register<Exec>("createTlsSecrets") {
+  group = "munchies"
+  description = "Creates the TLS certificates of frontend and gateway, " +
+    "and stores them in the cluster."
+  workingDir = rootProject.rootDir
+  commandLine("scripts/k8s/create-tls-secrets.sh")
+}
+
 tasks.register<DeployServicesTask>("deployServices") {
   group = "munchies"
+  dependsOn(createTlsSecrets)
   val service = (project.findProperty("service") as? String) ?: "all"
   services.set(
     discoverServices(
