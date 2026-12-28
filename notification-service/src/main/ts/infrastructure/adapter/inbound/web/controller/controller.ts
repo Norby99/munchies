@@ -8,8 +8,9 @@ import {
   TableReservationCanceledNotification,
   TableReservationModifiedNotification,
 } from "@main/domain/external-modules";
-import { notificationsReceived } from "@main/infrastructure/adapter/inbound/web/config/metrics";
+import { emailsSent, notificationsReceived } from "@main/infrastructure/adapter/inbound/web/config/metrics";
 import { logger } from "@main/infrastructure/adapter/outbound/logging/logger";
+import type { EmailSender } from "@main/domain/port/EmailSender";
 import type { LiveNotifier } from "@main/domain/port/LiveNotifier";
 import type {
   LiveNotification,
@@ -36,19 +37,24 @@ type TableReservationEvent =
  * - table reservation changes go to the restaurant's staff, and to the
  *   customer too, so their other open tabs and devices stay in step.
  *
- * Email confirmation and payment success are only logged: the first concerns a
- * user who is not signed in yet (its channel would be email), and the second
- * carries no customer or restaurant to route it to; the order change published
- * when the order is marked as paid already updates both sides.
+ * An email verification key goes to the address it verifies, through the
+ * {@link EmailSender}: only an email proves that the user reads that address.
  *
- * Every handler is async and never rejects: the Kafka consumers call them
- * without awaiting (their observer `update` is synchronous), and one failed
- * push must not affect the next message.
+ * Payment success is only logged: it carries no customer or restaurant to route
+ * it to, and the order change published when the order is marked as paid already
+ * updates both sides.
+ *
+ * Every handler is async and, except for the one sending an email, never
+ * rejects: the Kafka consumers call them without awaiting (their observer
+ * `update` is synchronous), and one failed push must not affect the next message.
  */
 @Route("notifications")
 @Tags("Notifications")
 export class NotificationController extends NotificationAPI {
-  constructor(private readonly notifier: LiveNotifier) {
+  constructor(
+    private readonly notifier: LiveNotifier,
+    private readonly emailSender: EmailSender
+  ) {
     super();
   }
 
@@ -60,14 +66,32 @@ export class NotificationController extends NotificationAPI {
   public processNotification() {}
 
   /**
-   * Handles a user email-confirmation event, published by user-service once
-   * a user successfully verifies their email address.
+   * Handles a user email-confirmation event, published by user-service when a
+   * user registers, or needs a new key: emails them the key.
+   *
+   * It rejects when the email cannot be sent now, so that Kafka delivers the
+   * event again: without the key the user cannot verify their address.
    */
   public async handleUserEmailConfirmation(
     event: _UserEmailConfirmationNotification
   ): Promise<void> {
     notificationsReceived.inc({ type: "user_email_confirmation" });
-    logger.info({ event: event.toString() }, "Received UserEmailConfirmationNotification");
+    // Never the event itself: whoever reads the key could verify the address in the user's place.
+    logger.info({ userId: event.user_id_key }, "Received UserEmailConfirmationNotification");
+    const result = await this.emailSender.send({
+      to: event.user_email_key,
+      subject: "Verify your email address",
+      text: [
+        "Welcome to Munchies!",
+        `Your verification key is: ${event.user_confirmation_key}`,
+        "Paste it in the page that asks for it. It is valid for 24 hours.",
+        "If you did not create an account, ignore this email.",
+      ].join("\n\n"),
+    });
+    emailsSent.inc({ type: "user_email_confirmation", result: result.toLowerCase() });
+    if (result === "REJECTED") {
+      logger.warn({ userId: event.user_id_key }, "The verification email was rejected");
+    }
   }
 
   /**

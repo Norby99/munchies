@@ -20,6 +20,7 @@ import { KafkaTableReservationCanceledNotificationConsumer } from "./infrastruct
 import { NotificationController } from "./infrastructure/adapter/inbound/web/controller/controller";
 import { createManagementApp } from "./infrastructure/adapter/inbound/web/config/managementApp";
 import { logger } from "./infrastructure/adapter/outbound/logging/logger";
+import { SmtpEmailSender, smtpOptionsFromEnv } from "./infrastructure/adapter/outbound/email/SmtpEmailSender";
 import { SocketIoLiveNotifier } from "./infrastructure/adapter/outbound/websocket/SocketIoLiveNotifier";
 
 interface NotificationConsumer {
@@ -59,8 +60,8 @@ async function main() {
   });
 
   // Every consumer forwards the events it receives to the same controller,
-  // which turns them into live notifications (see NotificationController's docs).
-  const controller = new NotificationController(notifier);
+  // which turns them into live notifications and emails (see NotificationController's docs).
+  const controller = new NotificationController(notifier, new SmtpEmailSender(smtpOptionsFromEnv()));
 
   const paymentSuccessTopic = PaymentSuccessNotificationInfo.PAYMENT_SUCCESS_TOPIC;
   const orderStatusChangedTopic =

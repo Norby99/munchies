@@ -38,21 +38,22 @@ export class KafkaUserEmailConfirmationNotificationConsumer extends _UserEmailCo
   async run() {
     await this.consumer.run({
       eachMessage: async ({ message }) => {
-        if (message.value) {
-          try {
-            const event = getUserEmailConfirmationNotificationFromJson(
-              message.value.toString()
-            );
-            this.update(event);
-          } catch (err) {
-            logger.error({ err }, "Failed to parse UserEmailConfirmationNotification message");
-          }
+        if (!message.value) return;
+        let event: _UserEmailConfirmationNotification;
+        try {
+          event = getUserEmailConfirmationNotificationFromJson(message.value.toString());
+        } catch {
+          // Without the error, whose message quotes the event and so the verification key.
+          logger.error("Failed to parse UserEmailConfirmationNotification message");
+          return;
         }
+        // Awaited, so that a failure reaches Kafka and the event is delivered again.
+        await this.update(event);
       },
     });
   }
 
-  override update(event: _UserEmailConfirmationNotification): void {
-    this.controller.handleUserEmailConfirmation(event);
+  override async update(event: _UserEmailConfirmationNotification): Promise<void> {
+    await this.controller.handleUserEmailConfirmation(event);
   }
 }

@@ -18,6 +18,13 @@ export const notificationsPushed = new Counter({
   registers: [metricsRegistry],
 });
 
+export const emailsSent = new Counter({
+  name: "emails_total",
+  help: "Emails handed over for delivery, by notification type and result (sent or rejected)",
+  labelNames: ["type", "result"],
+  registers: [metricsRegistry],
+});
+
 export const liveConnections = new Gauge({
   name: "live_connections",
   help: "Open live-notification (WebSocket) connections",
