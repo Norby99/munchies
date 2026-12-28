@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { Kafka } from "kafkajs";
 import { KafkaOrderStatusChangedNotificationConsumer } from "@main/infrastructure/adapter/inbound/kafka/KafkaOrderStatusChangedNotificationConsumer";
 import { NotificationController } from "@main/infrastructure/adapter/inbound/web/controller/controller";
+import { fakeEmailSender } from "@test/fixtures/emailSender";
 import { fakeNotifier } from "@test/fixtures/liveNotifier";
 import {
   OrderStatusChangedNotification,
@@ -28,7 +29,7 @@ describe("KafkaOrderStatusChangedNotificationConsumer", () => {
 
   it("forwards received events to the notification controller via update()", () => {
     const { fakeKafka } = buildFakeKafka();
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
     const handleSpy = vi
       .spyOn(controller, "handleOrderStatusChanged")
       .mockResolvedValue(undefined);
@@ -54,7 +55,7 @@ describe("KafkaOrderStatusChangedNotificationConsumer", () => {
 
   it("connect() calls consumer.connect() and subscribes to the topic", async () => {
     const { fakeKafka, fakeConsumer } = buildFakeKafka();
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
 
     const consumer = new KafkaOrderStatusChangedNotificationConsumer(
       fakeKafka,
@@ -74,7 +75,7 @@ describe("KafkaOrderStatusChangedNotificationConsumer", () => {
 
   it("disconnect() calls consumer.disconnect()", async () => {
     const { fakeKafka, fakeConsumer } = buildFakeKafka();
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
 
     const consumer = new KafkaOrderStatusChangedNotificationConsumer(
       fakeKafka,
@@ -90,7 +91,7 @@ describe("KafkaOrderStatusChangedNotificationConsumer", () => {
 
   it("run() registers eachMessage handler that parses and forwards a valid message", async () => {
     const { fakeKafka, fakeConsumer } = buildFakeKafka();
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
     const handleSpy = vi
       .spyOn(controller, "handleOrderStatusChanged")
       .mockResolvedValue(undefined);
@@ -121,7 +122,7 @@ describe("KafkaOrderStatusChangedNotificationConsumer", () => {
 
   it("run() eachMessage handler skips messages with null value", async () => {
     const { fakeKafka, fakeConsumer } = buildFakeKafka();
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
     const handleSpy = vi
       .spyOn(controller, "handleOrderStatusChanged")
       .mockResolvedValue(undefined);
@@ -143,7 +144,7 @@ describe("KafkaOrderStatusChangedNotificationConsumer", () => {
 
   it("run() eachMessage handler logs an error when message parsing fails", async () => {
     const { fakeKafka, fakeConsumer } = buildFakeKafka();
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
     const consoleErrorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
 
     const consumer = new KafkaOrderStatusChangedNotificationConsumer(
