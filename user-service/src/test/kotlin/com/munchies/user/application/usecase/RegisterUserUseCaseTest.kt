@@ -58,26 +58,31 @@ class RegisterUserUseCaseTest {
   }
 
   @Test
-  fun `execute should return UserIsAlreadyRegistered when user already exists`() {
-    val user = exampleUser
+  fun `execute should refuse an email already in use`() = refusesRegistration {
+    on { findByEmail(exampleUser.profile.email.address) } doReturn exampleUser
+  }
+
+  @Test
+  fun `execute should refuse a username already in use with another email`() = refusesRegistration {
+    on { findByUsername(exampleUser.profile.username) } doReturn exampleUser
+  }
+
+  private fun refusesRegistration(
+    existingUser: KStubbing<UserRepository>.(UserRepository) -> Unit,
+  ) {
     val credentials = UserCredentials(
       id = UserId("irrelevant-id"),
       passwordHash = "hashed-password",
       salt = "salt",
     )
-
-    val userRepository = mock<UserRepository> {
-      on { findByEmail(any()) } doReturn user
-      on { findByUsername(any()) } doReturn user
-    }
+    val userRepository = mock<UserRepository>(stubbing = existingUser)
     val credentialsRepository = mock<UserCredentialsRepository>()
-    val mailer = mock<Mailer>()
     val useCase =
-      RegisterUserUseCase(userRepository, credentialsRepository, mailer, { now }, { "key" })
+      RegisterUserUseCase(userRepository, credentialsRepository, mock(), { now }, { "key" })
 
-    val result = useCase.execute(user, credentials)
+    val result = useCase.execute(exampleUser, credentials)
 
-    assertTrue(result is RegisterUserResult.UserIsAlreadyRegistered)
+    assertEquals(RegisterUserResult.UserIsAlreadyRegistered, result)
     verify(userRepository, never()).save(any())
     verifyNoInteractions(credentialsRepository)
   }

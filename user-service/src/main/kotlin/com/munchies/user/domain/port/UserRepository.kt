@@ -3,6 +3,7 @@ package com.munchies.user.domain.port
 import com.munchies.commons.Repository
 import com.munchies.user.domain.model.User
 import com.munchies.user.domain.model.UserId
+import com.munchies.user.domain.model.UserProfile
 
 /**
  * Repository interface for managing User entities.
@@ -29,3 +30,10 @@ interface UserRepository : Repository<UserId, User> {
    */
   fun findByUsername(username: String): User?
 }
+
+/**
+ * Finds the users holding the email or the username of a [profile]. Both identify an account at
+ * login, so each of them can belong to one user only.
+ */
+fun UserRepository.findHoldersOf(profile: UserProfile): List<User> =
+  listOfNotNull(findByEmail(profile.email.address), findByUsername(profile.username))

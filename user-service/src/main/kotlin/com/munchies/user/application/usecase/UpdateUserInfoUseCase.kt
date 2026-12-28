@@ -6,31 +6,36 @@ import com.munchies.user.application.port.inbound.UpdateUserInfo.Companion.Updat
 import com.munchies.user.application.port.inbound.UpdateUserInfo.Companion.UpdateUserInfoResult.UserNotFound
 import com.munchies.user.domain.model.User
 import com.munchies.user.domain.port.UserRepository
+import com.munchies.user.domain.port.findHoldersOf
 import org.slf4j.LoggerFactory
 
 /**
  * Updates the persisted user profile information for an existing user.
  *
- * The use case validates that the user exists before rebuilding and saving the aggregate.
+ * The use case validates that the user exists, and that no other user has the new email or
+ * username, before rebuilding and saving the aggregate.
  */
 class UpdateUserInfoUseCase(
   private val userRepository: UserRepository,
 ) : UpdateUserInfo {
 
   override fun execute(user: User): UpdateUserInfoResult {
-    return userRepository.findById(user.id)?.let {
-      val profile = user.profile.copy(role = it.profile.role)
-      return when (val newUser = User.factory.create(id = user.id.value, profile = profile)) {
-        is User.Companion.UserFactory.UserFactoryResult.Success -> {
-          userRepository.update(newUser.user)
-          logger.info("User {} updated their profile", user.id.value)
-          Success
-        }
-        is User.Companion.UserFactory.UserFactoryResult.Failure -> {
-          UpdateUserInfoResult.Failure((newUser.reason))
-        }
+    val current = userRepository.findById(user.id) ?: return UserNotFound
+    if (userRepository.findHoldersOf(user.profile).any { it.id != user.id }) {
+      logger.warn("Update rejected: email or username of user {} already in use", user.id.value)
+      return UpdateUserInfoResult.AlreadyInUse
+    }
+
+    val profile = user.profile.copy(role = current.profile.role)
+    return when (val newUser = User.factory.create(id = user.id.value, profile = profile)) {
+      is User.Companion.UserFactory.UserFactoryResult.Success -> {
+        userRepository.update(newUser.user)
+        logger.info("User {} updated their profile", user.id.value)
+        Success
       }
-    } ?: UserNotFound
+      is User.Companion.UserFactory.UserFactoryResult.Failure ->
+        UpdateUserInfoResult.Failure(newUser.reason)
+    }
   }
 
   private companion object {

@@ -13,6 +13,9 @@ interface UpdateUserInfo {
     sealed interface UpdateUserInfoResult {
       data object Success : UpdateUserInfoResult
       data object UserNotFound : UpdateUserInfoResult
+
+      /** The new email or username belongs to another user. */
+      data object AlreadyInUse : UpdateUserInfoResult
       data class Failure(val reason: String = "") : UpdateUserInfoResult
     }
   }

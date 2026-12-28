@@ -2,6 +2,7 @@ package com.munchies.user.infrastructure.adapter.inbound.web.controller
 
 import com.munchies.commons.domain.port.ValidationException
 import com.munchies.commons.infrastructure.adapter.ErrorResponse
+import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.ConflictException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.NotFoundException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnauthorizedException
@@ -24,6 +25,23 @@ class UnauthorizedExceptionHandler :
         ErrorResponse(
           result = exception.message ?: "Unauthorized",
           code = HttpStatus.UNAUTHORIZED.code,
+        ),
+      )
+  }
+}
+
+@Singleton
+class ConflictExceptionHandler :
+  ExceptionHandler<ConflictException, HttpResponse<ErrorResponse>> {
+  override fun handle(
+    request: HttpRequest<*>,
+    exception: ConflictException,
+  ): HttpResponse<ErrorResponse> {
+    return HttpResponse.status<ErrorResponse>(HttpStatus.CONFLICT)
+      .body(
+        ErrorResponse(
+          result = exception.message ?: "Conflict",
+          code = HttpStatus.CONFLICT.code,
         ),
       )
   }

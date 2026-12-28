@@ -16,6 +16,7 @@ import com.munchies.user.infrastructure.adapter.inbound.UserAPI
 import com.munchies.user.infrastructure.adapter.inbound.request.*
 import com.munchies.user.infrastructure.adapter.inbound.web.config.UserServiceConfig
 import com.munchies.user.infrastructure.adapter.inbound.web.config.UserServices
+import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.ConflictException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.FactoryException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.NotFoundException
 import com.munchies.user.infrastructure.adapter.inbound.web.controller.exception.UnauthorizedException
@@ -34,6 +35,8 @@ import io.micronaut.serde.annotation.SerdeImport
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.inject.Inject
+
+private const val ALREADY_IN_USE = "This email or username is already in use"
 
 /**
  * Micronaut HTTP controller for the user-service inbound web adapter.
@@ -68,6 +71,7 @@ import jakarta.inject.Inject
 @SerdeImport(FactoryException::class)
 @SerdeImport(NotFoundException::class)
 @SerdeImport(UnauthorizedException::class)
+@SerdeImport(ConflictException::class)
 @SerdeImport(UnexpectedException::class)
 @SerdeImport(ValidationException::class)
 @Controller(
@@ -164,7 +168,7 @@ class MicronautUserController(
    * Response mapping:
    * - `200 OK` when registration succeeds
    * - `400 Bad Request` when payload validation fails
-   * - `401 Unauthorized` when the user is already registered
+   * - `409 Conflict` when the email or the username is already in use
    * - `500 Internal Server Error` when the registration use case reports a failure
    *
    * @param request Registration payload containing user data and credentials data.
@@ -177,7 +181,7 @@ class MicronautUserController(
   )
   @ApiResponse(responseCode = "201", description = "User registered successfully")
   @ApiResponse(responseCode = "400", description = "Invalid user data or missing fields")
-  @ApiResponse(responseCode = "401", description = "User is already registered")
+  @ApiResponse(responseCode = "409", description = "Email or username already in use")
   @ApiResponse(responseCode = "500", description = "Failed to register user")
   override fun registerUser(
     @Body request: RegisterUserRequest,
@@ -213,9 +217,7 @@ class MicronautUserController(
                   )
               }
               is RegisterUser.Companion.RegisterUserResult.UserIsAlreadyRegistered ->
-                throw UnauthorizedException(
-                  "User is already registered",
-                )
+                throw ConflictException(ALREADY_IN_USE)
               is RegisterUser.Companion.RegisterUserResult.Failure ->
                 throw UnexpectedException(
                   "An error has occurred: " + res.reason,
@@ -366,6 +368,7 @@ class MicronautUserController(
    * - `200 OK` when user info is updated
    * - `400 Bad Request` when payload validation fails
    * - `404 Not Found` when the target user does not exist
+   * - `409 Conflict` when the email or the username belongs to another user
    *
    * @param request Payload containing the updated user profile information.
    * @return An HTTP response representing the update result.
@@ -378,6 +381,7 @@ class MicronautUserController(
   @ApiResponse(responseCode = "200", description = "User info updated successfully")
   @ApiResponse(responseCode = "400", description = "Invalid request data")
   @ApiResponse(responseCode = "404", description = "User not found")
+  @ApiResponse(responseCode = "409", description = "Email or username already in use")
   override fun updateUserInfo(
     @Body request: UpdateUserInfoRequest,
   ): HttpResponse<UpdateUserInfoResponse> {
@@ -410,6 +414,8 @@ class MicronautUserController(
                 throw NotFoundException(
                   "Not Found",
                 )
+              is UpdateUserInfo.Companion.UpdateUserInfoResult.AlreadyInUse ->
+                throw ConflictException(ALREADY_IN_USE)
               is UpdateUserInfo.Companion.UpdateUserInfoResult.Failure -> {
                 throw UnexpectedException(
                   res.reason,

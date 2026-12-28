@@ -1,13 +1,17 @@
 package com.munchies.user.infrastructure.inbound.web.controller
 
+import com.munchies.user.domain.model.UserId
 import com.munchies.user.fixtures.UserFixtures
+import com.munchies.user.infrastructure.adapter.dto.factory.UserDTOFactory.UserDTOFactoryResult
 import com.munchies.user.infrastructure.adapter.dto.factory.UserDTOFactory.toDTO
+import com.munchies.user.infrastructure.adapter.dto.factory.UserDTOFactory.toDomain
 import com.munchies.user.infrastructure.adapter.inbound.request.UpdateUserInfoRequest
 import com.munchies.user.infrastructure.adapter.inbound.web.config.UserServiceConfig
 import com.munchies.user.infrastructure.adapter.outbound.mongo.repository.MongoCrudUserCredentialsRepository
 import com.munchies.user.infrastructure.adapter.outbound.mongo.repository.MongoCrudUserRepository
 import com.munchies.user.infrastructure.adapter.outbound.mongo.repository.MongoUserRepository
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
@@ -93,5 +97,22 @@ class UpdateUserInfoControllerComponentTest : BaseUserController() {
         UserServiceConfig.UPDATE_USER_INFO_PATH,
       )
     response.status shouldBe HttpStatus.OK
+  }
+
+  @Test
+  fun `conflict when the username belongs to another user`() {
+    val user = UserFixtures.exampleUser
+    val other = user.toDTO().copy(id = UserId().value, email = "another-" + user.toDTO().email)
+    userRepository.save(user)
+    userRepository.save(other.toDomain().shouldBeInstanceOf<UserDTOFactoryResult.Success>().user)
+
+    val response = assertThrows(HttpClientResponseException::class.java) {
+      httpCalls.patch(
+        mapper.writeValueAsString(UpdateUserInfoRequest(other)),
+        UserServiceConfig.UPDATE_USER_INFO_PATH,
+      )
+    }
+
+    response.status shouldBe HttpStatus.CONFLICT
   }
 }

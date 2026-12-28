@@ -32,7 +32,7 @@ interface RegisterUser {
       data class Success(val user: User) : RegisterUserResult
 
       /**
-       * Registration was rejected because the user is already registered.
+       * Registration was rejected because the email or the username is already in use.
        */
       data object UserIsAlreadyRegistered : RegisterUserResult
 
