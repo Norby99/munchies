@@ -34,6 +34,10 @@ spec:
               value: "k8s,prod"
             - name: KAFKA_BOOTSTRAP_SERVERS
               value: "kafka-0.kafka-headless.kafka.svc.cluster.local:9092"
+            - name: SMTP_HOST
+              value: "mailpit"
+            - name: SMTP_PORT
+              value: "1025"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://tempo.observability.svc.cluster.local:4318"
           resources:
