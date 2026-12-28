@@ -47,13 +47,19 @@ check_service_health() {
   return 1
 }
 
+# curl trusts the local CA that signed the certificates (see config/tls), so the checks verify them too.
+CURL_CA_BUNDLE="$(mktemp)"
+export CURL_CA_BUNDLE
+trap 'rm -f "$CURL_CA_BUNDLE"' EXIT
+docker cp --quiet munchies-tls-certs:/certs/ca.crt "$CURL_CA_BUNDLE"
+
 echo "[INFO] Running service health checks..."
 check_service_health "Order Service" "http://localhost:8081/health" "200"
 check_service_health "User Service" "http://localhost:8082/health" "200"
 check_service_health "Payment Service" "http://localhost:8083/health" "200"
 check_service_health "Restaurant Service" "http://localhost:8087/health" "200"
 check_service_health "Gateway Service" "http://localhost:8086/health" "200"
-check_service_health "Frontend Service" "http://localhost:5173/health" "200"
+check_service_health "Frontend Service" "https://localhost:5173/health" "200"
 
 echo ""
 echo "[INFO] Deployment completed successfully. All services are up."

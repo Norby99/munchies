@@ -164,12 +164,16 @@ services:
     image: munchies-frontend-service:latest
     ports: [ "5173:8080" ]
     depends_on:
+      tls-certs:
+        condition: service_completed_successfully
       gateway-service:
         condition: service_healthy
     environment:
+      LISTEN_SCHEME: https
       GATEWAY_URL: http://gateway-service:8080
+    volumes: [ "tls_certs:/certs:ro" ]
     healthcheck:
-      test: [ "CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:8080/health" ]
+      test: [ "CMD", "curl", "--fail", "--silent", "--cacert", "/certs/ca.crt", "https://127.0.0.1:8080/health" ]
       interval: 10s
       timeout: 5s
       retries: 12

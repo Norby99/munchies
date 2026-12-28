@@ -1,7 +1,9 @@
 # Rendered at startup by the nginx entrypoint, which only replaces the variables defined in the
-# environment: GATEWAY_URL and NGINX_LOCAL_RESOLVERS here, while nginx's own ones are left alone.
+# environment: LISTEN_SCHEME, GATEWAY_URL and NGINX_LOCAL_RESOLVERS here, while nginx's own ones are
+# left alone.
 server {
-  listen 8080;
+  # Port and, for "https", the certificate.
+  include /etc/nginx/listen/${LISTEN_SCHEME}.conf;
   root /usr/share/nginx/html;
   index index.html;
 
