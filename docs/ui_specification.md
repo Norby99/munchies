@@ -71,12 +71,12 @@ User { id, username, email, role: "CUSTOMER" | "MANAGER", isEmailVerified: boole
 
 | Action | Method & path | Body | Notes |
 |---|---|---|---|
-| Register | `POST /users/register/` | `{ username, email, role, hashedPassword, saltValue }` | Sets the session cookie; the email is verified afterwards. |
+| Register | `POST /users/register/` | `{ username, email, role, hashedPassword, saltValue }` | Sets the session cookie; the email is verified afterwards. `409` if the email or username is already in use. |
 | Login | `POST /users/login/` | `{ email? , username?, password }` | Sets the session cookie. |
 | Logout | `POST /users/logout/` | `{ userId: "" }` | Gateway closes the session and clears the cookie. |
 | Verify email | `POST /users/verify-email/` | `{ id: "", otk }` | |
 | Get own profile | `GET /users/` | — | id from the session. |
-| Update profile | `PATCH /users/update-info/` | `{ user: { id: "", username, email, role } }` | Role is technically editable: the UI locks it. |
+| Update profile | `PATCH /users/update-info/` | `{ user: { id: "", username, email, role } }` | Role is technically editable: the UI locks it. `409` if the email or username belongs to another user. |
 | Change password | `PATCH /users/update-password/` | `{ email?, username?, oldHashedPassword, newPassword }` | `oldHashedPassword` is actually the current password in plaintext. |
 | Delete account | `DELETE /users/` | — | Confirmation is a UI concern. |
 
