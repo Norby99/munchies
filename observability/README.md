@@ -60,7 +60,8 @@ series and dashboards.
 Each instrumented service exposes its metrics over HTTP and is discovered through pod
 annotations (`prometheus.io/scrape`, `prometheus.io/path`, `prometheus.io/port`), which the
 chart's default `kubernetes-pods` scrape job picks up. Nothing in a service knows where
-Prometheus is. The annotations come from the `metrics` values of `helm/munchies-service`, or
+Prometheus is. `gateway-service` serves its metrics over HTTPS (`prometheus.io/scheme`), and Prometheus
+verifies its certificate with the local CA (see [HTTPS](../docs/https.md)). The annotations come from the `metrics` values of `helm/munchies-service`, or
 directly from the manifests under `k8s/` for the services not yet migrated to the chart.
 
 | Service | Library | Endpoint | Metrics |

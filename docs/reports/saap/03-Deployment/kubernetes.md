@@ -22,8 +22,9 @@ only through that service, and each one can be deployed, scaled or removed on it
 
 ![Layout of the Kubernetes cluster](kubernetes/kubernetes.png)
 
-Each rounded box is a namespace. The browser reaches the frontend through `kubectl port-forward`, and API clients such
-as the k6 benchmark reach the gateway through its `NodePort`. The gateway routes REST calls to the business services
+Each rounded box is a namespace. The browser reaches the frontend through `kubectl port-forward`, and API clients
+reach the gateway, the only service published outside the cluster, through its `NodePort`. Both serve HTTPS (see
+[Transport security](#transport-security)). The gateway routes REST calls to the business services
 and relays the live notifications from `notification-service` over a WebSocket. Each business service with persistent
 state has its own MongoDB, a `StatefulSet` with a persistent volume claim; the four producers publish to Kafka, and
 `notification-service` consumes from it. `scheduler-service` runs as a single pod (see
@@ -128,7 +129,7 @@ No service registers itself, sends heartbeats or deregisters on shutdown: regist
 | producers, `notification-service` | Kafka                                                                                                                                                          | `kafka-0.kafka-headless.kafka.svc.cluster.local:9092`          | headless `Service` (see [Stateful components](#stateful-components))                                                |
 | Prometheus, Alloy                 | every application pod                                                                                                                                          | Kubernetes API, `pod` role                                     | see below                                                                                                           |
 | browser                           | `frontend-service`                                                                                                                                             | `kubectl port-forward svc/frontend-service 5173:8080`          | not discovery, only exposure                                                                                        |
-| clients outside the cluster       | `gateway-service`                                                                                                                                              | `NodePort` on the Minikube node                                | same                                                                                                                |
+| clients outside the cluster       | `gateway-service`                                                                                                                                              | `NodePort` on the Minikube node, over HTTPS                    | same                                                                                                                |
 
 Two cases differ from the ClusterIP path described above:
 
@@ -175,11 +176,23 @@ connection opened in that moment still reaches a process that is exiting. The ch
 stops; the service must then handle `SIGTERM` by finishing the requests in progress instead of exiting at once.
 `gateway-service` does both, with a 10 s sleep; the other services do not yet.
 
-**Metrics annotations.** Pods are annotated with `prometheus.io/scrape`, `path` and `port`, so Prometheus discovers
-them without any service knowing where Prometheus runs (`/prometheus` for Micronaut, `/metrics` for Express).
+**Metrics annotations.** Pods are annotated with `prometheus.io/scrape`, `path`, `port` and, for the gateway,
+`scheme`, so Prometheus discovers them without any service knowing where Prometheus runs (`/prometheus` for Micronaut, `/metrics` for Express).
 `frontend-service`, an nginx serving the built application, exposes no metrics endpoint and is not scraped; neither is
 `scheduler-service`, which has no metrics endpoint and no tracing yet. The logs of both are still collected by Alloy,
 like those of every application pod.
+
+### Transport security
+
+`frontend-service` and `gateway-service` serve HTTPS, so the traffic of a client is encrypted up to the gateway.
+`./gradlew deploy` creates a local CA and a certificate for each of the two, with the same generator used by Docker
+Compose, and stores them in the `frontend-service-tls` and `gateway-service-tls` Secrets. The `tls.enabled` value of the
+chart mounts the Secret in the pod, and switches the readiness probe and the metrics scrape to HTTPS. nginx, Prometheus
+and the k6 benchmark verify the certificate of the gateway with the CA.
+
+The calls from the gateway to the other services stay on HTTP: these are `ClusterIP` services, with no address outside
+the cluster. Encrypting them too would take a certificate for each service or a service mesh, a cost that a single-node
+cluster does not justify.
 
 ### Rollout strategy
 
@@ -284,5 +297,5 @@ minikube addons enable metrics-server
 ./gradlew undeploy                            # tear down, keeping the databases' volumes
 ./gradlew undeploy -PwipeData=true            # tear down and delete the volumes too
 
-kubectl -n frontend-service port-forward svc/frontend-service 5173:8080   # open the frontend on localhost:5173
+kubectl -n frontend-service port-forward svc/frontend-service 5173:8080   # open the frontend on https://localhost:5173
 ```

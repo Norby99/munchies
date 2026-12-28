@@ -71,7 +71,11 @@ via Docker Compose, either directly through Gradle or via the deployment script:
 
 `composeRestartFrontend` is the quick loop for frontend changes: with the stack already up, it rebuilds the
 `frontend-service` image and recreates only its container (no other service is restarted), returning once it is
-healthy again at `http://localhost:5173`.
+healthy again at `https://localhost:5173`.
+
+The application and the API are served over HTTPS, at `https://localhost:5173` and `https://localhost:8086`, with
+certificates signed by a CA created on your machine. The browser shows a warning until you import that CA: see
+[HTTPS](docs/https.md#trusting-the-local-ca).
 
 Alternatively, [`scripts/deploy.sh`](scripts/deploy.sh) wraps the same `composeDown`/`composeUp` cycle with a git
 pull step and post-deploy health checks, and is meant for deploying to a host:
@@ -114,7 +118,8 @@ them: not for every machine, so here's a light version of the deploy.
      -Pexclude=order-service,payment-service,notification-service,table-reservation-service,scheduler-service
    ```
 
-To open the application, forward the port of the frontend and go to `http://localhost:5173`:
+To open the application, forward the port of the frontend and go to `https://localhost:5173` (see [HTTPS](docs/https.md) for
+the certificate warning):
 
 ```bash
 kubectl -n frontend-service port-forward svc/frontend-service 5173:8080
@@ -126,7 +131,7 @@ For a light deploy, add `:frontend-service:dockerBuild` to the images built in s
 
 `frontend-service` runs in a container like the other services: nginx serves the built application and forwards API
 calls to the gateway, reachable at the address in `GATEWAY_URL`. To work on it with hot reload, on top of a running
-system, use the Vite dev server, which proxies API calls to `localhost:8086`:
+system, use the Vite dev server, which proxies API calls to `https://localhost:8086`:
 
 ```bash
 cd frontend-service && npm install && npm run dev

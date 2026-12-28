@@ -7,14 +7,14 @@ Tailwind CSS. See [`CLAUDE.md`](CLAUDE.md) for the full conventions.
 ## Running
 
 The container image builds the application and serves it with nginx, which forwards API calls to the gateway at
-`GATEWAY_URL`. It is built by `./gradlew :frontend-service:dockerBuild`, and started by `./gradlew composeUp` or
+`GATEWAY_URL`. Both sides use HTTPS (see [HTTPS](../docs/https.md)). It is built by `./gradlew :frontend-service:dockerBuild`, and started by `./gradlew composeUp` or
 `./gradlew deploy`.
 
 After a change, `./gradlew composeRestartFrontend` rebuilds and restarts only this service in an already running
 stack, leaving the gateway and the other services untouched.
 
-For development with hot reload, use `npm install && npm run dev`, which serves the app on `localhost:5173` and
-proxies API calls to `localhost:8086`.
+For development with hot reload, use `npm install && npm run dev`, which serves the app on `http://localhost:5173`
+and proxies API calls to `https://localhost:8086`.
 
 | Script              | What it does                                    |
 |---------------------|-------------------------------------------------|

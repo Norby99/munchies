@@ -7,6 +7,7 @@ All Docker Compose files are located in the `/config` directory. The structure i
 - `/config/kafka`: Configuration for the Kafka cluster.
 - `/config/mongodb`: Configuration for MongoDB.
 - `/config/service`: Configuration that manages all the individual microservices.
+- `/config/tls`: Image that creates the local TLS certificates of the frontend and the gateway (see [HTTPS](https.md)).
 
 *Note: If you need to add a new service, please follow the conventions and examples set by the existing services.*
 
@@ -19,6 +20,9 @@ To start the services:
 ```bash
 ./gradlew composeUp
 ```
+
+The application is then at `https://localhost:5173`, and the API at `https://localhost:8086`. See [HTTPS](https.md) to
+make your browser trust their certificates.
 
 ### Stop Services
 
@@ -48,6 +52,8 @@ To delete the volumes associated with the services:
 ```bash
 ./gradlew composeDown -Preset
 ```
+
+This also deletes the local CA: the next start creates a new one, to be imported in the browser again.
 
 ## Logging and Debugging
 

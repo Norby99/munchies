@@ -46,20 +46,27 @@ ports. The first run takes several minutes, since it also downloads dependencies
 The command ends with no errors, and `docker ps` lists the containers below, along with Kafka and four MongoDB
 instances.
 
-| Service                | URL on the host         |
-|------------------------|-------------------------|
-| `frontend-service`     | `http://localhost:5173` |
-| `gateway-service`      | `http://localhost:8086` |
-| `order-service`        | `http://localhost:8081` |
-| `user-service`         | `http://localhost:8082` |
-| `payment-service`      | `http://localhost:8083` |
-| `restaurant-service`   | `http://localhost:8087` |
-| `notification-service` | Not exposed             |
+| Service                | URL on the host          |
+|------------------------|--------------------------|
+| `frontend-service`     | `https://localhost:5173` |
+| `gateway-service`      | `https://localhost:8086` |
+| `order-service`        | `http://localhost:8081`  |
+| `user-service`         | `http://localhost:8082`  |
+| `payment-service`      | `http://localhost:8083`  |
+| `restaurant-service`   | `http://localhost:8087`  |
+| `notification-service` | Not exposed              |
+
+The frontend and the gateway use HTTPS, with certificates signed by a CA created on your machine. Copy its certificate
+out of the container that created it, to let your tools trust it:
+
+```bash
+docker cp munchies-tls-certs:/certs/ca.crt munchies-ca.crt
+```
 
 The gateway answers its health check:
 
 ```bash
-curl http://localhost:8086/health
+curl --cacert munchies-ca.crt https://localhost:8086/health
 ```
 
 ```json
@@ -68,7 +75,8 @@ curl http://localhost:8086/health
 }
 ```
 
-Opening `http://localhost:5173` in a browser shows the application.
+Opening `https://localhost:5173` in a browser shows the application, after a warning about the certificate. To avoid the
+warning, import `munchies-ca.crt` in the browser as a trusted authority.
 
 ### Start with health checks
 
@@ -85,7 +93,7 @@ It ends with `Deployment completed successfully. All services are up.`
 
 ```bash
 ./gradlew composeDown            # Keeps the data
-./gradlew composeDown -Preset    # Also wipes the data
+./gradlew composeDown -Preset    # Also wipes the data, and the certificates
 ```
 
 ## Kubernetes
@@ -141,10 +149,17 @@ If `TARGETS` shows `<unknown>`, `metrics-server` is not ready yet, and it should
 
 ### Open the application
 
-Forward the port of the frontend, then open `http://localhost:5173`:
+Forward the port of the frontend, then open `https://localhost:5173`:
 
 ```bash
 minikube kubectl -- -n frontend-service port-forward svc/frontend-service 5173:8080
+```
+
+The certificate is signed by a CA of the cluster, different from the one of Docker Compose. To import it in the browser:
+
+```bash
+minikube kubectl -- -n frontend-service get secret frontend-service-tls \
+  -o jsonpath='{.data.ca\.crt}' | base64 -d > munchies-k8s-ca.crt
 ```
 
 Dashboards are available in the same way at `http://localhost:3000`, logging in as `admin`:

@@ -57,8 +57,8 @@ flowchart TB
         end
     end
 
-    browser -->|HTTP| fe
-    fe --> gw
+    browser -->|HTTPS| fe
+    fe -->|HTTPS| gw
     gw --> user
     gw --> rest
     gw --> order
@@ -104,11 +104,10 @@ topic, which is defined by the shared contract of the event. Topics are named af
 
 ## Limits of the current design
 
-- Every backend service is also published on a port of the cluster nodes, and no rule limits traffic between
-  namespaces, so the gateway is not the only way in (`NFR12`). Only the web server, the databases and the broker are
-  not published this way.
+- Only the gateway is published outside the cluster (`NFR12`), but no rule limits traffic between namespaces: a component
+  inside the cluster can call any service directly.
 - The database and the broker run on a single node, which makes them single points of failure
   (see [Fault-Tolerance](fault-tolerance.md)).
 - `payment-service` and `notification-service` are not autoscaled.
-- No component terminates TLS, so traffic reaches the gateway unencrypted, and the `secure` cookie only works on
-  `localhost` or behind a TLS proxy (see [Security](security.md)).
+- TLS ends at the gateway: traffic between services, and towards databases and broker, is not encrypted (see
+  [Security](security.md)).

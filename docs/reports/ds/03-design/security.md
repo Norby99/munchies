@@ -55,7 +55,7 @@ restaurant.
 | Session tokens | JWT signed with HMAC                        | Integrity: a client cannot change its id or role without the key  |
 | Passwords      | Salted hash, with a random salt per user    | No clear password is stored, and equal passwords hash differently |
 | Email keys     | Random, single use, valid for 24 hours      | Only who reads the mailbox can verify the address                 |
-| Transport      | HTTPS between client and system (_planned_) | Confidentiality of credentials and tokens in transit              |
+| Transport      | HTTPS from the client to the gateway        | Confidentiality of credentials and tokens in transit              |
 
 The cookie holding the token has these attributes:
 
@@ -68,13 +68,25 @@ The cookie holding the token has these attributes:
 Tokens are not encrypted, since they only hold the user id and role, and no sensitive data. Logs never contain the
 payloads of requests, which may hold credentials or personal data (`NFR13`).
 
+### Transport
+
+The gateway and the web server have a certificate each, and the web server verifies the one of the gateway before
+forwarding a request, so credentials and tokens never travel in clear between the client and the gateway. Private keys
+are created on the machine that runs the system, and are never part of the repository or of an image. The
+[HTTPS guide](https://github.com/Norby99/munchies/blob/master/docs/https.md) describes how certificates are created and
+configured.
+
 ## Limits of the current design
 
-- Services trust the caller's id they receive, but they can also be reached without going through the gateway (see
-  [Infrastructure](infrastructure.md)). A client reaching a service directly can therefore act as any user (`NFR12`).
+- Services trust the caller's id they receive. They cannot be reached from outside the cluster (`NFR12`), but whoever
+  gets inside it can call them directly and act as any user (see [Infrastructure](infrastructure.md)). With Docker
+  Compose, meant for development, services are also published on the ports of the host.
 - Logging out only removes the cookie: a copy of the token stays valid until it expires, since no revocation list is
   checked (`NFR14`).
 - The signing key is fixed in the configuration, and a public route returns a valid token to anyone (`NFR14`).
 - Ownership is only checked by `restaurant-service`. Orders can be read by any logged user, and advancing an order only
   requires the customer role (`FR-A8`, `FR-O5`).
-- Traffic between the client and the system is not encrypted yet, as HTTPS is _planned_.
+- Traffic is encrypted up to the gateway. Behind it, calls between services, and those to databases and broker, travel in
+  clear on a network that is assumed to be trusted.
+- Certificates are signed by a CA created on the machine that runs the system, so each client has to be told to trust it.
+  A public deployment would use a public CA.

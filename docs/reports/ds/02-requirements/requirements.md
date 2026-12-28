@@ -172,7 +172,7 @@ stateDiagram-v2
 
 | ID      | Requirement                                                                                   | Acceptance criteria                                                                                                                                         | Status    |
 |---------|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|
-| `NFR12` | Internal services can only be reached through a single public entry point                     | Every client request goes through the gateway, and only the gateway and the frontend are exposed outside the cluster.                                       | _Partial_ |
+| `NFR12` | Internal services can only be reached through a single public entry point                     | Every client request goes through the gateway, and only the gateway and the frontend are exposed outside the cluster.                                       | _Done_    |
 | `NFR13` | Passwords are never stored or logged in clear, and sessions cannot be read by page scripts    | Stored credentials do not contain the password, and identical passwords produce different stored values. Logs do not contain request payloads. The session token cannot be read from JavaScript. | _Done_    |
 | `NFR14` | A session expires, and cannot be forged or used after logout                                  | Tokens that are expired, tampered with or belonging to a closed session are refused. A session lasts at most 7 days.                                       | _Partial_ |
 
@@ -226,7 +226,6 @@ The table below explains every requirement that is not _Done_ yet.
 | `NFR4`                  | Timeouts apply to calls going through the gateway, but the behaviour with a service down has not been verified                                       |
 | `NFR5`                  | No circuit breaker has been implemented                                                                                                              |
 | `NFR11`                 | A failure after the payment is only logged, as no compensation exists                                                                                |
-| `NFR12`                 | All the backend services are published as `NodePort`, so they can be reached without going through the gateway                                      |
 | `NFR14`                 | Logging out only removes the cookie: a copy of the token stays valid until it expires, since revocation is not checked when a token is validated. The signing key is fixed in the configuration, and a public route returns a valid token to anyone |
 | `NFR18`                 | The restaurant service has no OpenAPI description                                                                                                    |
 | `NFR19`                 | Responsiveness has not been verified on all the views                                                                                                |

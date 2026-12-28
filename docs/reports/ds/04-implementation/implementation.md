@@ -7,14 +7,14 @@ the design are listed under [Known gaps](../02-requirements/requirements.md#know
 
 | Link                                 | Protocol                     | Why                                                                  |
 |--------------------------------------|------------------------------|----------------------------------------------------------------------|
-| Browser to web server                | HTTP (HTTPS _planned_)       | Natively supported by browsers, and by cookies                       |
-| Web server to gateway                | HTTP                         | The browser only talks to one origin, so no CORS is needed           |
+| Browser to web server                | HTTPS                        | Natively supported by browsers, and by cookies                       |
+| Web server to gateway                | HTTPS                        | The browser only talks to one origin, so no CORS is needed           |
 | Gateway to services                  | HTTP                         | Synchronous request/response, with one contract for all stacks       |
 | `payment-service` to `order-service` | HTTP                         | Same as above: the payment needs an immediate outcome                |
 | Producers and consumers to Kafka     | Kafka binary protocol on TCP | Durable and asynchronous delivery to `notification-service`          |
 | Services to MongoDB                  | MongoDB wire protocol on TCP | The native protocol of the database, handled by the drivers          |
 | Services to the tracing backend      | OTLP on HTTP                 | Standard protocol for exporting traces, independent from the backend |
-| Prometheus to services               | HTTP                         | Metrics are pulled from `/metrics` or `/prometheus`                  |
+| Prometheus to services               | HTTP (HTTPS for the gateway) | Metrics are pulled from `/metrics` or `/prometheus`                  |
 
 REST on HTTP is used wherever the caller needs an answer, and it was preferred to gRPC because the same API has to be
 reachable from a browser, and to be described with OpenAPI (`NFR18`). Kafka was chosen because it keeps messages on

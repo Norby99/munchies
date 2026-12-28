@@ -13,6 +13,9 @@ A service is deployed one of two ways:
 `./gradlew deploy`/`undeploy` (below) discover both kinds together and pick whichever one
 exists for a given service — a Helm values file takes priority if somehow both exist.
 
+`gateway-service` is the only `Service` published outside the cluster. It serves HTTPS, like `frontend-service`:
+`deploy` first creates their certificates with `scripts/k8s/create-tls-secrets.sh`. See [HTTPS](https.md).
+
 # Helpful scripts
 
 There are some helpful scripts to deploy/undeploy the services and also some utility functions
