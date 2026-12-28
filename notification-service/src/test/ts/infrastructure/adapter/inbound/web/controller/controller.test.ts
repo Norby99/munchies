@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NotificationController } from "@main/infrastructure/adapter/inbound/web/controller/controller";
+import { fakeEmailSender } from "@test/fixtures/emailSender";
 import { fakeNotifier } from "@test/fixtures/liveNotifier";
 import {
   OrderStatusChangedNotification,
@@ -15,22 +16,41 @@ describe("NotificationController", () => {
     vi.restoreAllMocks();
   });
 
-  it("logs a user email-confirmation event instead of sending a notification", () => {
+  it("emails a verification key to the address it verifies, without logging it", async () => {
     const logSpy = vi.spyOn(logger, "info").mockImplementation(() => {});
-    const controller = new NotificationController(fakeNotifier());
-    const event = new UserEmailConfirmationNotification("user-1", "otk-123");
+    const emailSender = fakeEmailSender();
+    const controller = new NotificationController(fakeNotifier(), emailSender);
 
-    controller.handleUserEmailConfirmation(event);
+    await controller.handleUserEmailConfirmation(
+      new UserEmailConfirmationNotification("user-1", "otk-123", "mario@example.com")
+    );
 
-    expect(logSpy).toHaveBeenCalledTimes(1);
-    const loggedMessage = JSON.stringify(logSpy.mock.calls[0]);
-    expect(loggedMessage).toContain("UserEmailConfirmationNotification");
-    expect(loggedMessage).toContain("user-1");
+    expect(emailSender.send).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "mario@example.com", text: expect.stringContaining("otk-123") })
+    );
+    const logged = JSON.stringify(logSpy.mock.calls);
+    expect(logged).toContain("user-1");
+    expect(logged).not.toContain("otk-123");
+  });
+
+  it("gives up on a rejected email, and lets the caller retry one that could not be sent", async () => {
+    vi.spyOn(logger, "info").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});
+    const emailSender = fakeEmailSender();
+    const controller = new NotificationController(fakeNotifier(), emailSender);
+    const event = new UserEmailConfirmationNotification("user-1", "otk-123", "mario@example.com");
+
+    emailSender.send.mockResolvedValueOnce("REJECTED");
+    await controller.handleUserEmailConfirmation(event);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+
+    emailSender.send.mockRejectedValueOnce(new Error("connection refused"));
+    await expect(controller.handleUserEmailConfirmation(event)).rejects.toThrow("connection refused");
   });
 
   it("logs a payment-success event instead of sending a notification", () => {
     const logSpy = vi.spyOn(logger, "info").mockImplementation(() => {});
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
     const event = new PaymentSuccessNotification(
       "payment-1",
       "order-1",
@@ -48,7 +68,7 @@ describe("NotificationController", () => {
 
   it("logs an order status-change event instead of sending a notification", () => {
     const logSpy = vi.spyOn(logger, "info").mockImplementation(() => {});
-    const controller = new NotificationController(fakeNotifier());
+    const controller = new NotificationController(fakeNotifier(), fakeEmailSender());
     const event = new OrderStatusChangedNotification(
       "order-1",
       "restaurant-1",
@@ -68,7 +88,7 @@ describe("NotificationController", () => {
   it("pushes an order change to its customer and to its restaurant", async () => {
     vi.spyOn(logger, "info").mockImplementation(() => {});
     const notifier = fakeNotifier();
-    const controller = new NotificationController(notifier);
+    const controller = new NotificationController(notifier, fakeEmailSender());
 
     await controller.handleOrderStatusChanged(
       new OrderStatusChangedNotification("order-1", "restaurant-1", "customer-1", "READY", true)
@@ -89,7 +109,7 @@ describe("NotificationController", () => {
   it("pushes a reservation change with the whole reservation, to its customer and its restaurant", async () => {
     vi.spyOn(logger, "info").mockImplementation(() => {});
     const notifier = fakeNotifier();
-    const controller = new NotificationController(notifier);
+    const controller = new NotificationController(notifier, fakeEmailSender());
 
     await controller.handleTableReservationCanceled(
       new TableReservationCanceledNotification(
@@ -122,7 +142,7 @@ describe("NotificationController", () => {
     vi.spyOn(logger, "info").mockImplementation(() => {});
     const notifier = fakeNotifier();
 
-    await new NotificationController(notifier).handlePaymentSuccess(
+    await new NotificationController(notifier, fakeEmailSender()).handlePaymentSuccess(
       new PaymentSuccessNotification("payment-1", "order-1", 100, Currency.EUR)
     );
 
@@ -137,7 +157,7 @@ describe("NotificationController", () => {
     notifier.toUser.mockRejectedValue(new Error("socket gone"));
 
     await expect(
-      new NotificationController(notifier).handleOrderStatusChanged(
+      new NotificationController(notifier, fakeEmailSender()).handleOrderStatusChanged(
         new OrderStatusChangedNotification("order-1", "restaurant-1", "customer-1", "READY", true)
       )
     ).resolves.toBeUndefined();

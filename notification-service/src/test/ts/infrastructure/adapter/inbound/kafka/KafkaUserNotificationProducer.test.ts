@@ -67,7 +67,7 @@ describe("KafkaUserNotificationProducer", () => {
   it("emit() sends the event serialized as JSON to the correct topic", async () => {
     const { fakeKafka, fakeProducer } = buildFakeKafka();
     const producer = new KafkaUserNotificationProducer(fakeKafka);
-    const event = new UserEmailConfirmationNotification("user-1", "otk-123");
+    const event = new UserEmailConfirmationNotification("user-1", "otk-123", "mario@example.com");
 
     await producer.emit(event);
 
