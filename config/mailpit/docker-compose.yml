@@ -1,0 +1,19 @@
+services:
+  # Where the emails of the system end up: an inbox at http://localhost:8025. It is not a mail
+  # server: nothing leaves the machine, unless MAIL_RELAY_HOST names a real provider to forward
+  # the emails to (see docs/email.md).
+  mailpit:
+    image: axllent/mailpit:v1.35
+    container_name: munchies-mailpit
+    # Only from this machine: the inbox has no login, and it shows the verification keys.
+    ports: [ "127.0.0.1:8025:8025" ]
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_SMTP_RELAY_HOST: ${MAIL_RELAY_HOST:-}
+      MP_SMTP_RELAY_PORT: ${MAIL_RELAY_PORT:-587}
+      MP_SMTP_RELAY_STARTTLS: ${MAIL_RELAY_STARTTLS:-true}
+      MP_SMTP_RELAY_AUTH: ${MAIL_RELAY_AUTH:-plain}
+      MP_SMTP_RELAY_USERNAME: ${MAIL_RELAY_USERNAME:-}
+      MP_SMTP_RELAY_PASSWORD: ${MAIL_RELAY_PASSWORD:-}
+      # Forwards every email as it arrives; without a provider there is nowhere to forward to.
+      MP_SMTP_RELAY_ALL: ${MAIL_RELAY_HOST:+true}

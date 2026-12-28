@@ -109,8 +109,14 @@ services:
     # through gateway-service, which authenticates it and forwards the user's identity.
     depends_on:
       <<: *kafka-dependency
+      mailpit:
+        condition: service_healthy
     environment:
       <<: [ *kafka-env, *service-env ]
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      # A real provider usually only accepts the address of the account as the sender.
+      MAIL_FROM: ${MAIL_FROM:-Munchies <no-reply@munchies.local>}
 
   table-reservation-service:
     <<: *service-common
