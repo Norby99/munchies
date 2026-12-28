@@ -25,6 +25,18 @@ x-micronaut-healthcheck: &micronaut-healthcheck
   start_period: 20s
 
 services:
+  # Creates the local CA and the TLS certificates of the services listed in `command`, then exits.
+  # They live only in the `tls_certs` volume, never in the repository: composeDown keeps them,
+  # composeDown -Preset deletes them, and the next start creates a new CA.
+  tls-certs:
+    container_name: munchies-tls-certs
+    build:
+      context: config/tls
+    image: munchies-tls-certs:latest
+    network_mode: none
+    command: [ "frontend-service", "gateway-service" ]
+    volumes: [ "tls_certs:/certs" ]
+
   order-service:
     <<: *service-common
     container_name: munchies-order-service
@@ -262,3 +274,6 @@ services:
       # Only called when a proposal is confirmed, so it is not a startup dependency.
       SCHEDULER_SERVICE_URL: http://scheduler-service:8080
     healthcheck: *micronaut-healthcheck
+
+volumes:
+  tls_certs:
