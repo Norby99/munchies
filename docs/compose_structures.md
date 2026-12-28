@@ -5,6 +5,7 @@
 All Docker Compose files are located in the `/config` directory. The structure is organized as follows:
 
 - `/config/kafka`: Configuration for the Kafka cluster.
+- `/config/mailpit`: Inbox that collects the emails of the system (see [Email](email.md)).
 - `/config/mongodb`: Configuration for MongoDB.
 - `/config/service`: Configuration that manages all the individual microservices.
 - `/config/tls`: Image that creates the local TLS certificates of the frontend and the gateway (see [HTTPS](https.md)).
@@ -22,7 +23,8 @@ To start the services:
 ```
 
 The application is then at `https://localhost:5173`, and the API at `https://localhost:8086`. See [HTTPS](https.md) to
-make your browser trust their certificates.
+make your browser trust their certificates. The emails the system sends are at `http://localhost:8025` (see
+[Email](email.md)).
 
 ### Stop Services
 

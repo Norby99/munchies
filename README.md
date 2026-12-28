@@ -77,6 +77,9 @@ The application and the API are served over HTTPS, at `https://localhost:5173` a
 certificates signed by a CA created on your machine. The browser shows a warning until you import that CA: see
 [HTTPS](docs/https.md#trusting-the-local-ca).
 
+The emails sent by the system, such as the key that verifies a new account, are at `http://localhost:8025`: see
+[Email](docs/email.md).
+
 Alternatively, [`scripts/deploy.sh`](scripts/deploy.sh) wraps the same `composeDown`/`composeUp` cycle with a git
 pull step and post-deploy health checks, and is meant for deploying to a host:
 
