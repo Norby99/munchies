@@ -6,7 +6,6 @@ import com.munchies.user.domain.model.UserCredentials
 import com.munchies.user.domain.model.UserId
 import com.munchies.user.domain.model.exampleUser
 import com.munchies.user.domain.port.Mailer
-import com.munchies.user.domain.port.Mailer.Companion.MailerResult.MailSent
 import com.munchies.user.domain.port.UserCredentialsRepository
 import com.munchies.user.domain.port.UserRepository
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,9 +29,7 @@ class RegisterUserUseCaseTest {
       on { findById(any()) } doReturn null
     }
     val credentialsRepository = mock<UserCredentialsRepository>()
-    val mailer = mock<Mailer> {
-      on { sendMail(any(), any()) } doReturn MailSent
-    }
+    val mailer = mock<Mailer>()
     val useCase =
       RegisterUserUseCase(userRepository, credentialsRepository, mailer, { now }, { "key" })
 
@@ -50,11 +47,9 @@ class RegisterUserUseCaseTest {
 
     val address = user.profile.email.address
     val oneDay = 24 * 60 * 60 * 1000L
-    assertEquals(
-      EmailVerificationKey("key", address, now + oneDay),
-      credentialsCaptor.firstValue.emailKey,
-    )
-    verify(mailer).sendMail(eq(address), argThat { contains("key") })
+    val key = EmailVerificationKey("key", address, now + oneDay)
+    assertEquals(key, credentialsCaptor.firstValue.emailKey)
+    verify(mailer).sendVerificationKey(user.id, key)
   }
 
   @Test

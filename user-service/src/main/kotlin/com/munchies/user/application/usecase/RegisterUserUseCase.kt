@@ -51,7 +51,7 @@ class RegisterUserUseCase(
 
         userRepository.save(user)
         credentialsRepository.save(credentials.copy(id = user.id, emailKey = emailKey))
-        mailer.sendVerificationKey(emailKey)
+        mailer.sendVerificationKey(user.id, emailKey)
 
         logger.info("User {} registered with role {}", user.id.value, user.profile.role)
         RegisterUserResult.Success(user)

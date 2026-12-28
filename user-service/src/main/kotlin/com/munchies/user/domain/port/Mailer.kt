@@ -1,22 +1,14 @@
 package com.munchies.user.domain.port
 
 import com.munchies.user.domain.model.EmailVerificationKey
+import com.munchies.user.domain.model.UserId
 
-/**
- * Abstraction for sending notification emails from the user domain.
- */
+/** Outbound port that gets emails to the users. */
 interface Mailer {
-  fun sendMail(destination: String, contents: String): MailerResult
-
-  companion object {
-    sealed interface MailerResult {
-      data object MailSent : MailerResult
-      data object DestinationNotFound : MailerResult
-      data object UnreadableContents : MailerResult
-    }
-  }
+  /**
+   * Sends [key] to the address it verifies.
+   *
+   * Best-effort: it never throws, since the account or the key it follows is already stored.
+   */
+  fun sendVerificationKey(userId: UserId, key: EmailVerificationKey)
 }
-
-/** Mails [key] to the address it verifies. */
-fun Mailer.sendVerificationKey(key: EmailVerificationKey): Mailer.Companion.MailerResult =
-  sendMail(key.address, "Your verification otk is the following: ${key.value}")

@@ -60,7 +60,7 @@ class VerifyUserEmailUseCase(
     val address = user.profile.email.address
     val key = EmailVerificationKey.issue(generateKey(), address, timeProvider())
     credentialsRepository.update(credentials.copy(emailKey = key))
-    mailer.sendVerificationKey(key)
+    mailer.sendVerificationKey(user.id, key)
     logger.info("New email verification key sent to user {}", user.id.value)
   }
 
