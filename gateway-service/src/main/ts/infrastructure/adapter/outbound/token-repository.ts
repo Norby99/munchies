@@ -1,25 +1,36 @@
-export interface TokenRepository<TokenId> {
-  add(id: TokenId): void;
-  isRevoked(id: TokenId): boolean;
-  revoke(id: TokenId): void;
+/** The sessions closed by a logout, kept until their token would have expired anyway. */
+export interface TokenRepository {
+  isRevoked(tokenId: string): boolean;
+  revoke(tokenId: string, expiresAt: Date): void;
 }
 
-class MemoryTokenRepository implements TokenRepository<string> {
-  private readonly repository: Map<string, boolean> = new Map();
+/**
+ * Known only to this process: a logout is not seen by the other replicas of the gateway, and is
+ * forgotten on restart.
+ */
+export class MemoryTokenRepository implements TokenRepository {
+  private readonly expiryById = new Map<string, number>();
 
-  add(id: string): void {
-    this.repository.set(id, true);
+  isRevoked(tokenId: string): boolean {
+    return this.expiryById.has(tokenId);
   }
-  isRevoked(id: string): boolean {
-    return this.repository.get(id) ?? false;
+
+  revoke(tokenId: string, expiresAt: Date): void {
+    this.forgetExpired();
+    this.expiryById.set(tokenId, expiresAt.getTime());
   }
-  revoke(id: string): void {
-    this.repository.set(id, false);
+
+  /** An expired token is refused anyway: dropping it keeps the map from growing forever. */
+  private forgetExpired(): void {
+    const now = Date.now();
+    for (const [tokenId, expiry] of this.expiryById) {
+      if (expiry <= now) this.expiryById.delete(tokenId);
+    }
   }
 }
 
 const repository = new MemoryTokenRepository();
 
-export function getTokenRepository(): TokenRepository<string> {
+export function getTokenRepository(): TokenRepository {
   return repository;
 }

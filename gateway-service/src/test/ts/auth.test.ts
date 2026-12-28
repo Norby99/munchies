@@ -6,6 +6,7 @@ import {
   requireRole,
   injectCookie,
   clearCookie,
+  revokeSession,
 } from "../../main/ts/infrastructure/adapter/middleware/auth";
 import { AuthRole, ErrorResponse } from "munchies-commons/kotlin/commons-modules";
 
@@ -126,6 +127,27 @@ describe("auth.ts", () => {
       expect(res.send).toHaveBeenCalled();
       expect(next).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
+    });
+  });
+
+  describe("logout", () => {
+    it("refuses a copy of the token once its session is closed", async () => {
+      const login = mockRes();
+      login.cookie = vi.fn();
+      injectCookie(login, { id: "123e4567-e89b-12d3-a456-426614174000", role: AuthRole.CUSTOMER });
+      const req = mockReq({ cookies: { authToken: login.cookie.mock.calls[0][1] } });
+
+      const before = vi.fn();
+      await requireAuth()(req, mockRes(), before);
+      expect(before).toHaveBeenCalled();
+
+      revokeSession(req);
+
+      const res = mockRes();
+      const after = vi.fn();
+      await requireAuth()(req, res, after);
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(after).not.toHaveBeenCalled();
     });
   });
 

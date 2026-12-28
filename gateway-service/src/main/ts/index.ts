@@ -13,6 +13,7 @@ import {
 } from "./infrastructure/adapter/middleware/metrics";
 import { httpLogger, logger } from "./infrastructure/adapter/middleware/logger";
 import { attachLiveNotifications } from "./infrastructure/adapter/middleware/live-notifications";
+import { getTokenRepository } from "./infrastructure/adapter/outbound/token-repository";
 import { readTlsOptions } from "./infrastructure/adapter/middleware/tls";
 async function main(): Promise<void> {
   const app = express();
@@ -53,7 +54,9 @@ async function main(): Promise<void> {
     }
 
     try {
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, JWT_SECRET) as jwt.JwtPayload;
+      // The token of the load test has no id: it belongs to no session, so nothing can revoke it.
+      if (decoded.jti && getTokenRepository().isRevoked(decoded.jti)) throw new Error("session closed");
       res.status(200).json({ status: "VALID", user: decoded });
     } catch (err: any) {
       res.status(401).json({ status: "INVALID", error: err.message });

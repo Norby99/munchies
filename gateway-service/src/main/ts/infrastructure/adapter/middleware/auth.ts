@@ -123,6 +123,11 @@ export function injectCookie(
   }
 }
 
+/** Closes the session of the request, so that no copy of its token can be used any more. */
+export function revokeSession(req: ExpressRequest): void {
+  provider.revokeToken(req.cookies.authToken);
+}
+
 export function clearCookie(res: ExpressResponse): ExpressResponse {
   res.clearCookie("authToken", {
     httpOnly: true,

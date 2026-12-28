@@ -1,7 +1,7 @@
 import "./setup-env";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "../../main/ts/infrastructure/adapter/middleware/auth";
-import { getTokenRepository } from "../../main/ts/infrastructure/adapter/outbound/token-repository";
+import { getTokenRepository, MemoryTokenRepository } from "../../main/ts/infrastructure/adapter/outbound/token-repository";
 import { AuthTokenProvider, AuthTokenDecoder } from "../../main/ts/infrastructure/adapter/middleware/token";
 import {
   AuthRole,
@@ -15,18 +15,29 @@ import {
 } from "munchies-commons/kotlin/commons-modules";
 import jwt from "jsonwebtoken";
 
-describe("TokenRepository", () => {
-  it("should add, check isRevoked, and revoke tokens", () => {
-    const repo = getTokenRepository();
-    const tokenId = "test-token-" + Date.now();
+describe("MemoryTokenRepository", () => {
+  afterEach(() => vi.useRealTimers());
 
-    expect(repo.isRevoked(tokenId)).toBe(false);
+  it("knows only the tokens that were revoked", () => {
+    const repo = new MemoryTokenRepository();
 
-    repo.add(tokenId);
-    expect(repo.isRevoked(tokenId)).toBe(true);
+    repo.revoke("closed", new Date(Date.now() + 1000));
 
-    repo.revoke(tokenId);
-    expect(repo.isRevoked(tokenId)).toBe(false);
+    expect(repo.isRevoked("closed")).toBe(true);
+    expect(repo.isRevoked("open")).toBe(false);
+  });
+
+  it("forgets the expired tokens on the next logout", () => {
+    vi.useFakeTimers();
+    const repo = new MemoryTokenRepository();
+    repo.revoke("short", new Date(Date.now() + 1000));
+    repo.revoke("long", new Date(Date.now() + 5000));
+
+    vi.advanceTimersByTime(2000);
+    repo.revoke("new", new Date(Date.now() + 1000));
+
+    expect(repo.isRevoked("short")).toBe(false);
+    expect(repo.isRevoked("long")).toBe(true);
   });
 });
 
@@ -39,6 +50,7 @@ describe("AuthTokenProvider & AuthTokenDecoder", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     if (originalSecret !== undefined) {
       process.env.JWT_SECRET = originalSecret;
     } else {
@@ -69,27 +81,48 @@ describe("AuthTokenProvider & AuthTokenDecoder", () => {
     expect(success.role).toBe(AuthRole.CUSTOMER);
   });
 
-  it("fails to generate token when token is already revoked/exists in repo", () => {
-    const provider = new AuthTokenProvider();
-    const userId = "123e4567-e89b-12d3-a456-426614174001";
-    // First generation adds token to repository (isRevoked returns true)
-    const gen1 = provider.generateToken(new UUIDEntityId(userId), AuthRole.CUSTOMER);
-    expect(gen1).toBeInstanceOf(GenerateTokenSuccess);
+  const newToken = () => {
+    const user = new UUIDEntityId("123e4567-e89b-12d3-a456-426614174001");
+    return (new AuthTokenProvider().generateToken(user, AuthRole.CUSTOMER) as GenerateTokenSuccess).token;
+  };
 
-    // Calling again with same id in same second produces identical token, which repo.isRevoked() says true
-    const gen2 = provider.generateToken(new UUIDEntityId(userId), AuthRole.CUSTOMER);
-    expect(gen2).toBeInstanceOf(GenerateTokenFailure);
+  it("gives two logins of the same user in the same second separate sessions", () => {
+    const [phone, laptop] = [newToken(), newToken()];
+
+    new AuthTokenProvider().revokeToken(phone);
+
+    const decoder = new AuthTokenDecoder();
+    expect(decoder.validateAndDecodeToken(phone)).toBeInstanceOf(DecodedTokenFailure);
+    expect(decoder.validateAndDecodeToken(laptop)).toBeInstanceOf(DecodedTokenSuccess);
   });
 
-  it("revokes a token via revokeToken", () => {
-    const provider = new AuthTokenProvider();
-    const repo = getTokenRepository();
-    const token = "some-revoked-token";
-    repo.add(token);
-    expect(repo.isRevoked(token)).toBe(true);
+  it("remembers a revoked token until it expires", () => {
+    const revoke = vi.spyOn(getTokenRepository(), "revoke");
+    const token = newToken();
+    const { jti, exp } = jwt.decode(token) as jwt.JwtPayload;
 
-    provider.revokeToken(token);
-    expect(repo.isRevoked(token)).toBe(false);
+    new AuthTokenProvider().revokeToken(token);
+
+    expect(revoke).toHaveBeenCalledWith(jti, new Date(exp! * 1000));
+  });
+
+  it("does not revoke a token it did not sign", () => {
+    const forged = jwt.sign({ jti: "someone-else", exp: 9999999999 }, "another-secret");
+
+    expect(() => new AuthTokenProvider().revokeToken(forged)).toThrow();
+  });
+
+  it("does not revoke when the secret is missing", () => {
+    delete process.env.JWT_SECRET;
+    expect(() => new AuthTokenProvider().revokeToken("dummy-token")).toThrow();
+  });
+
+  it("refuses a token that no logout could revoke", () => {
+    const claims = { sub: "user-1", [ID_CLAIM]: "user-1", [ROLE_CLAIM]: "CUSTOMER" };
+
+    const result = new AuthTokenDecoder().validateAndDecodeToken(jwt.sign(claims, testSecret));
+
+    expect(result).toBeInstanceOf(DecodedTokenFailure);
   });
 
   it("fails to decode when secret is missing", () => {

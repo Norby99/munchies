@@ -195,6 +195,7 @@ describe("User Routes", () => {
     it("handles respond and clears cookie", async () => {
       const route = new LogoutUserRoute();
       vi.spyOn(auth, "clearCookie").mockImplementation((r) => r);
+      const revokeSession = vi.spyOn(auth, "revokeSession").mockReturnValue();
 
       const res = mockResponse();
       await route.respond(
@@ -202,10 +203,12 @@ describe("User Routes", () => {
         res, () => {},
       );
       expect(res.status).toHaveBeenCalledWith(200);
+      expect(revokeSession).toHaveBeenCalledOnce();
     });
 
     it("handles respond when clearCookie throws", async () => {
       const route = new LogoutUserRoute();
+      vi.spyOn(auth, "revokeSession").mockReturnValue();
       vi.spyOn(auth, "clearCookie").mockImplementation(() => {
         throw new Error("Cookie error");
       });

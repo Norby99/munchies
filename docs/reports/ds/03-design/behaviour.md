@@ -5,7 +5,7 @@
 | Component              | Kind      | Behaviour                                                                                                                                                            |
 |------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Web client             | Stateful  | Renders server data and keeps the cart locally. On a `401`, it asks the user to log in again                                                                         |
-| `gateway-service`      | Stateless | For each request, it verifies the token and the role if the route requires them, then forwards the request and returns the answer. Any replica can serve any request |
+| `gateway-service`      | Stateless | For each request, it verifies the token, that its session was not closed, and the role if the route requires them, then forwards the request and returns the answer. Any replica can serve any request |
 | `user-service`         | Stateless | Handles each request against its database, where all account state lives                                                                                             |
 | `restaurant-service`   | Stateless | Same as above. It enforces that only the owner of a restaurant can change it                                                                                         |
 | `order-service`        | Stateless | Rebuilds the order from its events on each command, decides, and appends new events. No order is kept in memory between requests                                     |

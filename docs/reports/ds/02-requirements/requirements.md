@@ -226,6 +226,6 @@ The table below explains every requirement that is not _Done_ yet.
 | `NFR4`                  | Timeouts apply to calls going through the gateway, but the behaviour with a service down has not been verified                                       |
 | `NFR5`                  | No circuit breaker has been implemented                                                                                                              |
 | `NFR11`                 | A failure after the payment is only logged, as no compensation exists                                                                                |
-| `NFR14`                 | Logging out only removes the cookie: a copy of the token stays valid until it expires, since revocation is not checked when a token is validated. The signing key is fixed in the configuration, so whoever reads it can forge a token |
+| `NFR14`                 | Closed sessions are kept in the memory of each gateway replica: after a logout, the other replicas still accept a copy of the token, and so does the same one after a restart. The signing key is fixed in the configuration, so whoever reads it can forge a token |
 | `NFR18`                 | The restaurant service has no OpenAPI description                                                                                                    |
 | `NFR19`                 | Responsiveness has not been verified on all the views                                                                                                |
