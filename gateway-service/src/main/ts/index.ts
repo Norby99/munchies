@@ -28,14 +28,19 @@ async function main(): Promise<void> {
 
   const JWT_SECRET = process.env.JWT_SECRET ?? "blastimus_prime";
 
-  app.get("/auth/token", (_req, res) => {
-    const token = jwt.sign(
-      { sub: "benchmark-user", id: "benchmark-user", role: "CUSTOMER" },
-      JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-    res.status(200).json({ token });
-  });
+  // Gives a valid customer token to anyone who asks, with no credentials: only for the load test,
+  // which turns it on while it runs (see loadtest/run.sh). Never set the variable elsewhere.
+  if (process.env.LOAD_TEST_TOKEN_ENABLED === "true") {
+    logger.warn("LOAD_TEST_TOKEN_ENABLED is set: /auth/token gives a session to anyone");
+    app.get("/auth/token", (_req, res) => {
+      const token = jwt.sign(
+        { sub: "benchmark-user", id: "benchmark-user", role: "CUSTOMER" },
+        JWT_SECRET,
+        { expiresIn: "1h" }
+      );
+      res.status(200).json({ token });
+    });
+  }
 
   app.get("/auth/verify", (req, res) => {
     const authHeader = req.headers.authorization;
