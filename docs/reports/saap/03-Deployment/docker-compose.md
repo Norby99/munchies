@@ -62,6 +62,11 @@ container listens on port `8080` internally; only the port needed for local acce
 `notification-service` publishes no port: it receives its input from Kafka, and its only endpoint, the live-notification
 WebSocket, is reached through `gateway-service`, which authenticates the connection and forwards the user's identity.
 
+The frontend and the gateway, the two containers a client connects to, serve HTTPS. Their certificates are created by
+`munchies-tls-certs`, a container that runs before them and exits: it keeps a local CA and one certificate per service
+in the `tls_certs` volume, which both mount read-only. The other services are called over HTTP inside the Compose
+network.
+
 The common parts of the definitions are written once as YAML anchors and merged into each service:
 
 - `x-service-common`: the shared network and the `host.docker.internal` host;
@@ -116,7 +121,9 @@ themselves healthy, so the stack comes up in the order databases and broker, the
 | MongoDB            | `mongosh --eval "db.adminCommand('ping')"`                           |
 | Kafka              | `kafka-broker-api-versions.sh --bootstrap-server localhost:9092`     |
 | Micronaut services | `curl --fail http://localhost:8080/health`                           |
-| Express.js services and frontend | `wget http://localhost:8080/health` (the Alpine images have no `curl`) |
+| Express.js services | `wget http://localhost:8080/health` (the Alpine images have no `curl`) |
+| `gateway-service`  | HTTPS request to `/health` with Node.js, verifying the certificate   |
+| `frontend-service` | `curl --cacert /certs/ca.crt https://127.0.0.1:8080/health`          |
 
 The Kafka healthcheck queries the broker API instead of only checking that the port is open: the port accepts
 connections before the KRaft controller has finished electing itself, and services starting at that moment would fail
@@ -135,7 +142,7 @@ the three Compose files:
 ```bash
 ./gradlew composeUp               # build the images, then start every container
 ./gradlew composeDown             # stop and remove the containers, keeping the volumes
-./gradlew composeDown -Preset     # also remove the MongoDB volumes
+./gradlew composeDown -Preset     # also remove the volumes (databases, certificates)
 ```
 
 `composeUp` builds the images first and then waits until the published ports are open. Data survives a `composeDown`:

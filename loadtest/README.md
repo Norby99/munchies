@@ -98,7 +98,9 @@ minikube addons enable metrics-server
 # 3. load the pre-built image into minikube (no rebuild)
 minikube image load gateway-service:latest
 
-# 4. install via Helm (creates the namespace, Deployment, Service, HPA)
+# 4. create the TLS certificates (the gateway serves HTTPS), then install via Helm
+#    (creates the Deployment, Service, HPA)
+./scripts/k8s/create-tls-secrets.sh
 helm upgrade --install gateway-service ./helm/munchies-service \
   -n gateway-service --create-namespace \
   -f helm/values/gateway-service.yaml
@@ -278,4 +280,5 @@ Deployment has no `resources.requests.cpu` (it does — `100m`).
 from a machine that can pull it.
 
 **Load test can't resolve the target** — `TARGET_URL` must be the cross-namespace FQDN
-`http://<svc>.<ns>.svc.cluster.local:8080/...` since k6 runs in the `loadtest` namespace.
+`http://<svc>.<ns>.svc.cluster.local:8080/...` since k6 runs in the `loadtest` namespace
+(`https://` for `gateway-service`, whose certificate k6 verifies: see [HTTPS](../docs/https.md)).

@@ -26,7 +26,9 @@ cd munchies
 ```
 
 The command compiles all the modules, builds the images and starts the containers. The web application is then at
-[http://localhost:5173](http://localhost:5173); a new user registers from the sign-in page, choosing to be a
+[https://localhost:5173](https://localhost:5173), with a certificate signed by a CA created on the machine: the browser
+shows a warning until that CA is imported, as explained in the
+[full guide](../ds/07-deployment/deployment.md#expected-outcome). A new user registers from the sign-in page, choosing to be a
 customer or a manager.
 
 To stop everything:
@@ -42,12 +44,13 @@ The frontend is built in two stages, so the final image contains no Node.js:
 1. a `node` stage installs the dependencies with `npm ci` and runs `vite build` (with the TypeScript check);
 2. an `nginx` stage serves the static bundle on port 8080.
 
-nginx does three things besides serving files:
+nginx does four things besides serving files:
 
 - it proxies the API paths (`/users`, `/restaurants`, `/orders`, `/payments`, `/schedule`, `/reservations`) and the
   WebSocket path `/notifications` to the gateway, whose address comes from the `GATEWAY_URL` variable. The browser
   sees one origin, so the authentication cookie works with `SameSite=Lax` and no CORS is needed;
 - it falls back to `index.html` for any other path, so a page of the SPA survives a reload;
+- it serves everything over HTTPS, redirecting plain HTTP requests, and verifies the certificate of the gateway;
 - it answers `GET /health`, used by Docker Compose and Kubernetes to know when the container is ready.
 
 During development the Vite dev server proxies the same paths, so the code is identical in both setups.

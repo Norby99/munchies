@@ -55,7 +55,7 @@ The system recognizes two distinct registered roles with hierarchical access lev
 
 ### 3. How do they interact with the system? Which devices are they using?
 - **Interaction Means**:
-  - Web browsers communicating with the API Gateway, over HTTPS _(planned)_.
+  - Web browsers communicating with the API Gateway, over HTTPS.
   - Asynchronous alerts delivered via email or pushed through notifications _(planned)_.
 - **Devices**:
   - *Customers*: Primarily mobile smartphones and tablets through responsive web viewports, as well as desktop/laptop browsers.
