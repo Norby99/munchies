@@ -83,7 +83,9 @@ configured.
   Compose, meant for development, services are also published on the ports of the host.
 - Logging out only removes the cookie: a copy of the token stays valid until it expires, since no revocation list is
   checked (`NFR14`).
-- The signing key is fixed in the configuration, and a public route returns a valid token to anyone (`NFR14`).
+- The signing key is fixed in the configuration, so whoever reads it can forge a token (`NFR14`).
+- A route of the gateway returns a valid token to anyone. It only exists while the load test runs, which turns it on and
+  off.
 - Ownership is only checked by `restaurant-service`. Orders can be read by any logged user, and advancing an order only
   requires the customer role (`FR-A8`, `FR-O5`).
 - Traffic is encrypted up to the gateway. Behind it, calls between services, and those to databases and broker, travel in

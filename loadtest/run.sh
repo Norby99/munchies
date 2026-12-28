@@ -86,6 +86,28 @@ if CA_CERT=$($KUBECTL -n gateway-service get secret gateway-service-tls -o jsonp
     | $KUBECTL apply -f -
 fi
 
+# Runs whenever the script ends, also when it fails or is interrupted.
+WATCHER=""
+TOKEN_ROUTE_ON=""
+cleanup() {
+  if [ -n "$WATCHER" ]; then kill "$WATCHER" 2>/dev/null || true; fi
+  if [ -n "$TOKEN_ROUTE_ON" ]; then
+    echo ">> Turning off the /auth/token route of the gateway"
+    $KUBECTL -n gateway-service set env deploy/gateway-service LOAD_TEST_TOKEN_ENABLED- \
+      || echo "!! /auth/token is still on: remove LOAD_TEST_TOKEN_ENABLED from deploy/gateway-service" >&2
+  fi
+}
+trap cleanup EXIT
+
+# k6 gets its token from /auth/token, a route that gives a session to anyone: it is off by default, and
+# only on while this script runs. Changing the setting restarts the gateway, so wait for the new pods.
+if [[ "$TARGET_URL" == */auth/verify* ]]; then
+  echo ">> Turning on the /auth/token route of the gateway"
+  TOKEN_ROUTE_ON=1
+  $KUBECTL -n gateway-service set env deploy/gateway-service LOAD_TEST_TOKEN_ENABLED=true
+  $KUBECTL -n gateway-service rollout status deploy/gateway-service --timeout=180s
+fi
+
 # Remove any old job cleanly before applying the new one
 echo ">> Cleaning up previous k6-load job..."
 $KUBECTL -n loadtest delete job k6-load --ignore-not-found --wait=true >/dev/null 2>&1 || true
@@ -111,7 +133,6 @@ sed -e "/name: TARGET_URL/{n;s|value:.*|value: \"$TARGET_URL\"|}" \
   done
 ) &
 WATCHER=$!
-trap 'kill "$WATCHER" 2>/dev/null || true' EXIT
 
 # Wait for k6 pod to be ready and stream logs
 echo ">> Waiting for k6 pod to start..."
@@ -143,7 +164,7 @@ fi
 # Stop the background watcher cleanly
 kill "$WATCHER" 2>/dev/null || true
 wait "$WATCHER" 2>/dev/null || true
-trap - EXIT
+WATCHER=""
 
 # Extract machine-readable summary from log
 if grep -q 'K6_JSON:' "$RESULTS_DIR/k6.log"; then

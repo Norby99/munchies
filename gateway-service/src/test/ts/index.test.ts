@@ -1,5 +1,5 @@
 import "./setup-env";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 const { mockApp } = vi.hoisted(() => {
   const app: any = {
@@ -42,6 +42,14 @@ vi.mock("express-list-endpoints", () => {
 });
 
 describe("index.ts", () => {
+  // The entry point starts the server when it is loaded: each test needs a fresh copy.
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
   it("initializes and starts the gateway server", async () => {
     const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
@@ -52,5 +60,22 @@ describe("index.ts", () => {
     expect(mockApp.listen).toHaveBeenCalledWith(8080, expect.any(Function));
 
     consoleSpy.mockRestore();
+  });
+
+  it.each([undefined, "", "false"])("does not hand out tokens when the setting is %j", async (value) => {
+    vi.stubEnv("LOAD_TEST_TOKEN_ENABLED", value);
+
+    await import("../../main/ts/index");
+
+    expect(mockApp.get).toHaveBeenCalledWith("/auth/verify", expect.any(Function));
+    expect(mockApp.get).not.toHaveBeenCalledWith("/auth/token", expect.any(Function));
+  });
+
+  it("hands out tokens when the load test turns the setting on", async () => {
+    vi.stubEnv("LOAD_TEST_TOKEN_ENABLED", "true");
+
+    await import("../../main/ts/index");
+
+    expect(mockApp.get).toHaveBeenCalledWith("/auth/token", expect.any(Function));
   });
 });

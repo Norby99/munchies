@@ -197,7 +197,9 @@ After k6 ends, `run.sh` keeps sampling until the service is back to its minimum 
 `SCALE_IN_TIMEOUT`).
 
 For `/auth/verify`, the k6 script asks the gateway's `/auth/token` for a fresh token before the load starts, so runs
-never fail on an expired one. k6's thresholds are the project's SLOs (p95 below 800 ms, error rate below 1%), so a
+never fail on an expired one. That route gives a session to anyone, so the gateway only has it when
+`LOAD_TEST_TOKEN_ENABLED=true`: `run.sh` sets it before the load and removes it when it ends, also if interrupted. Each
+change restarts the gateway's pods. k6's thresholds are the project's SLOs (p95 below 800 ms, error rate below 1%), so a
 run that misses them is reported as failed.
 
 ---
