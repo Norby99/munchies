@@ -2,18 +2,18 @@
 
 ## Component behaviour
 
-| Component              | Kind      | Behaviour                                                                                                                                                            |
-|------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Web client             | Stateful  | Renders server data and keeps the cart locally. On a `401`, it asks the user to log in again                                                                         |
-| `gateway-service`      | Stateless | For each request, it verifies the token, that its session was not closed, and the role if the route requires them, then forwards the request and returns the answer. Any replica can serve any request |
-| `user-service`         | Stateless | Handles each request against its database, where all account state lives                                                                                             |
-| `restaurant-service`   | Stateless | Same as above. It enforces that only the owner of a restaurant can change it                                                                                         |
-| `order-service`        | Stateless | Rebuilds the order from its events on each command, decides, and appends new events. No order is kept in memory between requests                                     |
-| `payment-service`      | Stateless | Runs one payment attempt per request, with the steps shown in [Interaction](interaction.md)                                                                          |
-| `notification-service` | Stateless | Runs as an agent: it has no use cases, and reacts to each event it receives. Topics are consumed independently, so a slow or failing topic does not block the others |
-| `table-reservation-service` | Stateless | Assigns a free table of the restaurant to each reservation. A unique index in its database prevents double bookings between concurrent requests |
-| `scheduler-service`    | Stateful  | Keeps bookings, delivery trips and admission quotas in memory. Periodic tasks start the preparation of due orders and move the simulated drivers |
-| `suggestion-service`   | Stateless | Asks the language model for a suggestion or an order proposal, and stores it in its database. Its caches are disposable copies (see [Availability](availability.md)) |
+| Component                   | Kind      | Behaviour                                                                                                                                                                                              |
+|-----------------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Web client                  | Stateful  | Renders server data and keeps the cart locally. On a `401`, it asks the user to log in again                                                                                                           |
+| `gateway-service`           | Stateless | For each request, it verifies the token, that its session was not closed, and the role if the route requires them, then forwards the request and returns the answer. Any replica can serve any request |
+| `user-service`              | Stateless | Handles each request against its database, where all account state lives                                                                                                                               |
+| `restaurant-service`        | Stateless | Same as above. It enforces that only the owner of a restaurant can change it                                                                                                                           |
+| `order-service`             | Stateless | Rebuilds the order from its events on each command, decides, and appends new events. No order is kept in memory between requests                                                                       |
+| `payment-service`           | Stateless | Runs one payment attempt per request, with the steps shown in [Interaction](interaction.md)                                                                                                            |
+| `notification-service`      | Stateless | Runs as an agent: it has no use cases, and reacts to each event it receives. Topics are consumed independently, so a slow or failing topic does not block the others                                   |
+| `table-reservation-service` | Stateless | Assigns a free table of the restaurant to each reservation. A unique index in its database prevents double bookings between concurrent requests                                                        |
+| `scheduler-service`         | Stateful  | Keeps bookings, delivery trips and admission quotas in memory. Periodic tasks start the preparation of due orders and move the simulated drivers                                                       |
+| `suggestion-service`        | Stateless | Asks the language model for a suggestion or an order proposal, and stores it in its database. Its caches are disposable copies (see [Availability](availability.md))                                   |
 
 Stateless here means that replicas hold no authoritative data of their own: state lives in the databases and the broker,
 so replicas are interchangeable, and can be added, removed or replaced at any time (`NFR1`, `NFR3`).
