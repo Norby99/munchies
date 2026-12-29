@@ -14,7 +14,7 @@ _Munchies_ is a distributed, cloud-native food ordering and restaurant managemen
 2. **Web Services & Distributed Microservices Backend**:
    - A suite of autonomous, independently scalable backend microservices built with **Kotlin + Micronaut** (`user-service`, `restaurant-service`, `order-service`) and **Node.js / Express.js with TypeScript** (`gateway-service`, `payment-service`, `notification-service`). `scheduler-service` and `table-reservation-service` complete the suite.
    - An **API Gateway** (`gateway-service`) exposing unified, contract-first **RESTful APIs** documented using **OpenAPI / Swagger** specifications, managing authentication, session cookies, and request routing.
-   - An asynchronous event-driven subsystem using **Apache Kafka** for decoupled, non-blocking notification events (email confirmation, payment success, order status change). Delivering these notifications to users is _(planned)_.
+   - An asynchronous event-driven subsystem using **Apache Kafka** for decoupled, non-blocking notification events (email confirmation, payment success, order status change). Order and reservation changes are shown live in the application and email verification keys are sent by email, while emailing the other notifications is _(planned)_.
    - Containerized orchestration managed via **Docker**, **Docker Compose**, and **Kubernetes** (with Helm charts).
 
 ---
@@ -27,16 +27,16 @@ The system recognizes two distinct registered roles with hierarchical access lev
    - Standard end-user of the platform.
    - Can register, authenticate, manage profile credentials, and verify email via one-time keys (OTK).
    - Can browse the closest restaurants, and view restaurant menus, categories, dish items, and variations.
-   - Can place orders (Delivery, Takeaway, or Dine-In) choosing when they are fulfilled, review carts, update or cancel pending orders, and follow their status. Following the status is only available through the API, while its view in the interface is _(planned)_.
-   - Can pay for orders _(planned)_ and receive notifications _(planned)_.
+   - Can place orders (Delivery, Takeaway, or Dine-In) choosing when they are fulfilled, review carts, cancel pending orders, and follow their status. Updating a pending order is only available through the API, while its view in the interface is _(planned)_.
+   - Can pay for orders (through a simulated payment provider) and receive live notifications in the application. Email notifications about orders and payments are _(planned)_.
    - Can reserve tables for dining in.
 
 2. **Manager (`MANAGER`)**:
    - Administrative restaurant owner/operator (a superset of the Customer role).
    - Can create, update, and manage one or more restaurant profiles (name, address, phone, email), including business hours.
    - Can design and organize menus, group items into categories, customize menu item options and prices, and configure complex temporal availability/validity rules (e.g., seasonal, weekly, daily hours).
-   - Can list the orders of their restaurants and advance their status across fulfillment cycles. These features are only available through the API, while their views in the interface are _(planned)_.
-   - Can inspect kitchen load and manage capacity _(planned)_.
+   - Can list the orders of their restaurants and advance their status across fulfillment cycles.
+   - Can inspect kitchen load and manage capacity.
 
 ---
 
@@ -56,7 +56,7 @@ The system recognizes two distinct registered roles with hierarchical access lev
 ### 3. How do they interact with the system? Which devices are they using?
 - **Interaction Means**:
   - Web browsers communicating with the API Gateway, over HTTPS.
-  - Asynchronous alerts delivered via email or pushed through notifications _(planned)_.
+  - Live notifications pushed to the application. Email verification keys are delivered by email, while emailing the other alerts is _(planned)_.
 - **Devices**:
   - *Customers*: Primarily mobile smartphones and tablets through responsive web viewports, as well as desktop/laptop browsers.
   - *Managers / Staff*: Desktop computers, laptops, and dedicated point-of-sale (POS) / kitchen display tablets.
