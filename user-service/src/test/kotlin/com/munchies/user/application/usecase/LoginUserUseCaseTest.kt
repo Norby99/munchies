@@ -3,8 +3,10 @@ package com.munchies.user.application.usecase
 import com.munchies.user.application.port.inbound.LoginUser.Companion.LoginResult
 import com.munchies.user.domain.model.*
 import com.munchies.user.domain.port.PasswordHasher
+import com.munchies.user.domain.port.TimeProvider
 import com.munchies.user.domain.port.UserCredentialsRepository
 import com.munchies.user.domain.port.UserRepository
+import com.munchies.user.infrastructure.adapter.outbound.memory.MemoryUserCredentialsRepositoryImpl
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -33,11 +35,12 @@ class LoginUserUseCaseTest {
       on { hash(password = any(), salt = any()) } doReturn hashedValidPassword
       on { hash(password = eq("invalidPassword"), salt = any()) } doReturn "invalidPasswordHash"
     },
+    timeProvider: TimeProvider = { System.currentTimeMillis() },
   ): LoginUserUseCase = LoginUserUseCase(
     userRepository = userRepository,
     credentialsRepository = credentialsRepository,
     passwordHasher = hasher,
-    timeProvider = { System.currentTimeMillis() },
+    timeProvider = timeProvider,
   )
 
   val validId = "userId"
@@ -123,5 +126,69 @@ class LoginUserUseCaseTest {
     )
     val result = useCase.execute(validEmail, "", validPassword)
     result shouldBe LoginResult.BlockedLogin
+  }
+
+  private val oneHour = 60 * 60 * 1000L
+  private var now = 1_000_000L
+
+  /** A use case on a movable clock, whose stored credentials start with [loginAttempts]. */
+  private fun useCaseWithAttempts(loginAttempts: Int = 0, lockedUntil: Long = -1L) =
+    fakeLoginUserUserUseCase(
+      credentialsRepository = MemoryUserCredentialsRepositoryImpl().apply {
+        save(
+          UserCredentials(
+            validUserId,
+            hashedValidPassword,
+            validSalt,
+            loginAttempts = loginAttempts,
+            lockedUntil = lockedUntil,
+          ),
+        )
+      },
+      timeProvider = { now },
+    )
+
+  private fun LoginUserUseCase.loginWith(password: String) = execute(validEmail, "", password)
+
+  @Test
+  fun `login should be locked for one hour by the third consecutive failure`() {
+    val useCase = useCaseWithAttempts()
+
+    useCase.loginWith("invalidPassword") shouldBe LoginResult.Failure
+    useCase.loginWith("invalidPassword") shouldBe LoginResult.Failure
+    useCase.loginWith("invalidPassword") shouldBe LoginResult.LockedUser
+
+    now += oneHour - 1
+    useCase.loginWith(validPassword) shouldBe LoginResult.BlockedLogin
+  }
+
+  @Test
+  fun `login should work again when the lock expires`() {
+    val useCase = useCaseWithAttempts()
+    repeat(3) { useCase.loginWith("invalidPassword") }
+
+    now += oneHour
+    useCase.loginWith(validPassword) shouldBe LoginResult.Success(validId, validRole)
+  }
+
+  @Test
+  fun `attempts during a lock should not extend it`() {
+    val useCase = useCaseWithAttempts()
+    repeat(3) { useCase.loginWith("invalidPassword") }
+
+    now += oneHour / 2
+    useCase.loginWith("invalidPassword") shouldBe LoginResult.BlockedLogin
+
+    now += oneHour / 2
+    useCase.loginWith(validPassword) shouldBe LoginResult.Success(validId, validRole)
+  }
+
+  @Test
+  fun `failures should be counted from zero after a lock expires`() {
+    val useCase = useCaseWithAttempts(loginAttempts = 3, lockedUntil = now)
+
+    useCase.loginWith("invalidPassword") shouldBe LoginResult.Failure
+    useCase.loginWith("invalidPassword") shouldBe LoginResult.Failure
+    useCase.loginWith("invalidPassword") shouldBe LoginResult.LockedUser
   }
 }

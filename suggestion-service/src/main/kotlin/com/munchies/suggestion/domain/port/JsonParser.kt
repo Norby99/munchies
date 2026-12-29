@@ -1,14 +1,13 @@
 package com.munchies.suggestion.domain.port
 
-import com.munchies.suggestion.domain.model.SuggestionResponse
+/** Reads a JSON text as an [Output]. */
+interface JsonParser<out Output : Any> {
+  fun parse(raw: String): JsonParserResult<Output>
 
-interface JsonParser {
-  fun parse(raw: String): JsonParserResult
-
-  sealed interface JsonParserResult {
+  sealed interface JsonParserResult<out Output> {
     companion object {
-      data class JsonParserSuccess(val result: SuggestionResponse) : JsonParserResult
-      data object MalformedJsonParserResult : JsonParserResult
+      data class JsonParserSuccess<out Output>(val result: Output) : JsonParserResult<Output>
+      data object MalformedJsonParserResult : JsonParserResult<Nothing>
     }
   }
 }

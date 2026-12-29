@@ -13,6 +13,7 @@ import com.munchies.commons.Entity
  * Defaults to -1L, indicating no lock.
  * @property lastLogin The timestamp (in milliseconds) of the user's last successful login.
  * Defaults to 0L.
+ * @property emailKey The key that verifies the user's email address, or null when none is pending.
  */
 data class UserCredentials(
   override val id: UserId,
@@ -21,7 +22,27 @@ data class UserCredentials(
   val loginAttempts: Int = 0,
   val lockedUntil: Long = -1L,
   val lastLogin: Long = 0L,
+  val emailKey: EmailVerificationKey? = null,
 ) : Entity<UserId>(id = id) {
+
+  fun isLocked(now: Long): Boolean = lockedUntil > now
+
+  /**
+   * Records a wrong password. The [MAXIMUM_LOGIN_ATTEMPTS]th consecutive one locks the account until
+   * [lockExpiry].
+   *
+   * Call it only while the account is not locked: a full counter then belongs to a lock that has
+   * expired, so counting starts again.
+   */
+  fun withFailedAttempt(lockExpiry: Long): UserCredentials {
+    val previousAttempts = if (loginAttempts >= MAXIMUM_LOGIN_ATTEMPTS) 0 else loginAttempts
+    val attempts = previousAttempts + 1
+    return copy(
+      loginAttempts = attempts,
+      lockedUntil = if (attempts >= MAXIMUM_LOGIN_ATTEMPTS) lockExpiry else lockedUntil,
+    )
+  }
+
   companion object {
     const val MAXIMUM_LOGIN_ATTEMPTS = 3
   }

@@ -10,6 +10,9 @@ interface VerifyUserEmail {
     sealed interface VerifyUserEmailResult {
       data object ConfirmedEmail : VerifyUserEmailResult
       data object InvalidRequest : VerifyUserEmailResult
+
+      /** No usable key was pending for the user's address, so a new one was sent to it. */
+      data object KeyReissued : VerifyUserEmailResult
     }
   }
 }

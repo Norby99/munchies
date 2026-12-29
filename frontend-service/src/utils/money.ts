@@ -20,3 +20,11 @@ export function multiplyDecimalString(decimalString: string, quantity: number): 
 export function formatCents(cents: number): string {
   return formatter.format(cents / 100)
 }
+
+// Euro typed by hand ("12", "12,5", "12.50") as integer cents, without going through a float; null if
+// it is not an amount.
+export function parseEuroCents(text: string): number | null {
+  const match = /^(\d{1,6})(?:[.,](\d{1,2}))?$/.exec(text.trim())
+  if (!match) return null
+  return Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
+}

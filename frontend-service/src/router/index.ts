@@ -95,6 +95,14 @@ const routes = [
     meta: { role: 'CUSTOMER' as Role },
   },
   {
+    // The ordering assistant: asks without an id, shows a proposal with one.
+    path: '/assistant/:proposalId?',
+    name: 'assistant',
+    component: () => import('@/views/AssistantView.vue'),
+    meta: { role: 'CUSTOMER' as Role },
+    props: true,
+  },
+  {
     path: '/r/:restaurantId',
     name: 'restaurant-detail',
     component: () => import('@/views/RestaurantDetailView.vue'),

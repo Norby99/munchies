@@ -63,12 +63,29 @@ class RestaurantController(private val restaurantService: RestaurantService) {
     }
   }
 
-  /** Customer search by name or address; `q` missing or blank lists every restaurant. */
+  /**
+   * Customer search by name or address; `q` missing or blank lists every restaurant. With `lat` and
+   * `lng`, only those within `radiusKm`, nearest first. With `cuisine` (names separated by commas),
+   * only those with at least one of them. See [SearchRestaurantsCommand].
+   *
+   * The numbers are read as text because Micronaut turns an unreadable optional number into a
+   * missing one, which would silently search everywhere.
+   */
   @Get("/")
   suspend fun searchRestaurants(
     @QueryValue(RestaurantServiceConfig.SEARCH_QUERY_PARAM) q: String?,
+    @QueryValue(RestaurantServiceConfig.LAT_QUERY_PARAM) lat: String?,
+    @QueryValue(RestaurantServiceConfig.LNG_QUERY_PARAM) lng: String?,
+    @QueryValue(RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM) radiusKm: String?,
+    @QueryValue(RestaurantServiceConfig.CUISINE_QUERY_PARAM) cuisine: String?,
   ): HttpResponse<SearchRestaurantsResponse> {
-    val command = SearchRestaurantsCommand(q.orEmpty())
+    val command = SearchRestaurantsCommand(
+      query = q.orEmpty(),
+      lat = numberOrNull(RestaurantServiceConfig.LAT_QUERY_PARAM, lat),
+      lng = numberOrNull(RestaurantServiceConfig.LNG_QUERY_PARAM, lng),
+      radiusKm = numberOrNull(RestaurantServiceConfig.RADIUS_KM_QUERY_PARAM, radiusKm),
+      cuisines = cuisine?.takeIf { it.isNotBlank() }?.split(',')?.map { it.trim() }.orEmpty(),
+    )
     return when (val result = restaurantService.searchRestaurants(command)) {
       is SearchRestaurantsResult.Success -> HttpResponse.ok(result.toResponse())
       is SearchRestaurantsResult.ValidationError -> throw ValidationException(result.error)
@@ -190,4 +207,9 @@ class RestaurantController(private val restaurantService: RestaurantService) {
         throw UnauthorizedException("Unauthorized to update restaurant location")
     }
   }
+}
+
+/** The number in [value], or null when the parameter [name] is missing. */
+private fun numberOrNull(name: String, value: String?): Double? = value?.let {
+  it.toDoubleOrNull() ?: throw ValidationException("$name must be a number")
 }

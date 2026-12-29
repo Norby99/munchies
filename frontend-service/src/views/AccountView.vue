@@ -151,7 +151,7 @@ async function confirmDelete(): Promise<void> {
                 <Alert>
                   <TriangleAlertIcon />
                   <AlertTitle>Double-check your current password</AlertTitle>
-                  <AlertDescription>A wrong current password locks the account for one hour.</AlertDescription>
+                  <AlertDescription>Three wrong passwords in a row lock the account for one hour.</AlertDescription>
                 </Alert>
                 <Field>
                   <FieldLabel for="current-password">Current password</FieldLabel>

@@ -12,6 +12,11 @@ micronaut:
       # Source of the menus the suggestions are made from (default: host port in config/service).
       restaurant-service:
         url: ${RESTAURANT_SERVICE_URL:http://localhost:8087}
+      # Books the slot and places the order when a customer confirms a proposal.
+      scheduler-service:
+        url: ${SCHEDULER_SERVICE_URL:http://localhost:8088}
+        # It waits up to 10s for order-service. Giving up earlier would leave more orders in doubt.
+        read-timeout: 15s
 
   serde:
     serialization:
@@ -23,12 +28,16 @@ endpoints:
     sensitive: false
 
 suggestion:
+  # Where the restaurants are: the opening hours of their menus are in this time zone.
+  time-zone: ${SUGGESTION_TIME_ZONE:Europe/Rome}
   llm:
     # gemini (real suggestions, needs GEMINI_API_KEY) | ollama (a local model) | stub (canned answers,
     # no model: tests and offline work).
     provider: ${LLM_PROVIDER:ollama}
     temperature: ${LLM_TEMPERATURE:0.3}
     max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:512}
+    # Order proposals can list dishes of several restaurants: an answer cut off cannot be read.
+    proposal-max-output-tokens: ${LLM_PROPOSAL_MAX_OUTPUT_TOKENS:2048}
     timeout-seconds: ${LLM_TIMEOUT_SECONDS:30}
     gemini:
       api-key: ${GEMINI_API_KEY:}
@@ -50,7 +59,8 @@ suggestion:
       ttl: ${SUGGESTION_RESPONSE_CACHE_TTL:10m}
       max-size: ${SUGGESTION_RESPONSE_CACHE_MAX_SIZE:1000}
 
-# The service's own database, holding the history of every suggestion request (prod environment only).
+# The service's own database: the history of every suggestion request, and the order proposals (prod
+# environment only).
 mongodb:
   uri: ${MONGODB_URI:mongodb://localhost:27017/suggestion-service}
 

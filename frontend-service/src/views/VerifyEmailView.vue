@@ -53,7 +53,7 @@ async function onSubmit(): Promise<void> {
       <FieldGroup>
         <Field>
           <FieldLabel for="otk">Verification key</FieldLabel>
-          <!-- The key is a 64-character hex hash (user-service), meant to be pasted, not typed. -->
+          <!-- The key is 64 random hex characters (user-service), meant to be pasted, not typed. -->
           <Input
             id="otk"
             v-model="otk"

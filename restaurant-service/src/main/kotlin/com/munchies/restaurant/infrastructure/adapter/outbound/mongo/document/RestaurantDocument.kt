@@ -20,4 +20,5 @@ data class RestaurantDocument(
   val tables: List<TableData> = emptyList(),
   val deliveryZones: List<DeliveryZoneData> = emptyList(),
   val kitchenSetup: KitchenSetupData? = null,
+  val cuisines: List<String> = emptyList(),
 )

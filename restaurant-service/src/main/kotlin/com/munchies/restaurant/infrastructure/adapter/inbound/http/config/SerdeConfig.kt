@@ -39,6 +39,7 @@ import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.Cr
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.DeleteRestaurantRequest
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.DeleteRestaurantResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.GetCapacityPolicyResponse
+import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.GetCuisinesResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.GetDeliveryZonesResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.GetKitchenSetupResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.GetManagerRestaurantsRequest
@@ -49,6 +50,8 @@ import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.Ge
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.SearchRestaurantsResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCapacityPolicyRequest
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCapacityPolicyResponse
+import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCuisinesRequest
+import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateCuisinesResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateDeliveryZonesRequest
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateDeliveryZonesResponse
 import com.munchies.restaurant.infrastructure.adapter.inbound.http.restaurant.UpdateKitchenSetupRequest
@@ -69,8 +72,11 @@ import jakarta.inject.Singleton
 @SerdeImport(UpdateTablesResponse::class)
 @SerdeImport(DeliveryZoneDto::class)
 @SerdeImport(GetDeliveryZonesResponse::class)
+@SerdeImport(GetCuisinesResponse::class)
 @SerdeImport(UpdateDeliveryZonesRequest::class)
+@SerdeImport(UpdateCuisinesRequest::class)
 @SerdeImport(UpdateDeliveryZonesResponse::class)
+@SerdeImport(UpdateCuisinesResponse::class)
 @SerdeImport(CookStationDto::class)
 @SerdeImport(KitchenSetupDto::class)
 @SerdeImport(GetKitchenSetupResponse::class)

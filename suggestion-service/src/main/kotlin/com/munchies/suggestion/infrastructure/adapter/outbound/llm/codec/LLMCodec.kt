@@ -2,13 +2,15 @@ package com.munchies.suggestion.infrastructure.adapter.outbound.llm.codec
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.munchies.suggestion.domain.model.SuggestionRequest
+import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.JsonParser
-import com.munchies.suggestion.infrastructure.adapter.inbound.json.Lang4JSuggestionJsonParser
+import com.munchies.suggestion.infrastructure.adapter.inbound.json.Lang4JJsonParser
 
 class LLMCodec(
-  override val parser: JsonParser = Lang4JSuggestionJsonParser(),
-) : Codec<SuggestionRequest> {
+  override val parser: JsonParser<SuggestionResponse> =
+    Lang4JJsonParser(SuggestionResponse::class.java),
+) : Codec<SuggestionRequest, SuggestionResponse> {
 
   /**
    * Renders the prompt from the most stable part to the most volatile one:

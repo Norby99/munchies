@@ -1,7 +1,7 @@
 package com.munchies.suggestion.infrastructure.adapter.outbound.llm.config
 
-import com.munchies.suggestion.domain.model.EngineDescriptor
 import com.munchies.suggestion.domain.model.SuggestionRequest
+import com.munchies.suggestion.domain.model.SuggestionResponse
 import com.munchies.suggestion.domain.port.Codec
 import com.munchies.suggestion.domain.port.SuggestionEngine
 import com.munchies.suggestion.infrastructure.adapter.outbound.cache.CacheCounters
@@ -61,7 +61,7 @@ class LlmEngineBeans {
     .build()
 
   @Singleton
-  fun suggestionCodec(): Codec<SuggestionRequest> = LLMCodec()
+  fun suggestionCodec(): Codec<SuggestionRequest, SuggestionResponse> = LLMCodec()
 
   /** Created at startup, so that the warning is seen before the first suggestion. */
   @Context
@@ -76,16 +76,12 @@ class LlmEngineBeans {
   @Requires(property = "suggestion.llm.provider", notEquals = LlmProperties.PROVIDER_STUB)
   fun getLlmEngine(
     model: ChatModel,
-    codec: Codec<SuggestionRequest>,
+    codec: Codec<SuggestionRequest, SuggestionResponse>,
     llmProperties: LlmProperties,
     cacheProperties: SuggestionCacheProperties,
     meterRegistry: MeterRegistry,
   ): SuggestionEngine {
-    val descriptor = EngineDescriptor(
-      provider = llmProperties.provider,
-      model = activeModel(llmProperties),
-      promptVersion = LLMCodec.PROMPT_VERSION,
-    )
+    val descriptor = llmProperties.descriptorFor(LLMCodec.PROMPT_VERSION)
     val engine = LLMSuggestionEngine(codec, model, descriptor, responseFormat(llmProperties))
     val settings = cacheProperties.response
     if (!settings.enabled) return engine
@@ -99,12 +95,6 @@ class LlmEngineBeans {
       cache = CaffeineCaches.build(settings),
       counters = CacheCounters(meterRegistry, CachingSuggestionEngine.CACHE_NAME),
     )
-  }
-
-  /** The model name of the provider selected by `suggestion.llm.provider`. */
-  private fun activeModel(props: LlmProperties): String = when (props.provider) {
-    LlmProperties.PROVIDER_GEMINI -> props.gemini.model
-    else -> props.ollama.model
   }
 
   /** The suggestion schema, or null for Ollama: see [SuggestionResponseSchema]. */

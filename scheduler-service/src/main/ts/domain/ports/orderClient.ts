@@ -25,6 +25,8 @@ export interface PlaceOrderInput {
 export interface PlacedOrder {
   orderId: string;
   status: string;
+  /** What the customer owes, in euro cents, at the menu prices order-service has just read. */
+  totalCents: number;
 }
 
 export class OrderServiceError extends Error {

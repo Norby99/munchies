@@ -9,4 +9,5 @@ fun Restaurant.toDto(): RestaurantDto = RestaurantDto(
   address = address.value,
   phone = phone.value,
   email = email.value,
+  cuisines = cuisines.toNames(),
 )

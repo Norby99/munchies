@@ -58,6 +58,7 @@ sealed interface MemoryUserCredentialsRepository : UserCredentialsRepository {
           loginAttempts = entity.loginAttempts,
           lockedUntil = entity.lockedUntil,
           lastLogin = entity.lastLogin,
+          emailKey = entity.emailKey,
         ),
       )
     } ?: {}
@@ -77,12 +78,6 @@ sealed interface MemoryUserCredentialsRepository : UserCredentialsRepository {
   override fun resetLoginAttemps(id: UserId) {
     repository.findById(id)?.let {
       update(it.copy(loginAttempts = 0))
-    }
-  }
-
-  override fun incrementLoginAttemps(id: UserId) {
-    repository.findById(id)?.let {
-      update(it.copy(loginAttempts = it.loginAttempts + 1))
     }
   }
 }

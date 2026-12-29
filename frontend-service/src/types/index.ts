@@ -1,6 +1,8 @@
 // Domain types mirroring the backend DTOs described in ui_specification.md.
 // Money is always a decimal string, never a float. Timestamps are epoch-ms strings.
 
+import type { Cuisine } from '@/lib/cuisines'
+
 export type Role = 'CUSTOMER' | 'MANAGER'
 
 export interface User {
@@ -17,6 +19,8 @@ export interface Restaurant {
   address: string
   phone: string
   email: string
+  /** In the manager's order; empty until they choose. */
+  cuisines: Cuisine[]
 }
 
 export interface VariationOption {

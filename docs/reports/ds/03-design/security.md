@@ -54,6 +54,7 @@ restaurant.
 |----------------|---------------------------------------------|-------------------------------------------------------------------|
 | Session tokens | JWT signed with HMAC                        | Integrity: a client cannot change its id or role without the key  |
 | Passwords      | Salted hash, with a random salt per user    | No clear password is stored, and equal passwords hash differently |
+| Email keys     | Random, single use, valid for 24 hours      | Only who reads the mailbox can verify the address                 |
 | Transport      | HTTPS between client and system (_planned_) | Confidentiality of credentials and tokens in transit              |
 
 The cookie holding the token has these attributes:

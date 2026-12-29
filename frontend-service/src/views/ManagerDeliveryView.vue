@@ -39,6 +39,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { ApiError } from '@/api/client'
 import * as restaurantsApi from '@/api/restaurants'
 import type { CapacityPolicy, GeoLocation } from '@/api/restaurants'
+import { useGeolocation } from '@/composables/useGeolocation'
 import { useRestaurantsStore } from '@/stores/restaurants'
 import { draftsFrom, MAX_ZONE_NAME_LENGTH, toWire, zonesProblem, zoneStyle, type ZoneDraft } from '@/utils/deliveryZones'
 import { SCHEDULER_DEFAULT_POLICY } from '@/utils/schedulerDefaults'
@@ -52,7 +53,7 @@ const restaurantName = ref('')
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const saving = ref(false)
-const locating = ref(false)
+const { locating, locate } = useGeolocation()
 const error = ref<string | null>(null)
 const saved = ref(false)
 
@@ -133,24 +134,16 @@ async function load(): Promise<void> {
 onMounted(load)
 watch(() => props.restaurantId, load)
 
-function useCurrentPosition(): void {
+async function useCurrentPosition(): Promise<void> {
   error.value = null
-  if (!navigator.geolocation) {
+  const found = await locate()
+  if (found === 'unsupported') {
     error.value = 'This browser cannot share its position: place the pin on the map or enter the coordinates.'
-    return
+  } else if (found === 'unreadable') {
+    error.value = 'The position could not be read: place the pin on the map or enter the coordinates.'
+  } else {
+    origin.value = found
   }
-  locating.value = true
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      origin.value = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) }
-      locating.value = false
-    },
-    () => {
-      error.value = 'The position could not be read: place the pin on the map or enter the coordinates.'
-      locating.value = false
-    },
-    { timeout: 10_000 },
-  )
 }
 
 function renameZone(key: string, name: string): void {

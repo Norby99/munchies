@@ -160,7 +160,7 @@ describe("ScheduleOrder with zones", () => {
   const SLOT = new Date(2026, 8, 1, 12, 0).getTime();
   const orders: OrderClient = {
     async place() {
-      return { orderId: "o", status: "PENDING" };
+      return { orderId: "o", status: "PENDING", totalCents: 0 };
     },
     async advance() {},
     async getStatus() {

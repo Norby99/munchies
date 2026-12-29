@@ -42,6 +42,11 @@ const reservations = ref<Reservation[]>([])
 const days = bookableDays()
 const day = ref(days[0].value)
 
+// Clicking the chosen day would unselect it, and show an empty list.
+function chooseDay(value: unknown): void {
+  if (typeof value === 'string' && value) day.value = value
+}
+
 const restaurantId = computed(() => {
   const fromQuery = route.query.restaurant
   return typeof fromQuery === 'string' && fromQuery ? fromQuery : null
@@ -154,7 +159,15 @@ function selectRestaurant(id: unknown): void {
       @retry="load"
       @empty-action="router.push({ name: 'manager-restaurants' })"
     >
-      <ToggleGroup v-model="day" type="single" variant="outline" :spacing="2" class="mb-6 flex-wrap" aria-label="Day">
+      <ToggleGroup
+        :model-value="day"
+        type="single"
+        variant="outline"
+        :spacing="2"
+        class="mb-6 flex-wrap"
+        aria-label="Day"
+        @update:model-value="chooseDay"
+      >
         <ToggleGroupItem v-for="d in days" :key="d.value" :value="d.value" :class="['h-9 gap-1.5 px-3', TOGGLE_ON]">
           {{ d.label }}
           <Badge v-if="countByDay[d.value]" variant="secondary" class="h-4.5 min-w-4.5 px-1 tabular-nums">

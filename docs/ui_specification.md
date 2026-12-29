@@ -17,7 +17,7 @@ gateway-service (Express/TS, port 8086 external / 8080 internal)
    ├── order-service              (Micronaut/Kotlin, Mongo)        event-sourced Order aggregate
    ├── payment-service            (Express/TS, Mongo)
    ├── table-reservation-service  (Express/TS, Mongo)
-   ├── suggestion-service         (Micronaut/Kotlin, Mongo) ──▶ restaurant-service + LLM (Gemini)
+   ├── suggestion-service         (Micronaut/Kotlin, Mongo) ──▶ restaurant-service + scheduler-service + LLM (Gemini)
    ├── scheduler-service          (Express/TS, in-memory) ──▶ order-service + restaurant-service
    └── notification-service       (Express/TS, Kafka consumer) ◀── Kafka ◀── order / payment / reservation / user
           ▲ WebSocket (Socket.io) proxied by the gateway: live notifications to the browser
@@ -42,6 +42,8 @@ gateway-service (Express/TS, port 8086 external / 8080 internal)
 - **No password reset by email.** Only email verification (one-time key sent after registration) exists.
 - Register sends a **client-computed password hash** (`SHA-256(password + salt)`, salt = 16 random bytes,
   hex) as `hashedPassword` + `saltValue`; login sends the plaintext password.
+- The email key lasts 24 hours. Submitting any key when none is usable (expired, or the address changed) answers
+  `404` and sends a new one.
 
 ## 3. Cross-cutting conventions
 
@@ -127,17 +129,21 @@ On the wire each rule is a flat `ValidityDto { type, value: Record<string,string
 
 | Action | Method & path | Role | Notes |
 |---|---|---|---|
-| Search restaurants | `GET /restaurants/?q=` | CUSTOMER | Name or address, case-insensitive; empty `q` lists all. Capped server-side. |
+| Search restaurants | `GET /restaurants/?q=&lat=&lng=&radiusKm=&cuisine=` | CUSTOMER | Name or address, case-insensitive; empty `q` lists all. With `lat` and `lng`, only restaurants with a location within `radiusKm` (default 1, at most 10), nearest first. With `cuisine` (names separated by commas), only restaurants with at least one of them. Capped server-side. |
 | Get restaurant | `GET /restaurants/:restaurantId/` | CUSTOMER | |
 | List my restaurants | `GET /restaurants/manager/` | MANAGER | GET with an empty JSON body; manager id from the session. |
 | Create / update / delete | `POST /restaurants/`, `PUT` / `DELETE /restaurants/:restaurantId/` | MANAGER | Owner-only. |
 | Get / set tables | `GET` / `PUT /restaurants/:restaurantId/tables/` | CUSTOMER / MANAGER | `PUT { tables: DiningTable[] }` replaces the layout; duplicate numbers → `422`. |
 | Get / set capacity policy | `GET` / `PUT /restaurants/:restaurantId/capacity-policy/` | CUSTOMER / MANAGER | `404` = not configured. |
 | Get / set location | `GET` / `PUT /restaurants/:restaurantId/location/` | CUSTOMER / MANAGER | `404` = not configured. Delivery needs both policy and location. Customers read it for the delivery range map (a circle of half `maxTripKmBudget`). |
+| Get / set cuisines | `GET` / `PUT /restaurants/:restaurantId/cuisines/` | CUSTOMER / MANAGER | `PUT { cuisines: string[] }` replaces them all; `[]` = none. Names of `Cuisine` in `restaurant-service`, at most 5, no repeats, otherwise `422`. Every restaurant returned by the API also carries `cuisines`. |
 | Get / set delivery zones | `GET` / `PUT /restaurants/:restaurantId/delivery-zones/` | CUSTOMER (`GET`, shown dashed as preferred areas on the delivery map) / MANAGER (`PUT`) | `PUT { zones: DeliveryZone[] }` replaces them all; `[]` = no zones. A new zone is sent with an empty `id` and gets one back. |
 | Get / set kitchen setup | `GET` / `PUT /restaurants/:restaurantId/kitchen-setup/` | MANAGER | `404` = not described. Input for the capacity agent (not connected yet): route, people preparing, cook stations, minutes per item. |
 | Suggest dishes | `POST /suggestion` | CUSTOMER | `{ dto: { userId: "", restaurantId, userPreferences: { preference }[] } }` → `{ rationale, confidence: { level }, suggestedMenuItems: { itemId, reason }[], suggestionId }`. Calls an LLM: allow 45 s. Items may be on a menu that is not valid now. `404` = no menu, `422` = no usable answer. |
 | Rate a suggestion | `POST /suggestion/:suggestionId/feedback` | CUSTOMER | `{ dto: { userId: "", signal: "ACCEPTED" \| "REJECTED", itemId } }`. The latest feedback on a dish counts. `404` = not the caller's suggestion. |
+| Propose orders | `POST /suggestion/proposals` | CUSTOMER | `{ dto: { request, restaurantIds?, cuisines?, lat?, lng?, radiusKm?, budgetCents? } }` → `{ id, status, rationale, orders: { restaurantId, restaurantName, lines: { itemId, name, quantity, unitPriceCents, reason }[], totalCents }[], totalCents, budgetCents, overBudgetCents, expiresAt }`. Nothing is ordered. `request` is up to 500 characters; at most 5 `restaurantIds`, not together with cuisines or a position. Calls an LLM: allow 45 s. `400` = invalid request, `404` = nothing can be ordered now, `422` = nothing suitable. |
+| Read / discard a proposal | `GET /suggestion/proposals/:id`, `POST .../:id/discard` | CUSTOMER | Same answer. `status` is `PROPOSED`, `CONFIRMED`, `DISCARDED` or `EXPIRED` (after 30 minutes). `404` = not the caller's, `409` = too late to discard, or confirmed. |
+| Confirm a proposal | `POST /suggestion/proposals/:id/confirm` | CUSTOMER | `{ dto: { orders: { restaurantId, orderType: "DELIVERY" \| "TAKEAWAY", slotStartEpochMs: string }[], customerName?, customerPhone?, deliveryAddress?, bellName?, lat?, lng? } }`. Slots come from availability (§9). Takeaway needs `customerName`, delivery the other five. Same answer, and **`200` only means "sent"**: check each order's `status`: `PLACED` (with `orderId` and `placedTotalCents`), `REFUSED` (with `failure`; can be confirmed again, e.g. with another slot), `UNKNOWN` (it may exist: send the customer to their orders), `PLACING` or `PROPOSED` (not sent; can be confirmed later). Orders are unpaid. `400` = incomplete details, `409` = expired, discarded or already sent. |
 | Menus | `GET` / `POST /restaurant/:restaurantId/menus`, `GET` / `PUT` / `DELETE .../menus/:menuId` | read CUSTOMER, write MANAGER | Note the singular `/restaurant/` (see §11). `PUT` replaces name + validity. |
 | Categories | `POST .../menus/:menuId/categories`, `PUT` / `DELETE .../categories/:categoryId` | MANAGER | `PUT` replaces name + variations. |
 | Items | `POST .../categories/:categoryId/items`, `PUT` / `DELETE .../items/:itemId` | MANAGER | `PUT` replaces the whole item. |
@@ -164,9 +170,36 @@ There is no `GET` for a single category or item: both come with the full menu.
 
 ### 5.6 Screens
 
-- **Customer:** Explore (search), Restaurant detail (menus, variation picker, order draft, table booking).
-- **Manager:** My restaurants (CRUD, scheduling settings, tables), Menu builder (menus → categories → items →
+- **Customer:** Explore (search by text, position and cuisine), Assistant (`/assistant`: request, cuisines or position or
+  restaurants, budget; `/assistant/:proposalId`: the proposal, a time and type per restaurant, contact details, confirm,
+  what became of each order, discard), Restaurant detail (menus, variation picker, dish suggestions, order draft, table booking).
+- **Manager:** My restaurants (CRUD, scheduling settings, cuisines, tables), Menu builder (menus → categories → items →
   variations, validity editor on menus).
+
+### 5.7 Assistant flow
+
+1. **Ask** (`/assistant`). The text does not choose the restaurants, so the customer must: by cuisine, "Near me" or both,
+   or by picking up to 5 by name. "Near me" sends the position rounded to about 100 m.
+2. **Proposal** (`/assistant/:proposalId`). The id in the URL lets a reload or the back button find it again. The request
+   text, position and contact details are never put in the page's URL or in browser storage. Dishes and quantities cannot
+   be edited: the customer discards the proposal and asks again.
+3. **Confirm.** Each restaurant gets delivery, takeaway or "Not now", and a time with room for all its dishes. Contact details
+   are entered once. Delivery asks for the exact position.
+4. **Result.** Each order is paid on its own page (§7).
+
+| State | What the page shows |
+|---|---|
+| Over budget | By how much. The customer still chooses to confirm or discard. |
+| `EXPIRED`, `DISCARDED` | The proposal, read-only, and a way to ask again. |
+| Order `PLACED` | "View and pay", and the new total if the menu changed in the meantime. |
+| Order `REFUSED` | The reason, and the form to pick another time. |
+| Order `UNKNOWN` | It may have been placed: a link to My orders, and **no way to send it again**. |
+| Order `PLACING` | It is being sent: "Check again" reads the proposal. |
+
+- **No answer to a confirmation** (timeout, network, `5xx`) does not mean that nothing was ordered. The page reads the
+  proposal again and never resends it; if that fails too, it only offers "Check again" and My orders.
+- The model's text can be wrong, even about the budget or whether something was ordered. The page states the facts itself
+  and tells customers with allergies to ask the restaurant.
 
 ---
 
@@ -273,7 +306,7 @@ Availability { restaurantId, date, orderType, slotMinutes /* 0 = type not offere
 |---|---|---|---|
 | Availability | `GET /schedule/:restaurantId/availability?date=YYYY-MM-DD&orderType=&lat=&lng=` | CUSTOMER | `lat`/`lng` required for `DELIVERY`: a slot is offered only if a delivery trip can still reach the address. `unavailableReason` (`TOO_FAR` / `null`) tells when the address is beyond the delivery range, so no day will work. |
 | Kitchen load | `GET /schedule/:restaurantId/load?date=` | MANAGER | Units booked against the admission quota, per slot. |
-| Schedule + place | `POST /schedule/:restaurantId/orders` | CUSTOMER | `{ items, orderType, slotStartEpochMs, ...type fields }`. `409` = slot just taken: re-fetch availability. |
+| Schedule + place | `POST /schedule/:restaurantId/orders` | CUSTOMER | `{ items, orderType, slotStartEpochMs, ...type fields }` → `{ bookingId, orderId, totalCents, restaurantId, orderType, slotStartEpochMs, prepareAtEpochMs, status, tripId }`. `409` = slot just taken: re-fetch availability. |
 | Advance | `POST /schedule/orders/:orderId/advance` | MANAGER | Advances in order-service and keeps the booking in step. |
 
 Gaps:

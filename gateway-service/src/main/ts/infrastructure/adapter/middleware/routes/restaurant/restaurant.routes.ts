@@ -7,6 +7,7 @@ import { DeleteCategoryRoute } from "./delete-category.route";
 import { DeleteMenuRoute } from "./delete-menu.route";
 import { DeleteRestaurantRoute } from "./delete-restaurant.route";
 import { GetCapacityPolicyRoute } from "./get-capacity-policy.route";
+import { GetCuisinesRoute } from "./get-cuisines.route";
 import { GetDeliveryZonesRoute } from "./get-delivery-zones.route";
 import { GetKitchenSetupRoute } from "./get-kitchen-setup.route";
 import { GetManagerRestaurantsRoute } from "./get-manager-restaurants.route";
@@ -19,6 +20,7 @@ import { RemoveMenuItemRoute } from "./remove-menu-item.route";
 import { SearchRestaurantsRoute } from "./search-restaurants.route";
 import { UpdateCapacityPolicyRoute } from "./update-capacity-policy.route";
 import { UpdateCategoryRoute } from "./update-category.route";
+import { UpdateCuisinesRoute } from "./update-cuisines.route";
 import { UpdateDeliveryZonesRoute } from "./update-delivery-zones.route";
 import { UpdateKitchenSetupRoute } from "./update-kitchen-setup.route";
 import { UpdateMenuItemRoute } from "./update-menu-item.route";
@@ -40,6 +42,8 @@ export const restaurantRoutes: SimpleRoute<any>[] = [
   new UpdateRestaurantLocationRoute(),
   new GetTablesRoute(),
   new UpdateTablesRoute(),
+  new GetCuisinesRoute(),
+  new UpdateCuisinesRoute(),
   new GetDeliveryZonesRoute(),
   new UpdateDeliveryZonesRoute(),
   new GetKitchenSetupRoute(),
