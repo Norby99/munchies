@@ -44,30 +44,40 @@ flowchart TB
         restaurant["restaurant-service"]
         order["order-service"]
         reservation["table-reservation-service"]
+        %% invisible links: they only stack the services vertically
+        user ~~~ restaurant ~~~ order ~~~ reservation
     end
 
     subgraph support["Supporting services"]
         payment["payment-service"]
+        suggestion["suggestion-service"]
         notification["notification-service"]
         scheduler["scheduler-service"]
+        %% invisible link: it only places payment below scheduler
+        scheduler ~~~ payment
     end
 
     broker{{"Message broker"}}
+    scheduler -->|REST| order
     client -->|REST| gateway
     gateway -->|REST| user
     gateway -->|REST| restaurant
     gateway -->|REST| order
+    suggestion -->|REST| restaurant
     gateway -->|REST| reservation
     gateway -->|REST| scheduler
-    scheduler -->|REST| order
     payment -->|REST| order
     user -. events .-> broker
+    gateway -->|REST| suggestion
     order -. events .-> broker
+    suggestion -->|REST| scheduler
     payment -. events .-> broker
     broker -. events .-> notification
+    gateway -->|WebSocket| notification
 ```
 
-Solid arrows are synchronous calls, dashed arrows are asynchronous events. Databases are omitted: each service with
+Solid arrows are synchronous calls, except the WebSocket one, which carries live notifications. Dashed arrows are
+asynchronous events. Databases are omitted: each service with
 persistent state owns one, as described in [Infrastructure](infrastructure.md).
 
 | Component                   | Bounded context | Responsibility                                                         | State                  |
@@ -81,6 +91,7 @@ persistent state owns one, as described in [Infrastructure](infrastructure.md).
 | `notification-service`      | Notifications   | Reacts to events to inform users                                       | None                   |
 | `scheduler-service`         | Scheduling      | Capacity and delivery slots                                            | In memory              |
 | `table-reservation-service` | Reservations    | Table bookings                                                         | Persistent             |
+| `suggestion-service`        | Suggestions     | Proposes dishes and orders through an LLM, records feedback            | Persistent             |
 
 ## Internal structure of a service
 
