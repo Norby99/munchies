@@ -85,9 +85,9 @@ than _Done_ are listed under [Known gaps](#known-gaps).
 | `FR-R2` | A manager can create, update and delete the menus of a restaurant                               | The changes are visible on the next read. A menu can be given a validity.                                                                                                             | _Done_    |
 | `FR-R3` | A manager can create, update and delete the categories of a menu                                | The changes are visible on the next read. Variations set on a category are offered on all its items.                                                                                  | _Done_    |
 | `FR-R4` | A manager can create, update and delete menu items, with price, variations and validity         | The changes are visible on the next read.                                                                                                                                             | _Done_    |
-| `FR-R5` | A customer can browse the restaurants available on the platform, starting from the closest ones | The customer gets a list of restaurants sorted by distance from a given position.                                                                                                     | _Planned_ |
+| `FR-R5` | A customer can browse the restaurants available on the platform, starting from the closest ones | The customer gets a list of restaurants sorted by distance from a given position.                                                                                                     | _Done_    |
 | `FR-R6` | A customer can view a restaurant, its menus, categories, items and variations                   | The customer sees the details and the price of each item.                                                                                                                             | _Done_    |
-| `FR-R7` | A manager can configure the business hours of a restaurant                                      | The configured hours are shown to customers. Orders outside business hours are refused.                                                                                              | _Planned_ |
+| `FR-R7` | A manager can configure the business hours of a restaurant                                      | The configured hours are shown to customers. Orders outside business hours are refused.                                                                                              | _Partial_ |
 
 ### Orders
 
@@ -137,8 +137,8 @@ stateDiagram-v2
 
 | ID      | Requirement                                                   | Acceptance criteria                                                                                                      | Status    |
 |---------|---------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|-----------|
-| `FR-T1` | A customer can reserve a table for a given time and party size | If a table is free, the reservation is created. If none is free at that time, the reservation is refused.               | _Planned_ |
-| `FR-T2` | A customer can view and cancel their reservations             | A cancelled reservation frees the table for that time.                                                                   | _Planned_ |
+| `FR-T1` | A customer can reserve a table for a given time and party size | If a table is free, the reservation is created. If none is free at that time, the reservation is refused.               | _Done_    |
+| `FR-T2` | A customer can view and cancel their reservations             | A cancelled reservation frees the table for that time.                                                                   | _Done_    |
 
 ## Non-Functional Requirements
 
@@ -210,17 +210,15 @@ The table below explains every requirement that is not _Done_ yet.
 | Requirement             | Gap                                                                                                                                                  |
 |-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `FR-A8`                 | Orders can be read by any logged user, and the list filters are chosen by the caller, so nothing ties a request to the owner of the data             |
-| `FR-R5`                 | No feature lists all the restaurants, and restaurants have no geographic position to sort by                                                         |
-| `FR-R7`                 | Business hours are not modelled: only menus and menu items have a validity                                                                           |
+| `FR-R7`                 | Hours are only enforced on orders placed through the scheduler service: dine-in orders, and direct calls to the order route, are not checked against them |
 | `FR-O2`                 | Emptiness and quantity are checked, but the order service does not check items against the catalogue, nor their validity                             |
-| `FR-O3`                 | The chosen time is stored, but no capacity is checked: the service that should schedule deliveries is not implemented                                |
+| `FR-O3`                 | Slot capacity is checked by the scheduler service, but the order route of the gateway still accepts a time without going through it                  |
 | `FR-O4`                 | Changes to the items of an order are not limited to the `PENDING` status                                                                             |
 | `FR-O5`                 | Advancing an order only requires the customer role, so it is not limited to the staff of the restaurant                                               |
 | `FR-O7`                 | Orders can be read and listed, but the frontend has no order list, and no customer order tracking view                                                |
 | `FR-P1`, `FR-P2`        | Payment and marking an order as paid are separate paths: the public "pay order" route marks it as paid with no payment, and the payment service is not exposed through the gateway. The amount of a payment comes from the request, and is not checked against the order |
 | `FR-N1`                 | The key is emailed, but by default the email stays in a local inbox (Mailpit): reaching the user takes the account of a real email provider           |
 | `FR-N2`, `FR-N3`        | Events reach the notification service, but they are only logged: no message reaches the user                                                         |
-| `FR-T1`, `FR-T2`        | The table reservation service is an empty skeleton                                                                                                   |
 | `NFR1`, `NFR2`          | Load tests only cover the health endpoint of the gateway: there, p95 latency stayed below 80 ms with no failed request, and the service scaled out. Business endpoints and the other services are untested |
 | `NFR4`                  | Timeouts apply to calls going through the gateway, but the behaviour with a service down has not been verified                                       |
 | `NFR5`                  | No circuit breaker has been implemented                                                                                                              |
