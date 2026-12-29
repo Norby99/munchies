@@ -18,16 +18,16 @@ final report/artifact."
 
 ## Abstract
 
-_Munchies_ is an online food ordering platform that will allow both customers to order their
+_Munchies_ is an online food ordering platform that allows both customers to order their
 favourite food and managers to create and manage their restaurants. The platform allows customers to
-view restaurants and to order from their menus, and it will let them browse the closest restaurants first
-_(planned)_. They can choose when the food should be delivered, and they will be able to customize each dish
+view restaurants and to order from their menus, and it lets them browse the closest restaurants first.
+They can choose when the food should be delivered, and they will be able to customize each dish
 by choosing among its variations _(planned)_. Customers can also choose if they want their order
 to be delivered to their home, if they want a takeaway, or consume their meal at the restaurant, reserving a
-table in advance _(planned)_.
+table in advance.
 
 Meanwhile, managers can create and manage multiple restaurants. Specifically, they can manage
-the menus of each restaurant, and the variations offered for each dish. Managing business hours is _(planned)_.
+the menus of each restaurant, the variations offered for each dish, and the business hours.
 
 Features marked as _(planned)_ are part of the product scope, but are not available yet, as tracked in the
 [requirements](02-requirements/requirements.md).

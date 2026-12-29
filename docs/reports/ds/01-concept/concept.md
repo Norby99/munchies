@@ -12,7 +12,7 @@ _Munchies_ is a distributed, cloud-native food ordering and restaurant managemen
    - Serves as the primary touchpoint for both end customers (viewing restaurants and menus, placing orders, choosing a delivery or pickup time, tracking fulfillment) and restaurant managers (administrating restaurants, menus and dishes).
 
 2. **Web Services & Distributed Microservices Backend**:
-   - A suite of autonomous, independently scalable backend microservices built with **Kotlin + Micronaut** (`user-service`, `restaurant-service`, `order-service`) and **Node.js / Express.js with TypeScript** (`gateway-service`, `payment-service`, `notification-service`). `scheduler-service` and `table-reservation-service` complete the suite _(planned)_.
+   - A suite of autonomous, independently scalable backend microservices built with **Kotlin + Micronaut** (`user-service`, `restaurant-service`, `order-service`) and **Node.js / Express.js with TypeScript** (`gateway-service`, `payment-service`, `notification-service`). `scheduler-service` and `table-reservation-service` complete the suite.
    - An **API Gateway** (`gateway-service`) exposing unified, contract-first **RESTful APIs** documented using **OpenAPI / Swagger** specifications, managing authentication, session cookies, and request routing.
    - An asynchronous event-driven subsystem using **Apache Kafka** for decoupled, non-blocking notification events (email confirmation, payment success, order status change). Delivering these notifications to users is _(planned)_.
    - Containerized orchestration managed via **Docker**, **Docker Compose**, and **Kubernetes** (with Helm charts).
@@ -26,14 +26,14 @@ The system recognizes two distinct registered roles with hierarchical access lev
 1. **Customer (`CUSTOMER`)**:
    - Standard end-user of the platform.
    - Can register, authenticate, manage profile credentials, and verify email via one-time keys (OTK).
-   - Can browse the closest restaurants _(planned)_, and view restaurant menus, categories, dish items, and variations.
+   - Can browse the closest restaurants, and view restaurant menus, categories, dish items, and variations.
    - Can place orders (Delivery, Takeaway, or Dine-In) choosing when they are fulfilled, review carts, update or cancel pending orders, and follow their status. Following the status is only available through the API, while its view in the interface is _(planned)_.
    - Can pay for orders _(planned)_ and receive notifications _(planned)_.
-   - Can reserve tables for dining in _(planned)_.
+   - Can reserve tables for dining in.
 
 2. **Manager (`MANAGER`)**:
    - Administrative restaurant owner/operator (a superset of the Customer role).
-   - Can create, update, and manage one or more restaurant profiles (name, address, phone, email), including business hours _(planned)_.
+   - Can create, update, and manage one or more restaurant profiles (name, address, phone, email), including business hours.
    - Can design and organize menus, group items into categories, customize menu item options and prices, and configure complex temporal availability/validity rules (e.g., seasonal, weekly, daily hours).
    - Can list the orders of their restaurants and advance their status across fulfillment cycles. These features are only available through the API, while their views in the interface are _(planned)_.
    - Can inspect kitchen load and manage capacity _(planned)_.
@@ -69,10 +69,10 @@ Yes, the system stores sensitive operational, domain, and profile data. Followin
   - **User & Authentication Data** (`user-service`): User identifiers (UUID), usernames, email addresses, salted password hashes, email verification statuses, failed login attempts, account lock expiry, and authorization roles (`CUSTOMER`, `MANAGER`).
   - **Catalog & Restaurant Data** (`restaurant-service`): Restaurant profiles (name, address, telephone, email), manager associations, menus, validity schedules (rules for recurring days, hours, and date ranges), categories, dishes/items, and variation configurations with price modifiers.
   - **Orders & Event Streams** (`order-service`): Order aggregate records including order IDs, associated restaurant IDs, customer IDs, fulfillment types (`DELIVERY`, `TAKEAWAY`, `DINE_IN`), destination details (delivery address, bell name, contact phone, or table number and guest count), timestamps (delivery slot, pickup time), selected items with quantities, and lifecycle states (`PENDING`, `PREPARING`, `READY`, `ON_THE_WAY`, `COMPLETED`, `CANCELLED`). *Note: `order-service` persists the `Order` aggregate via an append-only event-sourcing log.*
-  - **Scheduling & Capacity Data** (`scheduler-service`) _(planned)_: Slot capacity allocations, bookings, fulfillment schedules, and kitchen load metrics.
+  - **Scheduling & Capacity Data** (`scheduler-service`): Slot capacity allocations, bookings, fulfillment schedules, and kitchen load metrics.
   - **Payment Transaction Records** (`payment-service`): Payment identifiers, associated order IDs, currency, payment method, transaction amounts, and payment status (`PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`).
   - **Notifications** (`notification-service`): No persistent data. Events for user notifications (email confirmation, payment success, order status change) are held by the message broker until they are consumed.
-  - **Table Reservations** (`table-reservation-service`) _(planned)_: Reservation times, guest counts, and table allocation records.
+  - **Table Reservations** (`table-reservation-service`): Reservation times, guest counts, and table allocation records.
 
 - **Where is it stored?**
   - Stored in persistent, containerized **MongoDB** database instances provisioned per microservice in isolated namespaces/containers, ensuring loose coupling and independent bounded-context persistence.

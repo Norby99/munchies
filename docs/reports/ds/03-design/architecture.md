@@ -79,8 +79,8 @@ persistent state owns one, as described in [Infrastructure](infrastructure.md).
 | `order-service`             | Ordering        | Order lifecycle and history                                            | Persistent (event log) |
 | `payment-service`           | Payments        | Processes payments and keeps their record                              | Persistent             |
 | `notification-service`      | Notifications   | Reacts to events to inform users                                       | None                   |
-| `scheduler-service`         | Scheduling      | _Planned_: capacity and delivery slots                                 | -                      |
-| `table-reservation-service` | Reservations    | _Planned_: table bookings                                              | -                      |
+| `scheduler-service`         | Scheduling      | Capacity and delivery slots                                            | In memory              |
+| `table-reservation-service` | Reservations    | Table bookings                                                         | Persistent             |
 
 ## Internal structure of a service
 
