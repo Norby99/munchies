@@ -20,11 +20,20 @@ import io.micronaut.http.annotation.Delete
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
 import io.micronaut.http.annotation.Put
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 
 @Controller("/restaurant/{restaurantId}/menus/{menuId}/categories/{categoryId}/items")
 class MenuItemController(private val menuService: MenuService) {
 
   @Post
+  @Operation(
+    summary = "Create a menu item",
+    description = "Adds an item to a category.",
+  )
+  @ApiResponse(responseCode = "201", description = "Item created")
+  @ApiResponse(responseCode = "404", description = "Menu not found or category not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun createMenuItem(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,
@@ -41,6 +50,13 @@ class MenuItemController(private val menuService: MenuService) {
   }
 
   @Put("/{itemId}")
+  @Operation(
+    summary = "Update a menu item",
+    description = "Updates an item of a category.",
+  )
+  @ApiResponse(responseCode = "200", description = "Item updated")
+  @ApiResponse(responseCode = "404", description = "Menu not found or category not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateMenuItem(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,
@@ -58,6 +74,13 @@ class MenuItemController(private val menuService: MenuService) {
   }
 
   @Delete("/{itemId}")
+  @Operation(
+    summary = "Remove a menu item",
+    description = "Removes an item from a category.",
+  )
+  @ApiResponse(responseCode = "200", description = "Item removed")
+  @ApiResponse(responseCode = "404", description = "Menu not found or category not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun removeMenuItem(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,

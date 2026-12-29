@@ -18,6 +18,8 @@ import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Put
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 
 /**
  * The tables of a restaurant's dining room, under `/restaurants/{restaurantId}/tables`.
@@ -29,6 +31,13 @@ import io.micronaut.http.annotation.Put
 class RestaurantTablesController(private val tablesService: RestaurantTablesService) {
 
   @Get("/{restaurantId}/tables")
+  @Operation(
+    summary = "Get the tables",
+    description = "Retrieves the tables of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Tables of the restaurant")
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun getTables(@PathVariable restaurantId: String): HttpResponse<GetTablesResponse> {
     val command = GetTablesCommand(restaurantId)
     return when (val result = tablesService.getTables(command)) {
@@ -39,6 +48,14 @@ class RestaurantTablesController(private val tablesService: RestaurantTablesServ
   }
 
   @Put("/{restaurantId}/tables")
+  @Operation(
+    summary = "Replace the tables",
+    description = "Replaces all the tables of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Tables updated")
+  @ApiResponse(responseCode = "401", description = "The caller is not allowed to update the tables")
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateTables(
     @PathVariable restaurantId: String,
     @Body request: UpdateTablesRequest,

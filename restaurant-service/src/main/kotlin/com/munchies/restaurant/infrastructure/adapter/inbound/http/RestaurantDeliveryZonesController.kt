@@ -18,6 +18,8 @@ import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Put
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 
 /**
  * The delivery zones of a restaurant, under `/restaurants/{restaurantId}/delivery-zones`.
@@ -31,6 +33,13 @@ class RestaurantDeliveryZonesController(
 ) {
 
   @Get("/{restaurantId}/delivery-zones")
+  @Operation(
+    summary = "Get the delivery zones",
+    description = "Retrieves the delivery zones of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Delivery zones of the restaurant")
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun getDeliveryZones(
     @PathVariable restaurantId: String,
   ): HttpResponse<GetDeliveryZonesResponse> {
@@ -43,6 +52,17 @@ class RestaurantDeliveryZonesController(
   }
 
   @Put("/{restaurantId}/delivery-zones")
+  @Operation(
+    summary = "Replace the delivery zones",
+    description = "Replaces all the delivery zones of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Delivery zones updated")
+  @ApiResponse(
+    responseCode = "401",
+    description = "The caller is not allowed to update the delivery zones",
+  )
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateDeliveryZones(
     @PathVariable restaurantId: String,
     @Body request: UpdateDeliveryZonesRequest,
