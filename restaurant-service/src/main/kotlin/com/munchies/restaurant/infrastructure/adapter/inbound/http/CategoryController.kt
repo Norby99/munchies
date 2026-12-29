@@ -20,11 +20,20 @@ import io.micronaut.http.annotation.Delete
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
 import io.micronaut.http.annotation.Put
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 
 @Controller("/restaurant/{restaurantId}/menus/{menuId}/categories")
 class CategoryController(private val menuService: MenuService) {
 
   @Post
+  @Operation(
+    summary = "Create a category",
+    description = "Adds a category to a menu.",
+  )
+  @ApiResponse(responseCode = "201", description = "Category created")
+  @ApiResponse(responseCode = "404", description = "Menu not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun createCategory(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,
@@ -39,6 +48,13 @@ class CategoryController(private val menuService: MenuService) {
   }
 
   @Put("/{categoryId}")
+  @Operation(
+    summary = "Update a category",
+    description = "Updates a category of a menu.",
+  )
+  @ApiResponse(responseCode = "200", description = "Category updated")
+  @ApiResponse(responseCode = "404", description = "Menu not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateCategory(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,
@@ -54,6 +70,13 @@ class CategoryController(private val menuService: MenuService) {
   }
 
   @Delete("/{categoryId}")
+  @Operation(
+    summary = "Delete a category",
+    description = "Deletes a category from a menu.",
+  )
+  @ApiResponse(responseCode = "200", description = "Category deleted")
+  @ApiResponse(responseCode = "404", description = "Menu not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun deleteCategory(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,

@@ -47,11 +47,20 @@ import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
 import io.micronaut.http.annotation.Put
 import io.micronaut.http.annotation.QueryValue
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 
 @Controller("/restaurants")
 class RestaurantController(private val restaurantService: RestaurantService) {
 
   @Post
+  @Operation(
+    summary = "Create a restaurant",
+    description = "Creates a restaurant owned by a manager.",
+  )
+  @ApiResponse(responseCode = "201", description = "Restaurant created")
+  @ApiResponse(responseCode = "409", description = "The name is already in use")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun createRestaurant(
     @Body request: CreateRestaurantRequest,
   ): HttpResponse<CreateRestaurantResponse> {
@@ -72,6 +81,14 @@ class RestaurantController(private val restaurantService: RestaurantService) {
    * missing one, which would silently search everywhere.
    */
   @Get("/")
+  @Operation(
+    summary = "Search restaurants",
+    description = "Searches by name or address, listing every restaurant without a query. " +
+      "With a position, returns only those within the radius, nearest first. " +
+      "With cuisines, only those offering at least one.",
+  )
+  @ApiResponse(responseCode = "200", description = "Matching restaurants")
+  @ApiResponse(responseCode = "422", description = "A search parameter is not valid")
   suspend fun searchRestaurants(
     @QueryValue(RestaurantServiceConfig.SEARCH_QUERY_PARAM) q: String?,
     @QueryValue(RestaurantServiceConfig.LAT_QUERY_PARAM) lat: String?,
@@ -93,6 +110,13 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Get("/{restaurantId}")
+  @Operation(
+    summary = "Get restaurant by id",
+    description = "Retrieves a restaurant by its identifier.",
+  )
+  @ApiResponse(responseCode = "200", description = "Restaurant found")
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun getRestaurant(
     @PathVariable restaurantId: String,
   ): HttpResponse<GetRestaurantResponse> {
@@ -105,6 +129,12 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Get(RestaurantServiceConfig.GET_MANAGER_RESTAURANTS_PATH)
+  @Operation(
+    summary = "List the restaurants of a manager",
+    description = "Lists the restaurants owned by a manager.",
+  )
+  @ApiResponse(responseCode = "200", description = "Restaurants of the manager")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun getManagerRestaurants(
     @PathVariable managerId: String,
   ): HttpResponse<GetManagerRestaurantsResponse> {
@@ -116,6 +146,18 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Put("/{restaurantId}")
+  @Operation(
+    summary = "Update a restaurant",
+    description = "Updates the details of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Restaurant updated")
+  @ApiResponse(
+    responseCode = "401",
+    description = "The caller is not allowed to update the restaurant",
+  )
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "409", description = "The name is already in use")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateRestaurant(
     @PathVariable restaurantId: String,
     @Body request: UpdateRestaurantRequest,
@@ -132,6 +174,17 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Delete("/{restaurantId}")
+  @Operation(
+    summary = "Delete a restaurant",
+    description = "Deletes a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Restaurant deleted")
+  @ApiResponse(
+    responseCode = "401",
+    description = "The caller is not allowed to delete the restaurant",
+  )
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun deleteRestaurant(
     @PathVariable restaurantId: String,
     @Body request: DeleteRestaurantRequest,
@@ -148,6 +201,16 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Get("/{restaurantId}/capacity-policy")
+  @Operation(
+    summary = "Get the capacity policy",
+    description = "Retrieves the opening hours, slots and capacity of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Capacity policy found")
+  @ApiResponse(
+    responseCode = "404",
+    description = "Restaurant not found or capacity policy not configured",
+  )
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun getCapacityPolicy(
     @PathVariable restaurantId: String,
   ): HttpResponse<GetCapacityPolicyResponse> {
@@ -162,6 +225,17 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Put("/{restaurantId}/capacity-policy")
+  @Operation(
+    summary = "Set the capacity policy",
+    description = "Sets the opening hours, slots and capacity of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Capacity policy updated")
+  @ApiResponse(
+    responseCode = "401",
+    description = "The caller is not allowed to update the capacity policy",
+  )
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateCapacityPolicy(
     @PathVariable restaurantId: String,
     @Body request: UpdateCapacityPolicyRequest,
@@ -178,6 +252,16 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Get("/{restaurantId}/location")
+  @Operation(
+    summary = "Get the location",
+    description = "Retrieves the geographic position of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Location found")
+  @ApiResponse(
+    responseCode = "404",
+    description = "Restaurant not found or location not configured",
+  )
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun getRestaurantLocation(
     @PathVariable restaurantId: String,
   ): HttpResponse<GetRestaurantLocationResponse> {
@@ -193,6 +277,17 @@ class RestaurantController(private val restaurantService: RestaurantService) {
   }
 
   @Put("/{restaurantId}/location")
+  @Operation(
+    summary = "Set the location",
+    description = "Sets the geographic position of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Location updated")
+  @ApiResponse(
+    responseCode = "401",
+    description = "The caller is not allowed to update the location",
+  )
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateRestaurantLocation(
     @PathVariable restaurantId: String,
     @Body request: UpdateRestaurantLocationRequest,

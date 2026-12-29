@@ -18,6 +18,8 @@ import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Put
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 
 /**
  * What a restaurant cooks, under `/restaurants/{restaurantId}/cuisines`. Replaced as a whole by the
@@ -30,6 +32,13 @@ class RestaurantCuisinesController(
 ) {
 
   @Get("/{restaurantId}/cuisines")
+  @Operation(
+    summary = "Get the cuisines",
+    description = "Retrieves the cuisines of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Cuisines of the restaurant")
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun getCuisines(@PathVariable restaurantId: String): HttpResponse<GetCuisinesResponse> {
     val command = GetCuisinesCommand(restaurantId)
     return when (val result = cuisinesService.getCuisines(command)) {
@@ -40,6 +49,17 @@ class RestaurantCuisinesController(
   }
 
   @Put("/{restaurantId}/cuisines")
+  @Operation(
+    summary = "Replace the cuisines",
+    description = "Replaces all the cuisines of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Cuisines updated")
+  @ApiResponse(
+    responseCode = "401",
+    description = "The caller is not allowed to update the cuisines",
+  )
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateCuisines(
     @PathVariable restaurantId: String,
     @Body request: UpdateCuisinesRequest,

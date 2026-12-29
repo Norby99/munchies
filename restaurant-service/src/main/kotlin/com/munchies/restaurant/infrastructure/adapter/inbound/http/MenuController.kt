@@ -28,11 +28,21 @@ import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
 import io.micronaut.http.annotation.Put
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 
 @Controller("/restaurant/{restaurantId}/menus")
 class MenuController(private val menuService: MenuService) {
 
   @Post
+  @Operation(
+    summary = "Create a menu",
+    description = "Adds a menu to a restaurant.",
+  )
+  @ApiResponse(responseCode = "201", description = "Menu created")
+  @ApiResponse(responseCode = "401", description = "The caller is not allowed to create the menu")
+  @ApiResponse(responseCode = "404", description = "Restaurant not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun createMenu(
     @PathVariable restaurantId: String,
     @Body request: CreateMenuRequest,
@@ -47,6 +57,12 @@ class MenuController(private val menuService: MenuService) {
   }
 
   @Get("/{menuId}")
+  @Operation(
+    summary = "Get menu by id",
+    description = "Retrieves a menu with its categories and items.",
+  )
+  @ApiResponse(responseCode = "200", description = "Menu found")
+  @ApiResponse(responseCode = "404", description = "Menu not found")
   suspend fun getMenu(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,
@@ -59,6 +75,11 @@ class MenuController(private val menuService: MenuService) {
   }
 
   @Get
+  @Operation(
+    summary = "List the menus",
+    description = "Lists the menus of a restaurant.",
+  )
+  @ApiResponse(responseCode = "200", description = "Menus of the restaurant")
   suspend fun getRestaurantMenus(
     @PathVariable restaurantId: String,
   ): HttpResponse<GetRestaurantMenusResponse> {
@@ -69,6 +90,14 @@ class MenuController(private val menuService: MenuService) {
   }
 
   @Put("/{menuId}")
+  @Operation(
+    summary = "Update a menu",
+    description = "Updates a menu.",
+  )
+  @ApiResponse(responseCode = "200", description = "Menu updated")
+  @ApiResponse(responseCode = "401", description = "The caller is not allowed to update the menu")
+  @ApiResponse(responseCode = "404", description = "Menu not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun updateMenu(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,
@@ -84,6 +113,14 @@ class MenuController(private val menuService: MenuService) {
   }
 
   @Delete("/{menuId}")
+  @Operation(
+    summary = "Delete a menu",
+    description = "Deletes a menu.",
+  )
+  @ApiResponse(responseCode = "200", description = "Menu deleted")
+  @ApiResponse(responseCode = "401", description = "The caller is not allowed to delete the menu")
+  @ApiResponse(responseCode = "404", description = "Menu not found")
+  @ApiResponse(responseCode = "422", description = "The request is not valid")
   suspend fun deleteMenu(
     @PathVariable restaurantId: String,
     @PathVariable menuId: String,
