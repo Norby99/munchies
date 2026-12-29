@@ -2,15 +2,29 @@
 
 ## Caching
 
-No dedicated cache layer is used. Reads are served by indexed queries on a dedicated database, and a separate cache
+No dedicated cache server is used. Most reads are served by indexed queries on a dedicated database, and a shared cache
 would add an invalidation problem, in a system where order status must always be up to date.
 
-Two mechanisms play a similar role in specific places:
+Caching is used only in specific places:
 
-| Mechanism           | Where           | Why                                                                    |
-|---------------------|-----------------|------------------------------------------------------------------------|
-| Order views         | `order-service` | They act as a cache of the event log, sparing a replay on each read    |
-| Cart in the browser | Web client      | The draft of an order survives an expired session or a page reload     |
+| Mechanism           | Where                | Why                                                                |
+|---------------------|----------------------|--------------------------------------------------------------------|
+| Response cache      | `suggestion-service` | A repeated suggestion request does not pay for another model call  |
+| Menu cache          | `suggestion-service` | A repeated request does not fetch the menu from the catalogue again |
+| Order views         | `order-service`      | They act as a cache of the event log, sparing a replay on each read |
+| Cart in the browser | Web client           | The draft of an order survives an expired session or a page reload |
+
+The suggestion caches are kept in the memory of each replica: they are not shared, and start empty after a restart.
+Entries leave only when they expire or when the cache is full.
+
+The response cache is what limits the cost of the external model API, which charges for each call. 
+Its key covers everything that decides the answer: the model and prompt version, the content of the menu, the preferences of the user
+and the items they liked before. A request with the same key is answered from memory for 10 minutes, after which the
+model is asked again, so that suggestions stay varied. Only successful answers are stored, so a failed call can be
+retried. Order proposals are not cached, as customers rarely write the same request twice.
+
+The menu cache keeps each menu for 5 minutes. No event invalidates it, so a suggestion may be based on a menu that is
+up to 5 minutes old.
 
 Order views exist because of the CQRS pattern applied to orders, where everything is driven by events: the state of an
 order is only stored as a sequence of events, so a query would otherwise have to rebuild every order it involves from
@@ -18,8 +32,8 @@ scratch. To avoid this, the system keeps a view of each order, which is updated 
 cache, a view has no expiry and needs no invalidation: it is changed by the same events that change the order, and it
 can always be rebuilt from the log.
 
-The first candidate for a cache would be the catalogue, as it is read often, changes rarely and tolerates being
-slightly stale.
+The next candidate for a cache would be the catalogue in `restaurant-service`, as it is read often, changes rarely and
+tolerates being slightly stale.
 
 ## Load balancing
 
