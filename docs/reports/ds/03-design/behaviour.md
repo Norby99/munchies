@@ -11,9 +11,15 @@
 | `order-service`        | Stateless | Rebuilds the order from its events on each command, decides, and appends new events. No order is kept in memory between requests                                     |
 | `payment-service`      | Stateless | Runs one payment attempt per request, with the steps shown in [Interaction](interaction.md)                                                                          |
 | `notification-service` | Stateless | Runs as an agent: it has no use cases, and reacts to each event it receives. Topics are consumed independently, so a slow or failing topic does not block the others |
+| `table-reservation-service` | Stateless | Assigns a free table of the restaurant to each reservation. A unique index in its database prevents double bookings between concurrent requests |
+| `scheduler-service`    | Stateful  | Keeps bookings, delivery trips and admission quotas in memory. Periodic tasks start the preparation of due orders and move the simulated drivers |
+| `suggestion-service`   | Stateless | Asks the language model for a suggestion or an order proposal, and stores it in its database. Its caches are disposable copies (see [Availability](availability.md)) |
 
-Stateless here means that replicas hold no data of their own: state lives in the databases and the broker, so replicas
-are interchangeable, and can be added, removed or replaced at any time (`NFR1`, `NFR3`).
+Stateless here means that replicas hold no authoritative data of their own: state lives in the databases and the broker,
+so replicas are interchangeable, and can be added, removed or replaced at any time (`NFR1`, `NFR3`).
+
+`scheduler-service` is the exception: its data exists only in the memory of the process. It runs as a single replica, and
+a restart loses its bookings and trips.
 
 ### The order service
 
