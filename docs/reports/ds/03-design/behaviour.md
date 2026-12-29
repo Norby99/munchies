@@ -49,8 +49,10 @@ flowchart LR
 ```
 
 Skipping a malformed message keeps it from blocking its topic forever. Every step is non-blocking, so that the agent
-keeps up with all its topics at once. Handling an event means updating a metric and logging it: delivering the
-notification to the user is _planned_.
+keeps up with all its topics at once. Handling an order or reservation event means
+pushing it to the connected users concerned, over a WebSocket. An email confirmation event is sent by email, as it carries
+the verification key of the user. Payment success events are only counted and logged, and emailing the other
+notifications is _planned_.
 
 ## State machines
 
