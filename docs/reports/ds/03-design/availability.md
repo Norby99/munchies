@@ -7,12 +7,12 @@ would add an invalidation problem, in a system where order status must always be
 
 Caching is used only in specific places:
 
-| Mechanism           | Where                | Why                                                                |
-|---------------------|----------------------|--------------------------------------------------------------------|
-| Response cache      | `suggestion-service` | A repeated suggestion request does not pay for another model call  |
+| Mechanism           | Where                | Why                                                                 |
+|---------------------|----------------------|---------------------------------------------------------------------|
+| Response cache      | `suggestion-service` | A repeated suggestion request does not pay for another model call   |
 | Menu cache          | `suggestion-service` | A repeated request does not fetch the menu from the catalogue again |
 | Order views         | `order-service`      | They act as a cache of the event log, sparing a replay on each read |
-| Cart in the browser | Web client           | The draft of an order survives an expired session or a page reload |
+| Cart in the browser | Web client           | The draft of an order survives an expired session or a page reload  |
 
 The suggestion caches are kept in the memory of each replica: they are not shared, and start empty after a restart.
 Entries leave only when they expire or when the cache is full.
@@ -41,11 +41,11 @@ Load balancing between replicas is performed by the platform. Callers address a 
 dynamically assigns incoming API calls to its replicas, taking into account only those that are ready. As replicas are
 added, removed or replaced, the assignment follows with no change on the side of the callers.
 
-| Where                        | How                                                                                    | Why                                                    |
-|------------------------------|----------------------------------------------------------------------------------------|--------------------------------------------------------|
-| Across replicas of a service | The platform dynamically assigns API calls to the replicas that are ready              | Replicas are interchangeable, so no affinity is needed |
-| Across topics                | Each topic has its own consumer                                                        | A busy topic does not slow down the others             |
-| Over time                    | The broker buffers events, and the consumer takes them at its own pace                 | A burst of events does not overwhelm the consumer      |
+| Where                        | How                                                                       | Why                                                    |
+|------------------------------|---------------------------------------------------------------------------|--------------------------------------------------------|
+| Across replicas of a service | The platform dynamically assigns API calls to the replicas that are ready | Replicas are interchangeable, so no affinity is needed |
+| Across topics                | Each topic has its own consumer                                           | A busy topic does not slow down the others             |
+| Over time                    | The broker buffers events, and the consumer takes them at its own pace    | A burst of events does not overwhelm the consumer      |
 
 ### Autoscaling
 
