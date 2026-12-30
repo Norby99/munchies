@@ -138,3 +138,67 @@ sequenceDiagram
         P -->> Caller: Payment completed
     end
 ```
+
+### Scheduling an order
+
+The slot is reserved before the order is placed, so that concurrent requests cannot take the same capacity.
+
+```mermaid
+sequenceDiagram
+    participant G as gateway-service
+    participant S as scheduler-service
+    participant R as restaurant-service
+    participant O as order-service
+    G ->> S: Book a slot with an order
+    S ->> R: Capacity policy (delivery: also location and zones)
+    R -->> S: Restaurant setup
+    S ->> S: Reserve capacity
+    S ->> O: Place order
+    O -->> S: Order id and total
+    S -->> G: Booking
+    Note over S, O: At preparation time
+    S ->> O: Advance status
+```
+
+### Reserving a table
+
+The event is published without being awaited: a slow broker does not delay the answer.
+
+```mermaid
+sequenceDiagram
+    participant G as gateway-service
+    participant T as table-reservation-service
+    participant R as restaurant-service
+    participant B as Broker
+    G ->> T: Reserve table
+    T ->> R: Get tables
+    R -->> T: Tables
+    T ->> T: Assign a table and store
+    T -) B: TableReservationAcceptedNotification
+    T -->> G: Reservation
+```
+
+### Ordering from a proposal
+
+The model only proposes: nothing is ordered until the customer confirms.
+
+```mermaid
+sequenceDiagram
+    participant G as gateway-service
+    participant A as suggestion-service
+    participant R as restaurant-service
+    participant L as LLM
+    participant S as scheduler-service
+    G ->> A: Ask for a proposal
+    A ->> R: Restaurants and menus
+    R -->> A: Available items
+    A ->> L: Choose items
+    L -->> A: Draft
+    A -->> G: Stored proposal
+    G ->> A: Confirm
+    par For each restaurant
+        A ->> S: Book a slot with an order
+        S -->> A: Order, refusal or no answer
+    end
+    A -->> G: Outcome per order
+```
