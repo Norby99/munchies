@@ -149,11 +149,14 @@ Two families of events exist, and they have different purposes.
 
 **Integration events** are published on the broker, with one topic per event, for `notification-service`.
 
-| Event                               | Producer          | Raised when                 | Payload                                          |
-|-------------------------------------|-------------------|-----------------------------|--------------------------------------------------|
-| `UserEmailConfirmationNotification` | `user-service`    | A verification key is issued | User id, confirmation key, email address        |
-| `PaymentSuccessNotification`        | `payment-service` | A payment has completed     | Payment id, order id, amount, currency           |
-| `OrderStatusChangedNotification`    | `order-service`   | An order has changed status | Order id, restaurant id, customer id, new status |
+| Event                                  | Producer                    | Raised when                  | Payload                                                                      |
+|----------------------------------------|-----------------------------|------------------------------|------------------------------------------------------------------------------|
+| `UserEmailConfirmationNotification`    | `user-service`              | A verification key is issued | User id, confirmation key, email address                                     |
+| `PaymentSuccessNotification`           | `payment-service`           | A payment has completed      | Payment id, order id, amount, currency                                       |
+| `OrderStatusChangedNotification`       | `order-service`             | An order has changed status  | Order id, restaurant id, customer id, new status                             |
+| `TableReservationAcceptedNotification` | `table-reservation-service` | A table has been booked      | Reservation id, restaurant id, customer id, start, end, guests, table number |
+| `TableReservationModifiedNotification` | `table-reservation-service` | A reservation has changed    | Same, after the change                                                       |
+| `TableReservationCanceledNotification` | `table-reservation-service` | A reservation is canceled    | Same as accepted                                                             |
 
 Keeping the two families separate means that the internal structure of an order can evolve freely, without affecting
 consumers.
@@ -176,4 +179,7 @@ The state of the system is the union of the states of the services, with no glob
 - restaurants and catalogues, in `restaurant-service`;
 - the event log of each order and its derived view, in `order-service`;
 - payment attempts, in `payment-service`;
+- table reservations, in `table-reservation-service`;
+- suggestion records and order proposals, in `suggestion-service`;
+- bookings and delivery trips, only in the memory of `scheduler-service`;
 - undelivered events and consumer offsets, in the broker.
