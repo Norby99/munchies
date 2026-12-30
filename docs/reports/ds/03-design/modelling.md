@@ -24,6 +24,11 @@
 
 Aggregates are the unit of consistency: each one is changed atomically, and only through its root.
 
+There is one diagram per service. Classes marked with the name of another service belong to it, and only their id is
+used here.
+
+### `user-service`
+
 ```mermaid
 classDiagram
     class User {
@@ -38,6 +43,14 @@ classDiagram
         loginAttempts
         lockedUntil
     }
+
+    User "1" -- "1" UserCredentials
+```
+
+### `restaurant-service`
+
+```mermaid
+classDiagram
     class Restaurant {
         id
         managerId
@@ -59,6 +72,21 @@ classDiagram
         price
         validity
     }
+    class User {
+        <<user-service>>
+        id
+    }
+
+    Menu "1" *-- "*" Category
+    Category "1" *-- "*" MenuItem
+    Restaurant "1" -- "*" Menu: restaurantId
+    User "1" ..> "*" Restaurant: managerId
+```
+
+### `order-service`
+
+```mermaid
+classDiagram
     class Order {
         <<abstract>>
         id
@@ -85,6 +113,32 @@ classDiagram
         menuItemId
         quantity
     }
+    class User {
+        <<user-service>>
+        id
+    }
+    class Restaurant {
+        <<restaurant-service>>
+        id
+    }
+    class MenuItem {
+        <<restaurant-service>>
+        id
+    }
+
+    Order <|-- DeliveryOrder
+    Order <|-- TakeawayOrder
+    Order <|-- DineInOrder
+    Order "1" *-- "1..*" OrderItem
+    User "1" ..> "*" Order: customerId
+    Restaurant "1" ..> "*" Order: restaurantId
+    MenuItem "1" ..> "*" OrderItem: menuItemId
+```
+
+### `payment-service`
+
+```mermaid
+classDiagram
     class Payment {
         id
         orderId
@@ -93,20 +147,107 @@ classDiagram
         method
         status
     }
+    class Order {
+        <<order-service>>
+        id
+    }
 
-    User "1" -- "1" UserCredentials
-    Menu "1" *-- "*" Category
-    Category "1" *-- "*" MenuItem
-    Order <|-- DeliveryOrder
-    Order <|-- TakeawayOrder
-    Order <|-- DineInOrder
-    Order "1" *-- "1..*" OrderItem
-    User "1" ..> "*" Restaurant: managerId
-    Restaurant "1" ..> "*" Menu: restaurantId
-    User "1" ..> "*" Order: customerId
-    Restaurant "1" ..> "*" Order: restaurantId
-    MenuItem "1" ..> "*" OrderItem: menuItemId
     Order "1" ..> "*" Payment: orderId
+```
+
+### `table-reservation-service`
+
+```mermaid
+classDiagram
+    class TableReservation {
+        id
+        start
+        guests
+        status
+    }
+    class User {
+        <<user-service>>
+        id
+    }
+    class Restaurant {
+        <<restaurant-service>>
+        id
+    }
+
+    User "1" ..> "*" TableReservation: customerId
+    Restaurant "1" ..> "*" TableReservation: restaurantId
+```
+
+### `scheduler-service`
+
+```mermaid
+classDiagram
+    class Booking {
+        id
+        slotStart
+        weight
+        status
+    }
+    class Trip {
+        id
+        slotStart
+        stops
+        totalKm
+    }
+    class User {
+        <<user-service>>
+        id
+    }
+    class Restaurant {
+        <<restaurant-service>>
+        id
+    }
+    class Order {
+        <<order-service>>
+        id
+    }
+
+    Trip "0..1" -- "1..*" Booking
+    User "1" ..> "*" Booking: customerId
+    Order "1" ..> "0..1" Booking: orderId
+    Restaurant "1" ..> "*" Booking: restaurantId
+    Restaurant "1" ..> "*" Trip: restaurantId
+```
+
+### `suggestion-service`
+
+```mermaid
+classDiagram
+    class SuggestionRecord {
+        id
+        preferences
+        outcome
+        feedback
+    }
+    class OrderProposal {
+        id
+        request
+        status
+        expiresAt
+    }
+    class User {
+        <<user-service>>
+        id
+    }
+    class Restaurant {
+        <<restaurant-service>>
+        id
+    }
+    class Order {
+        <<order-service>>
+        id
+    }
+
+    User "1" ..> "*" SuggestionRecord: userId
+    Restaurant "1" ..> "*" SuggestionRecord: restaurantId
+    User "1" ..> "*" OrderProposal: userId
+    Restaurant "1..*" <.. "*" OrderProposal: restaurantId
+    Order "0..*" <.. "0..1" OrderProposal: orderId
 ```
 
 Solid lines stay inside a service. Dashed lines cross a service boundary, and are therefore plain identifiers rather
