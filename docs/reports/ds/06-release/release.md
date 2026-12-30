@@ -15,57 +15,80 @@ Keeping them in one repository lets a change to a contract and to its clients la
 | `e2e-test`           | Test suite   | End-to-end tests of the whole system                            |
 
 `frontend-service` depends on no other module: it only reaches the gateway at runtime, and Gradle only builds its image.
-`scheduler-service` is not part of the build, as it only holds its offline analysis.
 
 ### Dependency graph
 
 The graph shows build-time dependencies, which are not the same as the runtime calls described in
 [architecture](../03-design/architecture.md). A service depends on the `*-shared` module of whatever service it talks
-to, so the arrows follow the contracts. For readability, the dependencies below are left out:
+to, so the arrows follow the contracts. Each service sits on the same row as its own contract, joined to it by a thick
+arrow, except `gateway-service`, drawn apart on the right. The plain lines from `commons` mark the services depending on
+it. `scheduler-service` has no contract of its own.
 
-- every service and almost every `*-shared` module depend on `commons`;
+For readability, the dependencies below are left out:
+
+- every `*-shared` module but `notification-shared` depends on `commons`;
 - the Micronaut services also depend on `micronaut-commons`, and in their tests on `architecture-rules`;
-- `e2e-test` depends on `commons`, `order-shared` and `user-shared`.
+- `e2e-test` depends on `commons`, `order-shared`, `restaurant-shared` and `user-shared`.
 
 ```mermaid
-graph LR
-    subgraph services["Services"]
-        gateway["gateway-service"]
-        user["user-service"]
-        restaurant["restaurant-service"]
-        order["order-service"]
-        payment["payment-service"]
-        notification["notification-service"]
-        reservation["table-reservation-service"]
-    end
+block-beta
+    columns 7
+    h1["Common"] space h2["Services"] space h3["Shared contracts"] space h4["Gateway"]
+    space:2 user["user-service"] space user_s["user-shared"] space:2
+    space:7
+    space:2 payment["payment-service"] space payment_s["payment-shared"] space:2
+    space:7
+    commons["commons"] space:5 gateway["gateway-service"]
+    space:2 space space gateway_s["gateway-shared"] space:2
+    space:2 notification["notification-service"] space notification_s["notification-shared"] space:2
+    space:7
+    space:2 order["order-service"] space order_s["order-shared"] space:2
+    space:7
+    space:2 scheduler["scheduler-service"] space space space:2
+    space:7
+    space:2 restaurant["restaurant-service"] space restaurant_s["restaurant-shared"] space:2
+    space:7
+    space:2 reservation["table-reservation-service"] space reservation_s["table-reservation-shared"] space:2
+    space:7
+    space:2 suggestion["suggestion-service"] space suggestion_s["suggestion-shared"] space:2
 
-    subgraph shared["Shared contracts"]
-        gs["gateway-shared"]
-        us["user-shared"]
-        rs["restaurant-shared"]
-        os["order-shared"]
-        ps["payment-shared"]
-        ns["notification-shared"]
-        ts["table-reservation-shared"]
-    end
-
-    gateway --> gs
-    gateway --> us
-    gateway --> rs
-    gateway --> os
-    gateway --> ps
-    gateway --> ns
-    gateway --> ts
-    user --> us
-    restaurant --> rs
-    order --> os
-    payment --> ps
-    payment --> os
-    notification --> ns
-    notification --> us
-    notification --> ps
-    notification --> os
-    reservation --> ts
+    commons <--- user
+    commons <--- notification
+    commons <--- payment
+    commons <--- order
+    commons <--- gateway
+    commons <--- scheduler
+    commons <--- restaurant
+    commons <--- reservation
+    commons <--- suggestion
+    notification --> user_s
+    notification --> order_s
+    notification --> payment_s
+    notification --> reservation_s
+    payment --> order_s
+    order --> restaurant_s
+    order --> reservation_s
+    gateway --> user_s
+    gateway --> restaurant_s
+    gateway --> order_s
+    gateway --> payment_s
+    gateway --> reservation_s
+    gateway --> suggestion_s
+    gateway --> notification_s
+    scheduler --> order_s
+    scheduler --> restaurant_s
+    reservation --> restaurant_s
+    suggestion --> restaurant_s
+    user ==> user_s
+    notification ==> notification_s
+    payment ==> payment_s
+    order ==> order_s
+    gateway ==> gateway_s
+    restaurant ==> restaurant_s
+    reservation ==> reservation_s
+    suggestion ==> suggestion_s
+    classDef head fill:none,stroke:none,font-weight:bold
+    class h1,h2,h3,h4 head
 ```
 
 `gateway-service` depends on all the contracts, as it routes towards all the services. `notification-service` depends
