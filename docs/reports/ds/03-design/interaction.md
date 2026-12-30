@@ -2,15 +2,24 @@
 
 ## Communication overview
 
-| From              | To                                                    | Channel      | Style             | When                             | What                                                  |
-|-------------------|-------------------------------------------------------|--------------|-------------------|----------------------------------|-------------------------------------------------------|
-| Web client        | `gateway-service`                                     | REST         | Request-response  | On every user action             | Commands and queries                                  |
-| `gateway-service` | `user-service`, `restaurant-service`, `order-service` | REST         | Request-response  | On every authorized request      | The same command or query, plus the caller's identity |
-| `payment-service` | `order-service`                                       | REST         | Request-response  | After a completed payment        | Mark the order as paid                                |
-| `user-service`    | Broker                                                | Asynchronous | Publish-subscribe | When a verification key is issued | `UserEmailConfirmationNotification`                   |
-| `payment-service` | Broker                                                | Asynchronous | Publish-subscribe | After a completed payment        | `PaymentSuccessNotification`                          |
-| `order-service`   | Broker                                                | Asynchronous | Publish-subscribe | After a status change            | `OrderStatusChangedNotification`                      |
-| Broker            | `notification-service`                                | Asynchronous | Publish-subscribe | As soon as an event is available | All the events above                                  |
+| From                        | To                                            | Channel      | Style             | When                                 | What                                                       |
+|-----------------------------|-----------------------------------------------|--------------|-------------------|--------------------------------------|------------------------------------------------------------|
+| Web client                  | `gateway-service`                             | REST         | Request-response  | On every user action                 | Commands and queries                                       |
+| `gateway-service`           | All other services but `notification-service` | REST         | Request-response  | On every authorized request          | The same command or query, plus the caller's identity      |
+| `gateway-service`           | `notification-service`                        | WebSocket    | Server push       | While a user is connected            | Live notifications                                         |
+| `order-service`             | `restaurant-service`                          | REST         | Request-response  | On placing or changing an order      | Menu items and prices                                      |
+| `order-service`             | `table-reservation-service`                   | REST         | Request-response  | On a dine-in order for a reservation | The reservation                                            |
+| `scheduler-service`         | `restaurant-service`                          | REST         | Request-response  | On availability and booking          | Capacity policy, location, delivery zones                  |
+| `scheduler-service`         | `order-service`                               | REST         | Request-response  | On booking and at preparation time   | Place, advance and read orders                             |
+| `table-reservation-service` | `restaurant-service`                          | REST         | Request-response  | On booking and managing tables       | Tables and restaurant ownership                            |
+| `suggestion-service`        | `restaurant-service`                          | REST         | Request-response  | On a suggestion or proposal          | Restaurants and menus                                      |
+| `suggestion-service`        | `scheduler-service`                           | REST         | Request-response  | When a proposal is confirmed         | One order per restaurant                                   |
+| `payment-service`           | `order-service`                               | REST         | Request-response  | Before and after charging            | Read the order, then mark it as paid                       |
+| `user-service`              | Broker                                        | Asynchronous | Publish-subscribe | When a verification key is issued    | `UserEmailConfirmationNotification`                        |
+| `payment-service`           | Broker                                        | Asynchronous | Publish-subscribe | After a completed payment            | `PaymentSuccessNotification`                               |
+| `order-service`             | Broker                                        | Asynchronous | Publish-subscribe | After a status change                | `OrderStatusChangedNotification`                           |
+| `table-reservation-service` | Broker                                        | Asynchronous | Publish-subscribe | After a reservation change           | `TableReservation{Accepted,Modified,Canceled}Notification` |
+| Broker                      | `notification-service`                        | Asynchronous | Publish-subscribe | As soon as an event is available     | All the events above                                       |
 
 The rule for choosing a channel follows from who needs the answer:
 
