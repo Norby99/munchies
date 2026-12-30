@@ -2,18 +2,25 @@
 
 ## Domain entities
 
-| Entity           | Kind         | Owner                | Description                                                      |
-|------------------|--------------|----------------------|------------------------------------------------------------------|
-| User             | Aggregate    | `user-service`       | Identity and profile: username, email, role, verification status |
-| User Credentials | Entity       | `user-service`       | Password hash and salt, failed attempts, lock expiry             |
-| Restaurant       | Aggregate    | `restaurant-service` | Details of an establishment, and the manager owning it           |
-| Menu             | Aggregate    | `restaurant-service` | Named listing with a validity, containing categories             |
-| Category         | Entity       | `restaurant-service` | Group of items inside a menu, with its variations                |
-| Menu Item        | Entity       | `restaurant-service` | Orderable dish with a price, a validity and its variations       |
-| Variation        | Value object | `restaurant-service` | Priced customization option                                      |
-| Order            | Aggregate    | `order-service`      | Delivery, takeaway or dine-in request, with its items and status |
-| Order Item       | Value object | `order-service`      | Reference to a menu item, and its quantity                       |
-| Payment          | Aggregate    | `payment-service`    | Amount, currency, method and final status of an attempt          |
+| Entity            | Kind         | Owner                       | Description                                                      |
+|-------------------|--------------|-----------------------------|------------------------------------------------------------------|
+| User              | Aggregate    | `user-service`              | Identity and profile: username, email, role, verification status |
+| User Credentials  | Entity       | `user-service`              | Password hash and salt, failed attempts, lock expiry             |
+| Restaurant        | Aggregate    | `restaurant-service`        | Details of an establishment, and the manager owning it           |
+| Menu              | Aggregate    | `restaurant-service`        | Named listing with a validity, containing categories             |
+| Category          | Entity       | `restaurant-service`        | Group of items inside a menu, with its variations                |
+| Menu Item         | Entity       | `restaurant-service`        | Orderable dish with a price, a validity and its variations       |
+| Variation         | Value object | `restaurant-service`        | Priced customization option                                      |
+| Order             | Aggregate    | `order-service`             | Delivery, takeaway or dine-in request, with its items and status |
+| Order Item        | Value object | `order-service`             | Reference to a menu item, and its quantity                       |
+| Payment           | Aggregate    | `payment-service`           | Amount, currency, method and final status of an attempt          |
+| Table Reservation | Aggregate    | `table-reservation-service` | Booking of a table for a time slot: guests, table and status     |
+| Suggestion Record | Aggregate    | `suggestion-service`        | One suggestion request, its outcome and the feedback on it       |
+| Feedback          | Value object | `suggestion-service`        | Acceptance, rejection or rating of a suggestion or of one item   |
+| Order Proposal    | Aggregate    | `suggestion-service`        | Orders proposed to a customer, placed only once confirmed        |
+| Proposed Order    | Value object | `suggestion-service`        | Dishes proposed for one restaurant, and what became of them      |
+| Booking           | Aggregate    | `scheduler-service`         | Time slot reserved for an order, taking up kitchen capacity      |
+| Trip              | Aggregate    | `scheduler-service`         | Deliveries of one slot that a driver makes together              |
 
 Aggregates are the unit of consistency: each one is changed atomically, and only through its root.
 
@@ -114,6 +121,10 @@ than references: no foreign key exists across services, and nothing guarantees t
 | Order events          | Database of `order-service`, as the source of truth | Forever: the log is append-only                                        |
 | Order views           | Database of `order-service`, as a derived copy      | Always rebuildable from the events                                     |
 | Payments              | Database of `payment-service`                       | Forever, whatever the outcome                                          |
+| Table reservations    | Database of `table-reservation-service`             | Forever, also once canceled                                            |
+| Suggestion records    | Database of `suggestion-service`                    | Forever                                                                |
+| Order proposals       | Database of `suggestion-service`                    | Forever, but confirmable for 30 minutes only                           |
+| Bookings and trips    | Memory of `scheduler-service`                       | Until the service restarts                                             |
 | Integration events    | Broker                                              | Until the retention of the broker expires                              |
 | Session               | Token stored in the browser as a cookie             | At most 7 days                                                         |
 | Cart being composed   | Browser storage                                     | Until the order is placed, so that an expired session does not lose it |
