@@ -23,6 +23,11 @@ machine (`IR3`). There are two ways to run it:
 Gradle is not listed, because the wrapper in the repository downloads it. The Docker daemon has to be running before
 each of the following steps.
 
+Instead of installing these tools, you can open the repository in its
+[Dev Container](https://github.com/Norby99/munchies/tree/master/.devcontainer), with VS Code, the Dev Containers CLI or
+GitHub Codespaces. It provides the JDK, Node.js, Helm and Minikube, and uses the Docker daemon of the host, which
+therefore still has to be installed and running. With Docker Desktop, host networking must be enabled.
+
 Get the sources, and run all the commands below from the root of the repository:
 
 ```bash
@@ -43,18 +48,22 @@ ports. The first run takes several minutes, since it also downloads dependencies
 
 ### Expected outcome
 
-The command ends with no errors, and `docker ps` lists the containers below, along with Kafka and four MongoDB
+The command ends with no errors, and `docker ps` lists the containers below, along with Kafka, Mailpit and six MongoDB
 instances.
 
-| Service                | URL on the host          |
-|------------------------|--------------------------|
-| `frontend-service`     | `https://localhost:5173` |
-| `gateway-service`      | `https://localhost:8086` |
-| `order-service`        | `http://localhost:8081`  |
-| `user-service`         | `http://localhost:8082`  |
-| `payment-service`      | `http://localhost:8083`  |
-| `restaurant-service`   | `http://localhost:8087`  |
-| `notification-service` | Not exposed              |
+| Service                     | URL on the host          |
+|-----------------------------|--------------------------|
+| `frontend-service`          | `https://localhost:5173` |
+| `gateway-service`           | `https://localhost:8086` |
+| `order-service`             | `http://localhost:8081`  |
+| `user-service`              | `http://localhost:8082`  |
+| `payment-service`           | `http://localhost:8083`  |
+| `table-reservation-service` | `http://localhost:8085`  |
+| `restaurant-service`        | `http://localhost:8087`  |
+| `scheduler-service`         | `http://localhost:8088`  |
+| `suggestion-service`        | `http://localhost:8089`  |
+| `notification-service`      | Not exposed              |
+| Mailpit inbox               | `http://localhost:8025`  |
 
 The frontend and the gateway use HTTPS, with certificates signed by a CA created on your machine. Copy its certificate
 out of the container that created it, to let your tools trust it:
@@ -186,7 +195,8 @@ In both modes the databases start empty, so there are no users, restaurants or m
 
 ## Differences between the two modes
 
-- **Table reservations:** `table-reservation-service` is disabled in Compose, and only runs on Kubernetes.
+- **Suggestions:** Compose returns canned suggestions, unless the system is started with
+  `scripts/compose-up-gemini.sh`, which asks for a Gemini API key.
 - **Databases:** Compose exposes each MongoDB on the host, while on Kubernetes they stay inside the cluster.
 - **Images:** both modes build images from the local sources, so that a change can be tried right away. For this
   reason, the images published on Docker Hub (see [release](../06-release/release.md)) are not used.
