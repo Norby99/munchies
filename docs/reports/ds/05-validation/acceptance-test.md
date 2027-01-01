@@ -36,14 +36,14 @@ For `M6`, start the system with `scripts/compose-up-gemini.sh`, which asks for a
 
 ## Operation
 
-| ID    | Requirements     | Steps                                                             | Expected result                                                             | Result  |
-|-------|------------------|-------------------------------------------------------------------|-----------------------------------------------------------------------------|---------|
-| `M8`  | `NFR1`, `NFR2`   | Run the load test with 150 virtual users                          | Replicas grow and then shrink; p95 below 1500 ms, under 5% failures         | _Partial_ |
-| `M9`  | `NFR3`           | Delete a pod of a service                                         | A new pod becomes ready and receives traffic, with no intervention          | _Pass_ |
-| `M10` | `NFR4`           | Stop `restaurant-service`, then use the application               | Unrelated features work; dependent ones fail within 10 seconds              | _Pass_ |
-| `M11` | `NFR6`           | Stop `notification-service`, register a user, then start it again | Registration works, and the email arrives after the restart                 | _Pass_ |
-| `M12` | `NFR7`           | Restart all services and databases                                | Data written before is readable; scheduler bookings are expected to be lost | _Pass_ |
-| `M13` | `NFR15`, `NFR16` | Place an order, then look for it in Grafana                       | Metrics, logs and one trace through all the services involved               | _Partial_ |
+| ID    | Requirements     | Steps                                                             | Expected result                                                             | Result                                                   |
+|-------|------------------|-------------------------------------------------------------------|-----------------------------------------------------------------------------|----------------------------------------------------------|
+| `M8`  | `NFR1`, `NFR2`   | Run the load test with 150 virtual users                          | Replicas grow and then shrink; p95 below 1500 ms, under 5% failures         | _Partial_: only `gateway-service` was load tested        |
+| `M9`  | `NFR3`           | Delete a pod of a service                                         | A new pod becomes ready and receives traffic, with no intervention          | _Pass_                                                   |
+| `M10` | `NFR4`           | Stop `restaurant-service`, then use the application               | Unrelated features work; dependent ones fail within 10 seconds              | _Pass_                                                   |
+| `M11` | `NFR6`           | Stop `notification-service`, register a user, then start it again | Registration works, and the email arrives after the restart                 | _Pass_                                                   |
+| `M12` | `NFR7`           | Restart all services and databases                                | Data written before is readable; scheduler bookings are expected to be lost | _Pass_                                                   |
+| `M13` | `NFR15`, `NFR16` | Place an order, then look for it in Grafana                       | Metrics, logs and one trace through all the services involved               | _Partial_: requests through the scheduler are not traced |
 
 ## Expected failures
 
