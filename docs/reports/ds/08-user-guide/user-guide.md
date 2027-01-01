@@ -199,6 +199,18 @@ Page: `/my-bookings`
 
 **Expected outcome:** the booking shows the assigned table, and the restaurant sees every change. The confirmation is on the right of the screenshot in [See table bookings](#see-table-bookings).
 
+### Get dish suggestions
+
+Page: `/r/:restaurantId`
+
+**Steps**
+
+1. On the restaurant page, press **Suggest a dish**.
+2. Optionally, describe your wishes, then press **Suggest dishes**.
+3. Add a suggested dish to your bag, or rate it with thumbs up or down.
+
+**Expected outcome:** dishes of that restaurant are shown, each with a reason, and the ratings are taken into account in later suggestions. With Docker Compose the suggestions are canned, as for the assistant below.
+
 ### Ask the assistant
 
 Page: `/assistant`

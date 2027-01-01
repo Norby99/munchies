@@ -14,6 +14,7 @@ Requirements are identified as follows:
 | `FR-P` | Functional: payments                  |
 | `FR-N` | Functional: notifications             |
 | `FR-T` | Functional: table reservations        |
+| `FR-S` | Functional: suggestions               |
 | `NFR`  | Non-functional                        |
 | `IR`   | Implementation                        |
 
@@ -46,9 +47,11 @@ than _Done_ are listed under [Known gaps](#known-gaps).
 | Fulfilment Type   | How an order reaches the customer: delivery, takeaway or dine-in                                                           |
 | Order Status      | The position of an order in its lifecycle, as defined by `FR-O5`                                                           |
 | Payment           | The record of money changing hands for one order                                                                           |
-| Notification      | A message informing a user of something that happened in the system                                                       |
+| Notification      | A message informing a user of something that happened in the system                                                        |
 | Table Reservation | A customer's booking of a restaurant table for a given time                                                                |
 | One-Time Key      | A single-use secret proving that a user owns the email address on their profile                                            |
+| Suggestion        | Dishes of one restaurant that the assistant recommends to a customer                                                       |
+| Order Proposal    | Orders that the assistant prepares for a customer, placed only once the customer confirms them                             |
 
 ### Distributed systems terms
 
@@ -139,6 +142,15 @@ stateDiagram-v2
 |---------|---------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|-----------|
 | `FR-T1` | A customer can reserve a table for a given time and party size | If a table is free, the reservation is created. If none is free at that time, the reservation is refused.               | _Done_    |
 | `FR-T2` | A customer can view and cancel their reservations             | A cancelled reservation frees the table for that time.                                                                   | _Done_    |
+
+### Suggestions
+
+| ID      | Requirement                                                                              | Acceptance criteria                                                                                                                                        | Status |
+|---------|------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|--------|
+| `FR-S1` | A customer can ask for dish suggestions at a restaurant, stating their wishes            | Only dishes of that restaurant's menu are suggested, each with a reason.                                                                                   | _Done_ |
+| `FR-S2` | A customer can give feedback on the dishes suggested to them                             | The feedback is recorded, and dishes the customer liked are taken into account in later suggestions. Feedback on another customer's suggestion is refused. | _Done_ |
+| `FR-S3` | A customer can ask for an order proposal, optionally choosing where to look and a budget | The proposal holds dishes that can be ordered at that moment, with their prices and the excess over the budget, if any. Nothing is ordered.                | _Done_ |
+| `FR-S4` | A customer can confirm or discard a proposal                                             | Confirming places the orders, never twice. A proposal that was discarded, is older than 30 minutes or belongs to another customer cannot be confirmed.     | _Done_ |
 
 ## Non-Functional Requirements
 

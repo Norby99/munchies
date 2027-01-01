@@ -27,10 +27,10 @@ Each result is _Pass_, _Partial_ or _Fail_, with a short note unless it passes.
 | `M1` | `FR-N1`                   | Register a new user, then open the Mailpit inbox                                | The verification key arrives, and verifying with it succeeds        | _Partial_: the email stays in Mailpit                         |
 | `M2` | `FR-N2`, `FR-N3`          | As a customer, order and pay. As the manager, advance the order, with both open | Both see each change live, without reloading                        | _Partial_: messages lack the amount, not all changes notified |
 | `M3` | `FR-O1`, `FR-O5`, `FR-O7` | Order with delivery, advance it as the manager, and follow it on the order page | The status is up to date and the driver is shown on the map         | _Pass_                                                        |
-| `M4` | `FR-T1`, `FR-T2`          | Book a table, move the booking, then cancel it                                  | Each change is shown in the bookings of customer and manager        | _Pass_                                                       |
+| `M4` | `FR-T1`, `FR-T2`          | Book a table, move the booking, then cancel it                                  | Each change is shown in the bookings of customer and manager        | _Pass_                                                        |
 | `M5` | `FR-R1` to `FR-R4`        | As a manager, create a restaurant with its menu, and draw a delivery zone       | The data is still there after reloading, and customers see the menu | _Pass_                                                        |
-| `M6` | None                      | Ask the assistant for a proposal with the real model, then confirm it           | The dishes fit the request, and the confirmed orders are created    | _Pass_                                                       |
-| `M7` | `NFR19`                   | Repeat `M2` to `M5` at phone, tablet and desktop widths                         | Every feature can be used, with nothing cut off or overlapping      | _Pass_                                                       |
+| `M6` | `FR-S3`, `FR-S4`          | Ask the assistant for a proposal with the real model, then confirm it           | The dishes fit the request, and the confirmed orders are created    | _Pass_                                                        |
+| `M7` | `NFR19`                   | Repeat `M2` to `M5` at phone, tablet and desktop widths                         | Every feature can be used, with nothing cut off or overlapping      | _Pass_                                                        |
 
 For `M6`, start the system with `scripts/compose-up-gemini.sh`, which asks for a Gemini API key.
 
