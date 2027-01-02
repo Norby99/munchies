@@ -166,10 +166,10 @@ stateDiagram-v2
 | ID     | Requirement                                                                                  | Acceptance criteria                                                                                                                                                                     | Status    |
 |--------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|
 | `NFR3` | A failed replica is replaced with no human intervention                                      | After a replica is killed, a new one is running and ready, and it receives traffic only once ready.                                                                                     | _Done_    |
-| `NFR4` | A partial failure stays confined to the features depending on the failed service             | With one service down, the features that do not depend on it keep working. Those that depend on it return an error within 10 seconds, rather than hanging.                              | _Partial_ |
+| `NFR4` | A partial failure stays confined to the features depending on the failed service             | With one service down, the features that do not depend on it keep working. Those that depend on it return an error within 10 seconds, rather than hanging.                              | _Done_    |
 | `NFR5` | A repeatedly failing service is isolated, so that it does not exhaust its callers            | While a service keeps failing, its callers stop waiting on it and answer with an immediate error, and they resume once it has recovered.                                               | _Planned_ |
 | `NFR6` | Notifications are not lost if the notification service is temporarily down                   | Events produced during an outage are delivered once the service is back. Placing orders and paying keep working during the outage.                                                     | _Done_    |
-| `NFR7` | Data survives the restart of a service or of its database                                    | After restarting a service and its database, all the data written before the restart can be read.                                                                                      | _Done_    |
+| `NFR7` | Data survives the restart of a service or of its database                                    | After restarting a service and its database, all the data written before the restart can be read.                                                                                      | _Partial_ |
 
 ### Data consistency
 
@@ -192,8 +192,8 @@ stateDiagram-v2
 
 | ID      | Requirement                                                                     | Acceptance criteria                                                                                                                       | Status |
 |---------|---------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|--------|
-| `NFR15` | Operators can see the state of each service                                     | Each service exposes its health and its metrics, and they can be consulted from a single dashboard.                                       | _Done_ |
-| `NFR16` | Operators can follow a request across services                                  | The logs and the trace of a request can be found in a single place, for all the services it went through.                                 | _Done_ |
+| `NFR15` | Operators can see the state of each service                                     | Each service exposes its health and its metrics, and they can be consulted from a single dashboard.                                       | _Partial_|
+| `NFR16` | Operators can follow a request across services                                  | The logs and the trace of a request can be found in a single place, for all the services it went through.                                 | _Partial_|
 | `NFR17` | Each service can be built, deployed and upgraded independently of the others    | Deploying a new version of a service does not require redeploying any other service.                                                      | _Done_ |
 | `NFR18` | The APIs of the services are documented and consistent with their clients       | Every REST API has an OpenAPI description. A contract change that is incompatible with the gateway breaks the build.                      | _Partial_ |
 
@@ -201,7 +201,7 @@ stateDiagram-v2
 
 | ID      | Requirement                                                                             | Acceptance criteria                                                                                   | Status    |
 |---------|-----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|-----------|
-| `NFR19` | The application can be used from the browsers of smartphones, tablets and desktops      | Every feature is usable at phone, tablet and desktop widths, with no native app to install.           | _Partial_ |
+| `NFR19` | The application can be used from the browsers of smartphones, tablets and desktops      | Every feature is usable at phone, tablet and desktop widths, with no native app to install.           | _Done_    |
 
 ## Implementation Requirements
 
@@ -232,10 +232,9 @@ The table below explains every requirement that is not _Done_ yet.
 | `FR-N2`                 | The application shows that the order was paid, but the message does not hold the amount, and the payment success event is only logged                                                                                                                               |
 | `FR-N3`                 | Notifications reach only users connected at that moment, and the restaurant is only alerted when an order is placed, paid or cancelled                                                                                                                              |
 | `NFR1`, `NFR2`          | Load tests only cover the health and token verification endpoints of the gateway: there, p95 latency stayed below 80 ms with no failed request, and the service scaled out. Business endpoints and the other services are untested                                  |
-| `NFR4`                  | Timeouts apply to calls going through the gateway, but the behaviour with a service down has not been verified                                                                                                                                                      |
 | `NFR5`                  | No circuit breaker has been implemented                                                                                                                                                                                                                             |
 | `NFR7`                  | The scheduler service keeps bookings and delivery trips in memory, so a restart loses them                                                                                                                                                                          |
 | `NFR11`                 | A failure after the payment is only logged, as no compensation exists                                                                                                                                                                                               |
 | `NFR14`                 | Closed sessions are kept in the memory of each gateway replica: after a logout, the other replicas still accept a copy of the token, and so does the same one after a restart. The signing key is fixed in the configuration, so whoever reads it can forge a token |
+| `NFR15`, `NFR16`        | The scheduler service exposes its health but no metrics, and the requests going through it are not traced                                                                                                                 |
 | `NFR18`                 | The scheduler service has no OpenAPI description                                                                                                                                                                          |
-| `NFR19`                 | Responsiveness has not been verified on all the views                                                                                                                                                                                                               |
