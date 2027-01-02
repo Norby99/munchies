@@ -144,7 +144,12 @@ nav:
       - Overview: asmd/index.md
   - PM:
       - Overview: pm/index.md
-      - Executive summary: pm/01-executive-summary/summary.md
+      - Executive summary:
+          - "1.1 Project Definitions and Strategic Context": pm/01-executive-summary/1-1-project-definition.md
+          - "1.2 Problem / Opportunity and Product Overview": pm/01-executive-summary/1-2-problem-and-product.md
+          - "1.3 Stakeholders, Needs and Wants, Conditions of Satisfaction": pm/01-executive-summary/1-3-stakeholders.md
+          - "1.4 Scope Boundaries and Iron Triangle": pm/01-executive-summary/1-4-scope-and-iron-triangle.md
+          - "1.5 Business Value and Executive Summary of Outcomes": pm/01-executive-summary/1-5-business-value-and-outcomes.md
       - Methodology: pm/02-methodology/methodology.md
       - Scoping: pm/03-scoping/scoping.md
       - Planning: pm/04-planning/planning.md

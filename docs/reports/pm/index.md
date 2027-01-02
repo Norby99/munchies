@@ -43,7 +43,12 @@ These are only the major releases, in-between minor releases are available to in
 
 ## Chapters
 
-- [1. Executive Summary and Project Context](01-executive-summary/summary.md)
+1. Executive Summary and Project Context
+    - [1.1 Project Definitions and Strategic Context](01-executive-summary/1-1-project-definition.md)
+    - [1.2 Problem / Opportunity and Product Overview](01-executive-summary/1-2-problem-and-product.md)
+    - [1.3 Stakeholders, Needs and Wants, Conditions of Satisfaction](01-executive-summary/1-3-stakeholders.md)
+    - [1.4 Scope Boundaries and Iron Triangle](01-executive-summary/1-4-scope-and-iron-triangle.md)
+    - [1.5 Business Value and Executive Summary of Outcomes](01-executive-summary/1-5-business-value-and-outcomes.md)
 - [2. Project Management Approach and Methodology](02-methodology/methodology.md)
 - [3. Scoping / Initiating Process Group](03-scoping/scoping.md)
 - [4. Planning Process Group](04-planning/planning.md)
