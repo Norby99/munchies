@@ -24,7 +24,8 @@ view restaurants and to order from their menus, and it lets them browse the clos
 They can choose when the food should be delivered, and they will be able to customize each dish
 by choosing among its variations _(planned)_. Customers can also choose if they want their order
 to be delivered to their home, if they want a takeaway, or consume their meal at the restaurant, reserving a
-table in advance.
+table in advance. Customers who are not sure what to order can ask an AI assistant, which
+suggests dishes of a restaurant, or proposes whole orders that are placed only once the customer confirms them.
 
 Meanwhile, managers can create and manage multiple restaurants. Specifically, they can manage
 the menus of each restaurant, the variations offered for each dish, and the business hours.

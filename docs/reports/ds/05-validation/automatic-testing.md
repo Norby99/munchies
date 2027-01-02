@@ -99,6 +99,7 @@ exists is verified.
 | `FR-P1` to `FR-P3`        | Unit tests of `payment-service`, including the refusal of a second payment               |
 | `FR-N1` to `FR-N3`        | Unit tests of `notification-service` consumers; end-to-end only for status changes       |
 | `FR-T1`, `FR-T2`          | Unit and integration tests of `table-reservation-service`                                |
+| `FR-S1` to `FR-S4`        | Unit, integration and component tests of `suggestion-service`                            |
 | `NFR1`, `NFR2`            | Load test (see below)                                                                    |
 | `NFR8`                    | Integration test of the event store: a stale version is rejected                         |
 

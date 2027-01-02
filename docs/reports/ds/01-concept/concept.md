@@ -12,7 +12,7 @@ _Munchies_ is a distributed, cloud-native food ordering and restaurant managemen
    - Serves as the primary touchpoint for both end customers (viewing restaurants and menus, placing orders, choosing a delivery or pickup time, tracking fulfillment) and restaurant managers (administrating restaurants, menus and dishes).
 
 2. **Web Services & Distributed Microservices Backend**:
-   - A suite of autonomous, independently scalable backend microservices built with **Kotlin + Micronaut** (`user-service`, `restaurant-service`, `order-service`) and **Node.js / Express.js with TypeScript** (`gateway-service`, `payment-service`, `notification-service`). `scheduler-service` and `table-reservation-service` complete the suite.
+   - A suite of autonomous, independently scalable backend microservices built with **Kotlin + Micronaut** (`user-service`, `restaurant-service`, `order-service`, `suggestion-service`) and **Node.js / Express.js with TypeScript** (`gateway-service`, `payment-service`, `notification-service`). `scheduler-service` and `table-reservation-service` complete the suite.
    - An **API Gateway** (`gateway-service`) exposing unified, contract-first **RESTful APIs** documented using **OpenAPI / Swagger** specifications, managing authentication, session cookies, and request routing.
    - An asynchronous event-driven subsystem using **Apache Kafka** for decoupled, non-blocking notification events (email confirmation, payment success, order status change). Order and reservation changes are shown live in the application and email verification keys are sent by email, while emailing the other notifications is _(planned)_.
    - Containerized orchestration managed via **Docker**, **Docker Compose**, and **Kubernetes** (with Helm charts).
@@ -30,6 +30,7 @@ The system recognizes two distinct registered roles with hierarchical access lev
    - Can place orders (Delivery, Takeaway, or Dine-In) choosing when they are fulfilled, review carts, cancel pending orders, and follow their status. Updating a pending order is only available through the API, while its view in the interface is _(planned)_.
    - Can pay for orders (through a simulated payment provider) and receive live notifications in the application. Email notifications about orders and payments are _(planned)_.
    - Can reserve tables for dining in.
+   - Can ask an AI assistant for dish suggestions at a restaurant and rate them, or for an order proposal across restaurants, which is placed only once confirmed.
 
 2. **Manager (`MANAGER`)**:
    - Administrative restaurant owner/operator (a superset of the Customer role).
@@ -73,6 +74,7 @@ Yes, the system stores sensitive operational, domain, and profile data. Followin
   - **Payment Transaction Records** (`payment-service`): Payment identifiers, associated order IDs, currency, payment method, transaction amounts, and payment status (`PENDING`, `COMPLETED`, `FAILED`, `CANCELLED`).
   - **Notifications** (`notification-service`): No persistent data. Events for user notifications (email confirmation, payment success, order status change) are held by the message broker until they are consumed.
   - **Table Reservations** (`table-reservation-service`): Reservation times, guest counts, and table allocation records.
+  - **Suggestions and Order Proposals** (`suggestion-service`): The customer's requests and preferences, the dishes suggested or proposed, and the feedback on suggestions. Delivery details given when confirming a proposal are passed on to place the orders, and are not stored. To get an answer, the requests and preferences are sent to an external language model (Gemini), when one is configured.
 
 - **Where is it stored?**
   - Stored in persistent, containerized **MongoDB** database instances provisioned per microservice in isolated namespaces/containers, ensuring loose coupling and independent bounded-context persistence.
